@@ -1,7 +1,7 @@
 """ExpertFlyer D-class availability scraper.
 
 Checks booking class availability on ExpertFlyer using Playwright with
-programmatic Auth0 login via credentials from macOS Keychain.
+programmatic login (first-party /auth/login page) via credentials from macOS Keychain.
 
 Constructs results URLs directly (no form filling) and parses the
 HTML table.
@@ -52,6 +52,26 @@ _CLASS_PATTERN = re.compile(r"\b([A-Z])(\d)\b")
 # Keyring service name
 _KEYRING_SERVICE = "expertflyer.com"
 
+# Injected before any page script runs: hides the OneTrust cookie-consent
+# banner and its dark filter, which otherwise swallow clicks on the login form.
+_HIDE_CONSENT_OVERLAY_JS = """
+(function () {
+  function hide() {
+    try {
+      var st = document.createElement('style');
+      st.textContent = '#onetrust-consent-sdk, #onetrust-banner-sdk, .onetrust-pc-dark-filter'
+        + ' { display: none !important; pointer-events: none !important; }';
+      (document.head || document.documentElement).appendChild(st);
+    } catch (e) {}
+  }
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', hide);
+  } else {
+    hide();
+  }
+})();
+"""
+
 
 class ScrapeError(Exception):
     """Error during ExpertFlyer scraping."""
@@ -92,7 +112,7 @@ def _get_credentials() -> tuple[str, str] | None:
 class ExpertFlyerScraper:
     """Scrape ExpertFlyer for D-class availability.
 
-    Uses programmatic Auth0 login with credentials from macOS Keychain.
+    Logs in on the first-party login page with credentials from macOS Keychain.
     Maintains a persistent browser context across multiple queries to
     keep the session alive.
 
@@ -162,10 +182,14 @@ class ExpertFlyerScraper:
                 "Chrome/120.0.0.0 Safari/537.36"
             ),
         )
+        # ExpertFlyer's OneTrust cookie-consent overlay (Dec 2026) sits on top
+        # of the login form and intercepts the submit click, so login silently
+        # fails. Hide it on every page this context opens.
+        self._context.add_init_script(_HIDE_CONSENT_OVERLAY_JS)
         self._page = self._context.new_page()
 
     def _login(self) -> bool:
-        """Programmatic Auth0 login using Keychain credentials."""
+        """Log in with Keychain credentials on ExpertFlyer's first-party login page."""
         creds = _get_credentials()
         if creds is None:
             logger.error(

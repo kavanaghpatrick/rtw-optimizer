@@ -114,17 +114,20 @@ class TestParseAvailabilityHtml:
 
         if os.environ.get("RTW_LIVE") != "1":
             pytest.skip("live ExpertFlyer check: set RTW_LIVE=1 to run")
-        session_path = Path.home() / ".rtw" / "expertflyer_session.json"
-        if not session_path.exists():
-            pytest.skip("ExpertFlyer session not configured")
+        scraper = ExpertFlyerScraper()
+        if not scraper.credentials_available():
+            pytest.skip("ExpertFlyer credentials not in keychain (rtw login expertflyer)")
 
-        scraper = ExpertFlyerScraper(session_path=str(session_path))
-        result = scraper.check_availability(
-            origin="LHR",
-            dest="HKG",
-            date=datetime.date.today() + datetime.timedelta(days=60),
-            carrier="CX",
-        )
+        try:
+            result = scraper.check_availability(
+                origin="LHR",
+                dest="HKG",
+                date=datetime.date.today() + datetime.timedelta(days=60),
+                carrier="CX",
+            )
+        finally:
+            scraper.close()
+        # None means the login failed (e.g. a consent overlay blocking the form).
         assert result is not None
         assert result.origin == "LHR"
         assert result.destination == "HKG"
