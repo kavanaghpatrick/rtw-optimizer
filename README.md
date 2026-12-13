@@ -139,4 +139,6 @@ The validator runs 24 rules across 10 modules in `rtw/rules/`. Each rule returns
 
 ## License
 
-MIT
+PolyForm Strict 1.0.0. See [LICENSE.md](LICENSE.md).
+
+You may run this software for personal, non-commercial purposes only. You may not redistribute it, modify it, or build other works on it, including websites, apps or hosted services, whether free or paid. For any other use, ask for permission first.

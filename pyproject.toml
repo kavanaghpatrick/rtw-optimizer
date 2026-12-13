@@ -2,6 +2,7 @@
 name = "rtw"
 version = "0.1.0"
 description = "oneworld Explorer RTW ticket optimizer"
+license = { file = "LICENSE.md" }
 requires-python = ">=3.11"
 dependencies = [
     "typer[all]>=0.12.0",
