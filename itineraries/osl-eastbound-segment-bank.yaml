@@ -1,0 +1,82 @@
+ticket:
+  type: DONE3
+  cabin: business
+  origin: OSL
+  passengers: 1
+  departure: "2026-04-25"
+  plating_carrier: BA
+
+segments:
+  # --- EU phase (positioning via Helsinki) ---
+  - from: OSL
+    to: HEL
+    carrier: AY
+    date: "2026-04-25"
+    type: stopover
+    notes: "Position via Helsinki — AY $10 YQ"
+
+  # --- Asia phase ---
+  - from: HEL
+    to: HKG
+    carrier: AY
+    date: "2026-05-01"
+    type: stopover
+    notes: "Replaces HEL-HKG trip — Finnair nonstop"
+
+  - from: HKG
+    to: NRT
+    carrier: CX
+    date: "2026-05-20"
+    type: stopover
+    notes: "Asia internal — CX to Tokyo"
+
+  # --- Pacific crossing + NA phase ---
+  - from: NRT
+    to: LAX
+    carrier: JL
+    date: "2026-06-15"
+    type: stopover
+    notes: "Pacific crossing on JL — $12 YQ"
+
+  - from: LAX
+    to: SFO
+    carrier: AS
+    date: "2026-07-10"
+    type: stopover
+    notes: "Replaces LHR-SFO direction — US domestic"
+
+  - from: SFO
+    to: JFK
+    carrier: AA
+    date: "2026-08-01"
+    type: stopover
+    notes: "US domestic coast-to-coast"
+
+  # --- Atlantic crossing + EU return ---
+  - from: JFK
+    to: LHR
+    carrier: BA
+    date: "2026-09-10"
+    type: stopover
+    notes: "Replaces JFK-LHR cash trip — Atlantic crossing"
+
+  - from: LHR
+    to: ATH
+    carrier: BA
+    date: "2026-10-01"
+    type: transit
+    notes: "Replaces LHR-ATH cash trip — transit to avoid stopover limit"
+
+  - from: ATH
+    to: HEL
+    carrier: AY
+    date: "2026-10-10"
+    type: transit
+    notes: "EU routing back via Helsinki"
+
+  - from: HEL
+    to: OSL
+    carrier: AY
+    date: "2026-10-11"
+    type: final
+    notes: "Return to origin — AY $10 YQ"

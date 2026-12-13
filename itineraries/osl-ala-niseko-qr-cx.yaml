@@ -1,0 +1,68 @@
+# OSL eastbound DONE3: Qatar into Almaty, Cathay out of Almaty, Niseko ski week, home via New York.
+# Every segment flown on oneworld; no self-paid gaps. Needs Cathay HKG-ALA (starts 9 Jan 2027, Tue/Thu/Sat).
+# Continents: EU_ME (origin) -> Asia -> N_America -> EU_ME. Asia intra segments: 3 of 4.
+ticket:
+  type: DONE3
+  cabin: business
+  origin: OSL
+  passengers: 1
+  departure: "2027-01-26"
+  plating_carrier: QR
+
+segments:
+  - from: OSL
+    to: DOH
+    carrier: QR
+    date: "2027-01-26"
+    type: transit
+    notes: "QR nonstop Oslo-Doha; connect same day/overnight"
+
+  - from: DOH
+    to: ALA
+    carrier: QR
+    date: "2027-01-27"
+    type: stopover
+    notes: "QR daily Doha-Almaty (A320, 12 J seats). TC2->TC3 crossing; Almaty stopover"
+
+  - from: ALA
+    to: HKG
+    carrier: CX
+    flight: CX680
+    date: "2027-01-30"
+    type: transit
+    notes: "CX680 Sat 21:50, arrives HKG 07:00 next day. Runs Tue/Thu/Sat only from 9 Jan 2027"
+
+  - from: HKG
+    to: CTS
+    carrier: CX
+    date: "2027-01-31"
+    type: stopover
+    notes: "CX HKG-Sapporo, up to 3 daily in ski season. Niseko ~2h by road/bus"
+
+  - from: CTS
+    to: HND
+    carrier: JL
+    date: "2027-02-07"
+    type: transit
+    notes: "JL domestic, ~17 daily"
+
+  - from: HND
+    to: JFK
+    carrier: JL
+    date: "2027-02-07"
+    type: stopover
+    notes: "Pacific crossing on JL (low surcharges)"
+
+  - from: JFK
+    to: LHR
+    carrier: BA
+    date: "2027-02-11"
+    type: transit
+    notes: "Atlantic crossing"
+
+  - from: LHR
+    to: OSL
+    carrier: BA
+    date: "2027-02-12"
+    type: final
+    notes: "Return to origin"

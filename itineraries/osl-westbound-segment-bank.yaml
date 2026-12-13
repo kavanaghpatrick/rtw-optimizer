@@ -1,0 +1,74 @@
+ticket:
+  type: DONE3
+  cabin: business
+  origin: OSL
+  passengers: 1
+  departure: "2026-04-15"
+  plating_carrier: BA
+
+segments:
+  # --- EU phase (positioning) ---
+  - from: OSL
+    to: LHR
+    carrier: BA
+    date: "2026-04-15"
+    type: stopover
+    notes: "Position to LHR hub — BA short-haul"
+
+  # --- NA phase (US trips, spread over months) ---
+  - from: LHR
+    to: DFW
+    carrier: BA
+    date: "2026-04-20"
+    type: stopover
+    notes: "Replaces LHR-DFW cash trip — Atlantic crossing"
+
+  - from: DFW
+    to: LAX
+    carrier: AA
+    date: "2026-05-15"
+    type: stopover
+    notes: "US domestic, ad-hoc segment bank use"
+
+  - from: LAX
+    to: SFO
+    carrier: AS
+    date: "2026-06-10"
+    type: stopover
+    notes: "US domestic on Alaska — low YQ"
+
+  # --- Pacific crossing + Asia phase ---
+  - from: SFO
+    to: NRT
+    carrier: JL
+    date: "2026-07-20"
+    type: stopover
+    notes: "Pacific crossing on JL — $12 YQ vs BA $321"
+
+  - from: NRT
+    to: SIN
+    carrier: JL
+    date: "2026-08-05"
+    type: stopover
+    notes: "Replaces DOH-SIN direction — Japan stopover"
+
+  - from: SIN
+    to: DOH
+    carrier: QR
+    date: "2026-09-01"
+    type: transit
+    notes: "QR routing back toward EU via Doha hub"
+
+  - from: DOH
+    to: LHR
+    carrier: QR
+    date: "2026-09-02"
+    type: transit
+    notes: "Replaces DOH-LHR return leg"
+
+  - from: LHR
+    to: OSL
+    carrier: BA
+    date: "2026-09-05"
+    type: final
+    notes: "Return to origin"

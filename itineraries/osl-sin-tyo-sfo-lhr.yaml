@@ -1,0 +1,48 @@
+ticket:
+  type: DONE3
+  cabin: business
+  origin: OSL
+  passengers: 1
+  departure: '2026-07-10'
+  plating_carrier: BA
+segments:
+# Outbound: OSL -> SIN via Helsinki on Finnair
+- from: OSL
+  to: HEL
+  carrier: AY
+  type: transit
+  date: '2026-07-10'
+- from: HEL
+  to: SIN
+  carrier: AY
+  type: stopover
+  date: '2026-07-10'
+# SIN -> Tokyo on JAL, arriving HANEDA (HND) as requested
+- from: SIN
+  to: HND
+  carrier: JL
+  type: stopover
+  date: '2026-07-16'
+# Intra-Tokyo surface transfer Haneda -> Narita (co-terminal, not flown, no fare impact)
+- from: HND
+  to: NRT
+  type: surface
+  date: '2026-07-18'
+# Tokyo (Narita) -> SFO on JAL  (HND-SFO has D closed all week; NRT-SFO D is open: JL58)
+- from: NRT
+  to: SFO
+  carrier: JL
+  type: stopover
+  date: '2026-07-18'
+# SFO -> LHR on the 22nd: stop in London
+- from: SFO
+  to: LHR
+  carrier: BA
+  type: stopover
+  date: '2026-07-22'
+# Final LHR -> OSL kept OPEN, far in the future (within 12-month max validity)
+- from: LHR
+  to: OSL
+  carrier: BA
+  type: final
+  date: '2027-06-01'

@@ -1,0 +1,66 @@
+# OSL eastbound DONE3: Qatar into Almaty, self-paid Air Astana Almaty->Tokyo as a surface sector, Niseko, home via New York.
+# Air Astana KC171 ALA-NRT (Mon/Thu from 30 Nov 2026) is NOT oneworld -> bought separately, shown as surface ALA-HND.
+# Continents: EU_ME (origin) -> Asia -> N_America -> EU_ME. Asia intra segments: 3 of 4 (surface counts).
+ticket:
+  type: DONE3
+  cabin: business
+  origin: OSL
+  passengers: 1
+  departure: "2027-01-25"
+  plating_carrier: QR
+
+segments:
+  - from: OSL
+    to: DOH
+    carrier: QR
+    date: "2027-01-25"
+    type: transit
+    notes: "QR nonstop Oslo-Doha"
+
+  - from: DOH
+    to: ALA
+    carrier: QR
+    date: "2027-01-26"
+    type: stopover
+    notes: "QR daily Doha-Almaty. TC2->TC3 crossing; Almaty stopover"
+
+  - from: ALA
+    to: HND
+    type: surface
+    date: "2027-01-28"
+    notes: "SELF-PAID gap: Air Astana KC171 Thu 21:55 ALA -> NRT 09:25 next day (~$1,600-2,200 J one-way est.), then NRT->HND by train/bus. Not on RTW ticket"
+
+  - from: HND
+    to: CTS
+    carrier: JL
+    date: "2027-01-29"
+    type: stopover
+    notes: "JL domestic Haneda-Sapporo; Niseko ski week"
+
+  - from: CTS
+    to: HND
+    carrier: JL
+    date: "2027-02-05"
+    type: transit
+    notes: "JL domestic"
+
+  - from: HND
+    to: JFK
+    carrier: JL
+    date: "2027-02-05"
+    type: stopover
+    notes: "Pacific crossing on JL"
+
+  - from: JFK
+    to: LHR
+    carrier: BA
+    date: "2027-02-10"
+    type: transit
+    notes: "Atlantic crossing"
+
+  - from: LHR
+    to: OSL
+    carrier: BA
+    date: "2027-02-11"
+    type: final
+    notes: "Return to origin"

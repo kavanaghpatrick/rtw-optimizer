@@ -1,0 +1,72 @@
+# LHR Island RTW — DONE4, EF-VERIFIED (2026-05-31 scan campaign)
+# Every leg below was live-scanned on ExpertFlyer on the exact date shown. No scraper
+# artifacts in any trusted result (verbose logs: /tmp/ef_phase{1,2,3}.log).
+#
+# What the scans changed vs the v3 draft:
+#   * KILLED the fictional FJ inter-island chain (APW-TBU/TBU-VLI/VLI-SYD) — EF showed
+#     nonstop D0 with availability ONLY via connection: those directs don't exist (hub-spoke from NAN).
+#   * REPLACED the UL EF-blind CMB-SIN (D0/0-conn, real route EF can't see) with MH via KUL
+#     (CMB-KUL D6 + KUL-SIN D9 — both EF-green).
+#   * Pacific path is the REAL funnel NAN->SYD (FJ911 D9) then SYD->HNL (QF103) — confirmed green,
+#     NOT the dead NAN-HNL 8-seat 737.
+#   * Every fragile leg sits on a scanned operating day (the original Tue-09-15 bug is gone).
+#
+# Beach islands: Maldives, Sri Lanka, Fiji, Hawaii (the big 3 crossings all EF-green). +KL, Singapore, Sydney.
+# Continents: EU_ME(LHR) + Asia(MLE,CMB,KUL,SIN) + SWP(NAN,SYD) + N.America(HNL,LAX) = 4 = DONE4.
+ticket:
+  type: DONE4
+  cabin: business
+  origin: LHR
+  passengers: 1
+  departure: '2026-09-01'
+  plating_carrier: BA
+
+segments:
+# --- Indian Ocean + Asia (intra-Asia 3/4) ---
+- from: LHR            # GREEN  EF 2026-09-01: D9 nonstop (BA61). Plating carrier.
+  to: MLE
+  carrier: BA
+  type: stopover
+  date: '2026-09-01'   # Tue
+- from: MLE            # AMBER  EF 2026-09-04: nonstop D0 but connecting D9. UL nonstop is an EF
+  to: CMB              #        blind spot (real route) — book via connection or B-fallback.
+  carrier: UL          #        Only oneworld carrier out of the Maldives eastbound; unavoidable.
+  type: stopover
+  date: '2026-09-04'   # Fri
+- from: CMB            # GREEN  EF 2026-09-08: D6 nonstop (MH178). Replaces UL CMB-SIN blind spot.
+  to: KUL
+  carrier: MH
+  type: stopover
+  date: '2026-09-08'   # Tue
+- from: KUL            # GREEN  EF 2026-09-10: D9 nonstop (MH627, 6 flights/day).
+  to: SIN
+  carrier: MH
+  type: stopover
+  date: '2026-09-10'   # Thu
+# --- Southwest Pacific (intra-SWP 1/4) ---
+- from: SIN            # GREEN  EF 2026-09-14: D5 nonstop (FJ362). FJ362 flies Mon/Thu ONLY.
+  to: NAN              #        THE anchor — this Monday is why the whole trip is dated as it is.
+  carrier: FJ
+  type: stopover
+  date: '2026-09-14'   # Mon  <-- ANCHOR
+- from: NAN            # GREEN  EF 2026-09-21: D9 nonstop (FJ911). Real NAN-hub funnel to the crossing.
+  to: SYD              #        (Fri 09-18 also D9 if you want a longer Fiji / shorter Sydney split.)
+  carrier: FJ
+  type: stopover
+  date: '2026-09-21'   # Mon
+# --- Pacific crossing + North America ---
+- from: SYD            # GREEN  EF 2026-09-26: D6 nonstop (QF103). Wed 09-30 = D9 if you prefer best-D
+  to: HNL              #        over timeline. NEVER Tue (QF103 no-fly). Only OW SWP->Hawaii nonstop.
+  carrier: QF
+  type: stopover
+  date: '2026-09-26'   # Sat
+- from: HNL            # GREEN  EF 2026-10-03: D7 nonstop (AS, 3 flights). AA alt books H not D.
+  to: LAX
+  carrier: AS
+  type: stopover
+  date: '2026-10-03'   # Sat
+- from: LAX            # GREEN  EF 2026-10-06: D9 nonstop (BA282, 5 flights/day). Close.
+  to: LHR
+  carrier: BA
+  type: final
+  date: '2026-10-06'   # Tue

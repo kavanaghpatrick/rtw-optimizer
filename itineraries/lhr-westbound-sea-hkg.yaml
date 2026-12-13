@@ -1,0 +1,40 @@
+ticket:
+  type: DONE3
+  cabin: business
+  origin: LHR
+  passengers: 1
+  departure: "2026-04-27"
+  plating_carrier: BA
+
+segments:
+  - from: LHR
+    to: SEA
+    carrier: BA
+    flight: BA53
+    date: "2026-04-27"
+    type: stopover
+    notes: "BA nonstop to Seattle — D9"
+
+  - from: SEA
+    to: LAX
+    carrier: AS
+    flight: AS1480
+    date: "2026-05-02"
+    type: stopover
+    notes: "Alaska Airlines 737 MAX 9, depart 7:06 PM arr 9:57 PM — D7"
+
+  - from: LAX
+    to: HKG
+    carrier: CX
+    flight: CX881
+    date: "2026-05-06"
+    type: stopover
+    notes: "Cathay Pacific nonstop to Hong Kong — D9"
+
+  - from: HKG
+    to: LHR
+    carrier: CX
+    flight: CX257
+    date: "2026-05-18"
+    type: final
+    notes: "Cathay Pacific nonstop to London — D9"

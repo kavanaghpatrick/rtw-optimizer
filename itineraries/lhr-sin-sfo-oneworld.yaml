@@ -1,0 +1,28 @@
+ticket:
+  type: DONE3
+  cabin: business
+  origin: LHR
+  passengers: 1
+  departure: '2026-07-12'
+  plating_carrier: AA
+segments:
+- from: LHR
+  to: SIN
+  carrier: BA
+  type: stopover
+  date: '2026-07-12'
+- from: SIN
+  to: HKG
+  carrier: CX
+  type: stopover
+  date: '2026-07-15'
+- from: HKG
+  to: SFO
+  carrier: CX
+  type: stopover
+  date: '2026-07-18'
+- from: SFO
+  to: LHR
+  carrier: BA
+  type: final
+  date: '2026-07-21'

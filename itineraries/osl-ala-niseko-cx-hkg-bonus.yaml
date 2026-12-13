@@ -1,0 +1,83 @@
+# OSL eastbound DONE3 with bonus stops: London, Hong Kong (twice), Almaty round trip on Cathay, Niseko, LA + New York.
+# All flown on oneworld. Needs Cathay HKG-ALA (from 9 Jan 2027, Tue/Thu/Sat; D-class may be thin).
+# Continents: EU_ME (origin) -> Asia -> N_America -> EU_ME. Asia intra segments: 4 of 4 (at cap). N_America: 1 of 6.
+ticket:
+  type: DONE3
+  cabin: business
+  origin: OSL
+  passengers: 1
+  departure: "2027-01-23"
+  plating_carrier: CX
+
+segments:
+  - from: OSL
+    to: LHR
+    carrier: BA
+    date: "2027-01-23"
+    type: transit
+    notes: "Position to London"
+
+  - from: LHR
+    to: HKG
+    carrier: CX
+    date: "2027-01-23"
+    type: stopover
+    notes: "TC2->TC3 crossing; Hong Kong stopover"
+
+  - from: HKG
+    to: ALA
+    carrier: CX
+    flight: CX681
+    date: "2027-01-28"
+    type: stopover
+    notes: "CX681 Thu 16:25 -> 20:30. Tue/Thu/Sat only"
+
+  - from: ALA
+    to: HKG
+    carrier: CX
+    flight: CX680
+    date: "2027-01-30"
+    type: transit
+    notes: "CX680 Sat 21:50 -> 07:00 next day"
+
+  - from: HKG
+    to: CTS
+    carrier: CX
+    date: "2027-01-31"
+    type: stopover
+    notes: "CX HKG-Sapporo, Niseko ski week"
+
+  - from: CTS
+    to: HND
+    carrier: JL
+    date: "2027-02-07"
+    type: transit
+    notes: "JL domestic"
+
+  - from: HND
+    to: LAX
+    carrier: JL
+    date: "2027-02-07"
+    type: stopover
+    notes: "Pacific crossing on JL"
+
+  - from: LAX
+    to: JFK
+    carrier: AA
+    date: "2027-02-12"
+    type: stopover
+    notes: "US transcon"
+
+  - from: JFK
+    to: LHR
+    carrier: BA
+    date: "2027-02-16"
+    type: transit
+    notes: "Atlantic crossing"
+
+  - from: LHR
+    to: OSL
+    carrier: BA
+    date: "2027-02-17"
+    type: final
+    notes: "Return to origin"

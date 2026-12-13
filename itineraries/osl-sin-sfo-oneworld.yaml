@@ -1,0 +1,41 @@
+ticket:
+  type: DONE3
+  cabin: business
+  origin: OSL
+  passengers: 1
+  departure: '2026-07-12'
+  plating_carrier: BA
+segments:
+# Outbound: OSL -> SIN via Helsinki on Finnair (no oneworld nonstop OSL-SIN)
+- from: OSL
+  to: HEL
+  carrier: AY
+  type: transit
+  date: '2026-07-12'
+- from: HEL
+  to: SIN
+  carrier: AY
+  type: stopover
+  date: '2026-07-12'
+# Trans-Pacific: SIN -> SFO via Hong Kong on Cathay (no oneworld nonstop SIN-SFO)
+- from: SIN
+  to: HKG
+  carrier: CX
+  type: transit
+  date: '2026-07-16'
+- from: HKG
+  to: SFO
+  carrier: CX
+  type: stopover
+  date: '2026-07-16'
+# Return: SFO -> OSL via London on BA, open/far-future return
+- from: SFO
+  to: LHR
+  carrier: BA
+  type: transit
+  date: '2027-06-01'
+- from: LHR
+  to: OSL
+  carrier: BA
+  type: final
+  date: '2027-06-01'
