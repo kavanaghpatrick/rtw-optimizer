@@ -357,7 +357,7 @@ clauses:
 - id: '8'
   title: 'Stopovers: at least 2; at most 2 in the continent of origin'
   status: enforced
-  rule_ids: [minimum_stopovers, origin_continent_stopovers]
+  rule_ids: [minimum_stopovers, origin_continent_stopovers, stopover_timing]
   text: |-
     8.   STOPOVERS
 
@@ -943,11 +943,15 @@ interpretations:
 - id: stopover-meaning
   clauses: [4(f), '7', '8']
   question: What is a stopover? The filing uses the word without defining it.
-  reading: A stay of more than 24 hours, the usual industry meaning. The tool trusts each segment's stopover/transit
-    label (current behaviour), because an itinerary file has dates but not times. Where dates show a multi-day stay under
-    a 'transit' label, the verdict follows the label, so such files must be read with care.
-  evidence: 'The filing has no definition. Example: itineraries/osl-eastbound-segment-bank.yaml labels a 9-day Athens
-    stay as transit.'
+  reading: A stay of more than 24 hours, the usual industry meaning. Timing decides whenever the itinerary proves it;
+    the segment's stopover/transit label decides only when it does not. Proof by times - the arrival time and arrival
+    day offset of one segment and the departure time of the next (same city, same local clock) give the exact stay. Proof
+    by dates alone - with the arrival day offset known, a next departure 2 or more days after the arrival date is over
+    24 hours; with it unknown, 3 or more days after the segment's own date is. The same classification drives every
+    stopover count (8), the 12-month last-stopover check (7) and the 4(f) USA transfer exception; the stopover_timing
+    warning reports any label that the timing contradicts.
+  evidence: 'The filing has no definition. Model: Segment.departs/arrives/arrival_day_offset and Itinerary.stay_over_24h
+    (rtw/models.py).'
 - id: surface-far-end-stay
   clauses: ['8']
   question: Is a stay at the far end of a mid-journey surface sector a stopover?

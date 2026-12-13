@@ -48,16 +48,16 @@ Itinerary (Pydantic: Ticket + [Segment])      rtw/models.py
 
 `Validator.validate()` (in `rtw/validator.py`) does two things:
 
-1. `build_context()` computes everything several rules need, once, into a `ValidationContext`: the journey legs (listed segments plus unlisted surface segments, that is changes of airport and an open jaw's origin-destination surface segment), the 4(h) segment total, free flight segments per continent, stopovers (the arrival that ends the journey is never one), continents visited (including via stops and the implied Asia of paragraph 0), the tariff-conference sequence and the intercontinental arrivals and departures per continent.
+1. `build_context()` computes everything several rules need, once, into a `ValidationContext`: the journey legs (listed segments plus unlisted surface segments, that is changes of airport and an open jaw's origin-destination surface segment), the 4(h) segment total, free flight segments per continent, stopovers (by timing when the itinerary proves it, otherwise by label; the arrival that ends the journey is never one), continents visited (including via stops and the implied Asia of paragraph 0), the tariff-conference sequence and the intercontinental arrivals and departures per continent.
 2. It runs every registered rule. Rules register with `@register_rule` (`rtw/rules/base.py`). The Validator imports the rule modules in a fixed order and then sweeps `rtw/rules/` for any module it did not name, so a new rule module can never be skipped. A rule that raises an exception becomes a failed result; the other rules still run.
 
-There are 30 rules in 11 modules:
+There are 31 rules in 11 modules:
 
 | Module | Rules | Paragraphs |
 |--------|-------|------------|
 | `segments.py` | segment_count, per_continent_limit, segment_connectivity | 4(h) |
 | `direction.py` | direction_of_travel, ocean_crossings, city_pair_direction | 4(b), 4(a), 4(i) |
-| `stopovers.py` | minimum_stopovers, origin_continent_stopovers | 8 |
+| `stopovers.py` | minimum_stopovers, origin_continent_stopovers, stopover_timing | 8 |
 | `surface.py` | same_city_resolution, transoceanic_surface | 4(h), 4(g) |
 | `geography.py` | hawaii_alaska, transcontinental_us, transcontinental_au, implicit_asia | 4(b), 4(k), 4(l), 0 |
 | `carriers.py` | qr_not_first (practice), eligible_carriers | practice, 0 and 4(j) |
@@ -85,7 +85,7 @@ A report passes when no VIOLATION-severity result has failed. WARNING and INFO r
 | `rtw/cli.py` | Typer app: 15 commands (validate, cost, ntp, value, booking, analyze, codeshare, continent, show, new, verify, search, check-nonstop, build, scan-dates) and 6 sub-apps (scrape, config, cache, login, kb, area) |
 | `rtw/models.py` | Ticket, Segment, Itinerary, enums (TicketType incl. IONE3, CabinClass, SegmentType, Continent, TariffConference, NTPMethod, Severity), RuleResult, ValidationReport, NTPEstimate, CostEstimate, SegmentValue. The ticket's cabin must match the fare basis letter (A first, D or I business, L economy) |
 | `rtw/validator.py` | ValidationContext, `build_context()`, journey legs and segment totals, Validator |
-| `rtw/rules/` | The 30 rules above, plus `base.py` (registry) and `origin.py` (journey ends) |
+| `rtw/rules/` | The 31 rules above, plus `base.py` (registry) and `origin.py` (journey ends) |
 | `rtw/continents.py` | Airport to continent and tariff conference, Russia split at the Urals, Europe and Middle East zones, US states, same-city groups, the 4(c) open-jaw pairs |
 | `rtw/airports.py` | Loads the airportsdata database once; exits if it is missing |
 | `rtw/carriers.py` | Rule 3015 5(b) booking codes per carrier and fare, the lower-class fallbacks (Y for First, B or H on AA for DONE), premium economy codes, the QR Middle East A-class exception, 4(j) codeshare and affiliate eligibility |

@@ -133,7 +133,7 @@ class RuleResult(BaseModel):
 
 ## 4. Rule reference
 
-30 rules in 11 modules. "Fails as" is the severity of a failed result.
+31 rules in 11 modules. "Fails as" is the severity of a failed result.
 
 ### segments.py (4(h))
 
@@ -156,6 +156,8 @@ class RuleResult(BaseModel):
 **MinimumStopoverRule** (`minimum_stopovers`, Rule 3015 8). At least 2 stopovers. The arrival that ends the journey is never a stopover, whatever its type label. Fails as VIOLATION.
 
 **OriginContinentStopoverRule** (`origin_continent_stopovers`, Rule 3015 8). At most 2 stopovers in the continent of origin. Fails as VIOLATION.
+
+**StopoverTimingRule** (`stopover_timing`, Rule 3015 8). A stopover is a stay of more than 24 hours. When the itinerary proves the length of a stay (arrival time, arrival day offset and the next departure time; or dates at least 2 days apart with the offset known, 3 without it), that timing decides stopover or transit in every stopover count, and this rule warns when the stopover/transit label says otherwise. Fails as WARNING.
 
 The tool trusts each segment's `stopover` or `transit` label; a stopover means a stay of more than 24 hours.
 
@@ -233,30 +235,31 @@ The tool trusts each segment's `stopover` or `transit` label; a stopover means a
 | 6 | `city_pair_direction` | direction | Rule 3015 4(i) | VIOLATION | Same city pair at most once in each direction |
 | 7 | `minimum_stopovers` | stopovers | Rule 3015 8 | VIOLATION | At least 2 stopovers |
 | 8 | `origin_continent_stopovers` | stopovers | Rule 3015 8 | VIOLATION | At most 2 stopovers in the continent of origin |
-| 9 | `same_city_resolution` | surface | Rule 3015 4(h) | WARNING | Same-city airport change uses a segment |
-| 10 | `transoceanic_surface` | surface | Rule 3015 4(g) | VIOLATION | No TC1-TC2 or TC1-TC3 surface sector (one allowed for South West Pacific origins) |
-| 11 | `hawaii_alaska` | geography | Rule 3015 4(b), 4(k) | VIOLATION | No Hawaii backtracking; one flight to and one from Alaska |
-| 12 | `transcontinental_us` | geography | Rule 3015 4(k) | VIOLATION | One USA/Canada transcontinental flight |
-| 13 | `transcontinental_au` | geography | Rule 3015 4(l) | VIOLATION | One flight in each of the four Australian sets |
-| 14 | `implicit_asia` | geography | Rule 3015 0 | (INFO only) | Reports implied Asia |
-| 15 | `qr_not_first` | carriers | Practice: oneworld.com Round the World FAQ | WARNING | First flight on QR |
-| 16 | `eligible_carriers` | carriers | Rule 3015 0, 4(j) | VIOLATION | Marketing and operating carriers, affiliates, BA/QF ground transport |
-| 17 | `return_to_origin` | validity | Rule 3015 4(c) | VIOLATION | Ends at the origin or a permitted origin-destination surface pair |
-| 18 | `continent_count` | validity | Rule 3015 0 | VIOLATION (more) / WARNING (fewer) | Continents visited match the fare |
-| 19 | `minimum_stay` | validity | Rule 3015 6 | VIOLATION | TC1 origins: 10 days between first and last international sectors |
-| 20 | `ticket_validity` | validity | Rule 3015 7 | VIOLATION | Return from the last stopover within 12 calendar months |
-| 21 | `origin_matches_first_segment` | validity | Rule 3015 4(c) | WARNING | Ticket origin matches the first departure |
-| 22 | `date_sequence` | validity | Practice: AA Conditions of Carriage (impossible trips) | WARNING | Dates in chronological order |
-| 23 | `intercontinental_limit` | intercontinental | Rule 3015 4(e) | VIOLATION | Intercontinental arrivals and departures per continent |
-| 24 | `eu_me_africa_zone` | intercontinental | Rule 3015 4(e) | VIOLATION | No South Africa/Mauritius when Africa is entered and left via the Europe zone |
-| 25 | `origin_country_intl_limit` | country | Rule 3015 4(f) | VIOLATION | International departures, arrivals and transfers |
-| 26 | `via_origin` | country | Rule 3015 4(d) | VIOLATION | Not via the point of origin |
-| 27 | `unknown_continent` | continent_coverage | Rule 3015 0 | VIOLATION | Every airport has a continent |
-| 28 | `ticket_stock` | sales | Rule 3015 15 | VIOLATION | Plating carrier on the stock list |
-| 29 | `qf_jq_codeshare` | sales | Rule 3015 15 | VIOLATION | No IB/WY stock with a Jetstar-operated QF flight |
-| 30 | `cuba_restriction` | sales | Rule 3015 15 | VIOLATION | No AA/AS family flights with travel via Cuba |
+| 9 | `stopover_timing` | stopovers | Rule 3015 8 | WARNING | A stopover/transit label that the proven timing contradicts (the counts use the timing) |
+| 10 | `same_city_resolution` | surface | Rule 3015 4(h) | WARNING | Same-city airport change uses a segment |
+| 11 | `transoceanic_surface` | surface | Rule 3015 4(g) | VIOLATION | No TC1-TC2 or TC1-TC3 surface sector (one allowed for South West Pacific origins) |
+| 12 | `hawaii_alaska` | geography | Rule 3015 4(b), 4(k) | VIOLATION | No Hawaii backtracking; one flight to and one from Alaska |
+| 13 | `transcontinental_us` | geography | Rule 3015 4(k) | VIOLATION | One USA/Canada transcontinental flight |
+| 14 | `transcontinental_au` | geography | Rule 3015 4(l) | VIOLATION | One flight in each of the four Australian sets |
+| 15 | `implicit_asia` | geography | Rule 3015 0 | (INFO only) | Reports implied Asia |
+| 16 | `qr_not_first` | carriers | Practice: oneworld.com Round the World FAQ | WARNING | First flight on QR |
+| 17 | `eligible_carriers` | carriers | Rule 3015 0, 4(j) | VIOLATION | Marketing and operating carriers, affiliates, BA/QF ground transport |
+| 18 | `return_to_origin` | validity | Rule 3015 4(c) | VIOLATION | Ends at the origin or a permitted origin-destination surface pair |
+| 19 | `continent_count` | validity | Rule 3015 0 | VIOLATION (more) / WARNING (fewer) | Continents visited match the fare |
+| 20 | `minimum_stay` | validity | Rule 3015 6 | VIOLATION | TC1 origins: 10 days between first and last international sectors |
+| 21 | `ticket_validity` | validity | Rule 3015 7 | VIOLATION | Return from the last stopover within 12 calendar months |
+| 22 | `origin_matches_first_segment` | validity | Rule 3015 4(c) | WARNING | Ticket origin matches the first departure |
+| 23 | `date_sequence` | validity | Practice: AA Conditions of Carriage (impossible trips) | WARNING | Dates in chronological order |
+| 24 | `intercontinental_limit` | intercontinental | Rule 3015 4(e) | VIOLATION | Intercontinental arrivals and departures per continent |
+| 25 | `eu_me_africa_zone` | intercontinental | Rule 3015 4(e) | VIOLATION | No South Africa/Mauritius when Africa is entered and left via the Europe zone |
+| 26 | `origin_country_intl_limit` | country | Rule 3015 4(f) | VIOLATION | International departures, arrivals and transfers |
+| 27 | `via_origin` | country | Rule 3015 4(d) | VIOLATION | Not via the point of origin |
+| 28 | `unknown_continent` | continent_coverage | Rule 3015 0 | VIOLATION | Every airport has a continent |
+| 29 | `ticket_stock` | sales | Rule 3015 15 | VIOLATION | Plating carrier on the stock list |
+| 30 | `qf_jq_codeshare` | sales | Rule 3015 15 | VIOLATION | No IB/WY stock with a Jetstar-operated QF flight |
+| 31 | `cuba_restriction` | sales | Rule 3015 15 | VIOLATION | No AA/AS family flights with travel via Cuba |
 
-**Total: 30 rules in 11 modules**, plus `origin.py` (shared helpers, no rules) and `base.py` (registry).
+**Total: 31 rules in 11 modules**, plus `origin.py` (shared helpers, no rules) and `base.py` (registry).
 
 ### Paragraphs not enforced by the validator
 

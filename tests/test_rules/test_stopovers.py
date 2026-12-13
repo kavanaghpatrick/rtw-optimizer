@@ -5,6 +5,9 @@ stopovers permitted in the continent of origin". Nothing else limits
 stopovers, and the arrival that ends the journey is never a stopover.
 """
 
+import pytest
+from pydantic import ValidationError
+
 from rtw.models import Itinerary, Segment, Severity, Ticket
 from rtw.rules.base import get_registered_rules
 from rtw.rules.stopovers import (
@@ -373,3 +376,106 @@ class TestJourneyEndIsNotAStopover:
         itin = _make_itinerary(segs, origin="LHR")
         assert journey_end_index(itin) == 3
         assert stopover_indices(itin) == [0, 2]
+
+
+# ---------------------------------------------------------------------------
+# Stay timing: a stopover is a stay of more than 24 hours. Proven timing beats
+# the type label; see Itinerary.stay_over_24h and the stopover-meaning
+# interpretation in rtw/data/rule3015_2026.yaml.
+# ---------------------------------------------------------------------------
+
+
+def _two(arr_date, arrives, offset, dep_date, departs, label="transit"):
+    """OSL-LHR then LHR-DOH: the stay at LHR is what is measured."""
+    return _make_itinerary(
+        [
+            {"from": "OSL", "to": "LHR", "carrier": "BA", "date": arr_date,
+             "arrives": arrives, "arrival_day_offset": offset, "type": label},
+            {"from": "LHR", "to": "DOH", "carrier": "QR", "date": dep_date,
+             "departs": departs, "type": "stopover"},
+            {"from": "DOH", "to": "OSL", "carrier": "QR", "date": "2027-03-01",
+             "type": "final"},
+        ],
+        origin="OSL",
+    )
+
+
+class TestStayTiming:
+    def test_times_normalised_and_validated(self):
+        seg = Segment(**{"from": "OSL", "to": "LHR", "departs": "7:05", "arrives": "09:30"})
+        assert seg.departs == "07:05"
+        with pytest.raises(ValidationError):
+            Segment(**{"from": "OSL", "to": "LHR", "departs": "25:00"})
+        with pytest.raises(ValidationError):
+            Segment(**{"from": "OSL", "to": "LHR", "arrival_day_offset": 3})
+
+    def test_exact_under_24h_is_transit(self):
+        itin = _two("2027-02-04", "23:55", 0, "2027-02-05", "18:10", label="stopover")
+        assert itin.stay_hours(0) == 18.25
+        assert itin.stay_over_24h(0) is False
+        assert itin.is_effective_stopover(0) is False
+        assert itin.is_effective_transit(0) is True
+
+    def test_exactly_24h_is_not_over(self):
+        itin = _two("2027-02-04", "10:00", 0, "2027-02-05", "10:00")
+        assert itin.stay_hours(0) == 24.0
+        assert itin.stay_over_24h(0) is False
+
+    def test_overnight_offset(self):
+        # Lands 01:30 the next day, leaves 21:50 seven days after the flight's date.
+        itin = _two("2027-02-05", "01:30", 1, "2027-02-13", "21:50")
+        assert round(itin.stay_hours(0), 2) == round(7 * 24 + 20 + 20 / 60, 2)  # 6 Feb 01:30 -> 13 Feb 21:50
+        assert itin.stay_over_24h(0) is True
+
+    def test_date_line_minus_one(self):
+        # Leaves 00:55 on 7 Mar, lands 21:15 on 6 Mar; next flight 12 Mar 17:25.
+        itin = _two("2027-03-07", "21:15", -1, "2027-03-12", "17:25", label="stopover")
+        assert round(itin.stay_hours(0), 2) == round(5 * 24 + 20 + 10 / 60, 2)
+        assert itin.stay_over_24h(0) is True
+
+    def test_dates_only_with_offset(self):
+        itin = _two("2027-02-04", None, 0, "2027-02-06", None)
+        assert itin.stay_hours(0) is None
+        assert itin.stay_over_24h(0) is True  # 2 days after the arrival date
+
+    def test_dates_only_without_offset(self):
+        assert _two("2027-02-04", None, None, "2027-02-06", None).stay_over_24h(0) is None
+        assert _two("2027-02-04", None, None, "2027-02-07", None).stay_over_24h(0) is True
+
+    def test_missing_times_falls_back_to_label(self):
+        itin = _two("2027-02-04", None, None, "2027-02-05", None, label="transit")
+        assert itin.stay_over_24h(0) is None
+        assert itin.is_effective_stopover(0) is False
+        itin = _two("2027-02-04", None, None, "2027-02-05", None, label="stopover")
+        assert itin.is_effective_stopover(0) is True
+
+    def test_journey_end_never_a_stopover(self):
+        itin = _two("2027-02-04", "23:55", 0, "2027-02-05", "18:10")
+        assert itin.is_effective_stopover(len(itin.segments) - 1) is False
+
+
+class TestStopoverTimingRule:
+    def _results(self, itin):
+        from rtw.rules.stopovers import StopoverTimingRule
+
+        return StopoverTimingRule().check(itin, build_context(itin))
+
+    def test_transit_label_over_24h_warns_and_counts(self):
+        itin = _two("2027-02-04", "23:55", 0, "2027-02-06", "18:10", label="transit")
+        results = self._results(itin)
+        assert [r.severity for r in results if not r.passed] == [Severity.WARNING]
+        assert "42.2 hours" in results[0].message
+        assert 0 in stopover_indices(itin)
+
+    def test_stopover_label_under_24h_warns(self):
+        itin = _two("2027-02-04", "23:55", 0, "2027-02-05", "18:10", label="stopover")
+        results = self._results(itin)
+        assert any(not r.passed and "transit" in r.message for r in results)
+        assert 0 not in stopover_indices(itin)
+
+    def test_matching_labels_pass(self):
+        itin = _two("2027-02-04", "23:55", 0, "2027-02-05", "18:10", label="transit")
+        assert all(r.passed for r in self._results(itin))
+
+    def test_registered(self):
+        assert "stopover_timing" in {r.rule_id for r in get_registered_rules()}

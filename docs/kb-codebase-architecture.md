@@ -32,7 +32,7 @@ The system progresses through a pipeline: **parse YAML itinerary -> validate aga
   +-----v-----+      |    +----v----+    |         |     +-----v------+
   | rules/    |      |    | distance|    |         |     | generator  |
   | (13 files)|      |    | (.py)   |    |         |     | scorer     |
-  | 30 rules  |      |    +---------+    |         |     | query      |
+  | 31 rules  |      |    +---------+    |         |     | query      |
   +-----------+      |         |         |         |     | hubs       |
         |            |         |         |         |     | exporter   |
         +------+-----+---------+---------+---+-----+     | availability|
@@ -75,7 +75,7 @@ The core pipeline processes a YAML itinerary through six stages. Each stage is i
  +--[1. PARSE]--+    Pydantic: YAML -> Itinerary(Ticket + [Segment])
        |
        v
- +--[2. VALIDATE]--+  Validator builds ValidationContext, runs 30 registered
+ +--[2. VALIDATE]--+  Validator builds ValidationContext, runs 31 registered
        |               rules from 11 modules. Returns ValidationReport
        |               with violations/warnings/info.
        v
@@ -143,7 +143,7 @@ The core pipeline processes a YAML itinerary through six stages. Each stage is i
 | `booking.py` (618L) | models, carriers, data/{carriers,same_cities}.yaml | cli |
 | `kb.py` (1,211L) | data/knowledge.db (SQLite + FTS5) | cli |
 
-### Rules Engine (13 files: 11 rule modules, `base.py`, `origin.py`; 30 registered rules)
+### Rules Engine (13 files: 11 rule modules, `base.py`, `origin.py`; 31 registered rules)
 
 Every rule cites the paragraph of the 27 FEB 2026 filing it enforces; two practice checks cite a first-party source instead and can only warn. Full reference: `kb-codebase-rules.md`.
 

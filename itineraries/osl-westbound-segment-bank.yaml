@@ -63,8 +63,8 @@ segments:
     to: LHR
     carrier: QR
     date: "2026-09-02"
-    type: transit
-    notes: "Replaces DOH-LHR return leg"
+    type: stopover
+    notes: "Replaces DOH-LHR return leg (3 days in London: a stopover, the second of 2 allowed in the continent of origin, Rule 3015 8)"
 
   - from: LHR
     to: OSL

@@ -1,0 +1,23 @@
+# Rule 3015 8: the onward Doha flight two days later, still labelled transit.
+# The times prove a 42.25-hour stay, so Doha is a third stopover in the continent of origin.
+ticket: {type: DONE3, cabin: business, origin: OSL, passengers: 1, departure: '2027-02-01',
+  plating_carrier: QR}
+segments:
+- {from: OSL, to: LHR, carrier: BA, flight: BA769, date: '2027-02-01', departs: '11:55',
+  arrives: '13:30', arrival_day_offset: 0, type: stopover}
+- {from: LHR, to: DOH, carrier: QR, flight: QR4, date: '2027-02-04', departs: '14:15',
+  arrives: '23:55', arrival_day_offset: 0, type: transit}
+- {from: DOH, to: ALA, carrier: QR, flight: QR389, date: '2027-02-06', departs: '18:10',
+  arrives: '01:30', arrival_day_offset: 1, type: stopover}
+- {from: ALA, to: HKG, carrier: CX, flight: CX680, date: '2027-02-13', departs: '21:50',
+  arrives: '07:00', arrival_day_offset: 1, type: transit}
+- {from: HKG, to: CTS, carrier: CX, flight: CX584, date: '2027-02-14', departs: '10:25',
+  arrives: '16:00', arrival_day_offset: 0, type: stopover}
+- {from: CTS, to: HKG, carrier: CX, flight: CX583, date: '2027-02-19', departs: '17:15',
+  arrives: '22:10', arrival_day_offset: 0, type: stopover}
+- {from: HKG, to: SFO, carrier: CX, flight: CX872, date: '2027-03-07', departs: '00:55',
+  arrives: '21:15', arrival_day_offset: -1, type: stopover}
+- {from: SFO, to: LHR, carrier: BA, flight: BA284, date: '2027-03-12', departs: '17:25',
+  arrives: '11:50', arrival_day_offset: 1, type: stopover}
+- {from: LHR, to: OSL, carrier: BA, flight: BA768, date: '2027-03-16', departs: '07:50',
+  arrives: '11:00', arrival_day_offset: 0, type: final}

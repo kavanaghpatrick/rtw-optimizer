@@ -12,7 +12,7 @@ There is no ban on visiting another city in the country of origin mid-journey;
 only the 4(f) counts and the 4(d) point-of-origin ban apply.
 """
 
-from rtw.models import RuleResult, SegmentType, Severity
+from rtw.models import RuleResult, Severity
 from rtw.rules.base import register_rule
 from rtw.continents import are_same_city, get_country, get_country_name
 from rtw.rules.origin import journey_ends
@@ -28,15 +28,18 @@ def _is_international(from_country: str, to_country: str) -> bool:
     return True
 
 
-def _has_us_transfer_without_stopover(segments) -> bool:
+def _has_us_transfer_without_stopover(itinerary) -> bool:
     """True if an international arrival into the US connects, without a
     stopover, to an international departure from the US. Rule 3015 4(f).
 
-    A segment's ``type`` describes the stop at its destination, so the
-    arrival leg must be TRANSIT. Domestic US connections in between are
+    The stay at each segment's destination is a transit when its timing
+    proves 24 hours or less, or, with the timing unknown, when the segment
+    is typed TRANSIT (``Itinerary.is_effective_transit``). The arrival leg
+    must be a transit. Domestic US connections in between are
     allowed if every intermediate US stop is also TRANSIT. Surface
     segments are skipped when looking for the onward departure.
     """
+    segments = itinerary.segments
     for i, seg in enumerate(segments):
         if seg.is_surface:
             continue
@@ -44,9 +47,9 @@ def _has_us_transfer_without_stopover(segments) -> bool:
         to_c = get_country(seg.to_airport)
         if not from_c or to_c != "US" or not _is_international(from_c, to_c):
             continue
-        if seg.type != SegmentType.TRANSIT:
+        if not itinerary.is_effective_transit(i):
             continue
-        for nxt in segments[i + 1:]:
+        for j, nxt in enumerate(segments[i + 1:], start=i + 1):
             if nxt.is_surface:
                 continue
             n_from = get_country(nxt.from_airport)
@@ -56,7 +59,7 @@ def _has_us_transfer_without_stopover(segments) -> bool:
             if _is_international(n_from, n_to):
                 return True
             # Domestic connection: the next US stop must also be a transfer
-            if n_to != "US" or nxt.type != SegmentType.TRANSIT:
+            if n_to != "US" or not itinerary.is_effective_transit(j):
                 break
     return False
 
@@ -130,7 +133,7 @@ class OriginCountryIntlLimitRule:
         # is a transfer without stopover in the US.
         dep_limit = 1
         arr_limit = 1
-        if origin_country == "US" and _has_us_transfer_without_stopover(itinerary.segments):
+        if origin_country == "US" and _has_us_transfer_without_stopover(itinerary):
             dep_limit = 2
             arr_limit = 2
 

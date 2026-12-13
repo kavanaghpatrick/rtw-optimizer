@@ -61,7 +61,7 @@ python3 -m rtw verify                  # Verify booking-class availability for s
 | CLI | `rtw/cli.py` | All Typer commands and display logic |
 | Models | `rtw/models.py` | Itinerary, Segment, Ticket, CabinClass, TicketType |
 | Validator | `rtw/validator.py` | Rule 3015 orchestrator — builds ValidationContext (segment totals, journey legs, continent counts), runs rules |
-| Rules | `rtw/rules/` | 30 rules in 11 modules (segments, direction, stopovers, surface, geography, carriers, validity, intercontinental, country, continent_coverage, sales), plus `origin.py`, the shared reading of where a journey starts and ends (4(c), 4(d)) |
+| Rules | `rtw/rules/` | 31 rules in 11 modules (segments, direction, stopovers, surface, geography, carriers, validity, intercontinental, country, continent_coverage, sales), plus `origin.py`, the shared reading of where a journey starts and ends (4(c), 4(d)) |
 | Rule spec | `rtw/data/rule3015_2026.yaml` | The 2026 filing clause by clause: verbatim text, status, the rules that enforce it, practice checks, interpretations, superseded wording |
 | Airports | `rtw/airports.py` | Shared airportsdata loader (fail-fast, single import) |
 | Cost | `rtw/cost.py` | Fare lookup + YQ surcharge calculation + FareLookupError |

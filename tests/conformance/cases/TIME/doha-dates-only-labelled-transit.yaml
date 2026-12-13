@@ -1,0 +1,14 @@
+# Rule 3015 8: no times at all. The onward Doha flight is 4 days after the inbound one
+# (3 or more days with the arrival offset unknown), so the dates alone prove a stopover.
+ticket: {type: DONE3, cabin: business, origin: OSL, passengers: 1, departure: '2027-02-01',
+  plating_carrier: QR}
+segments:
+- {from: OSL, to: LHR, carrier: BA, flight: BA769, date: '2027-02-01', type: stopover}
+- {from: LHR, to: DOH, carrier: QR, flight: QR4, date: '2027-02-04', type: transit}
+- {from: DOH, to: ALA, carrier: QR, flight: QR389, date: '2027-02-08', type: stopover}
+- {from: ALA, to: HKG, carrier: CX, flight: CX680, date: '2027-02-13', type: transit}
+- {from: HKG, to: CTS, carrier: CX, flight: CX584, date: '2027-02-14', type: stopover}
+- {from: CTS, to: HKG, carrier: CX, flight: CX583, date: '2027-02-19', type: stopover}
+- {from: HKG, to: SFO, carrier: CX, flight: CX872, date: '2027-03-07', type: stopover}
+- {from: SFO, to: LHR, carrier: BA, flight: BA284, date: '2027-03-12', type: stopover}
+- {from: LHR, to: OSL, carrier: BA, flight: BA768, date: '2027-03-16', type: final}

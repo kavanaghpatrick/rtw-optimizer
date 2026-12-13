@@ -352,7 +352,7 @@ Where the text allows more than one reading, the tool uses these. Each is record
 - 0: Yekaterinburg (SVX), Chelyabinsk (CEK) and Vorkuta (VKT) are kept in Europe/Middle East as current behaviour, an interpretation kept from earlier releases. The filing says only "Russia west of the Urals" and "Russia east of the Urals", the IATA First Schedule uses the same words, and neither names these cities. Other Russian airports are split at 60 degrees east.
 - 0: Guam, the Marshall Islands, Micronesia, the Northern Mariana Islands and Palau are counted as Asia, following the IATA area map.
 - 4(e): in item 3, "Europe" means the Europe zone, so a Middle East connection does not bring in the South Africa and Mauritius ban.
-- 8: the filing does not define a stopover. The tool uses the usual meaning, a stay of more than 24 hours, and trusts each segment's stopover or transit label.
+- 8: the filing does not define a stopover. The tool uses the usual meaning, a stay of more than 24 hours. When an itinerary gives arrival and departure times, or dates far enough apart to prove it, the timing decides; otherwise each segment's stopover or transit label does. A label that contradicts the timing gets a warning.
 - 8: an older Qantas quick-reference card adds a limit of one stopover in each direction in the country of origin. The 2026 filing does not have it, and the card lists airlines that have since left oneworld, so the limit is not applied.
 
 ## Sources

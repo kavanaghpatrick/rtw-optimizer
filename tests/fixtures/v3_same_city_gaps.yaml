@@ -82,7 +82,7 @@ segments:
   - from: NAN
     to: SFO
     carrier: FJ
-    date: "2026-04-15"
+    date: "2026-04-11"
     type: stopover
     notes: "FJ A350 — TC3 to TC1 Pacific crossing"
 

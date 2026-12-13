@@ -11,6 +11,9 @@ ticket:
   # plating_carrier: XX   # optional: the ticketing carrier, one of the Rule 3015 15 stock list
 
 segments:
+  # Optional per segment: departs: "14:15", arrives: "23:55", arrival_day_offset: 0
+  # (local times; offset 1 = lands next day, -1 = lands the day before). With them the
+  # validator measures each stay and decides stopover (over 24h) or transit itself.
   # EU/ME
   - from: CAI
     to: AMM

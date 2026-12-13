@@ -41,7 +41,7 @@ SURFACE  = "surface"     # Ground transport between airports (not flown)
 FINAL    = "final"       # Arrival at the end of the journey (never a stopover)
 ```
 
-Rule 3015 does not define a stopover; the labels follow the usual industry meaning (a stay of more than 24 hours) and are taken from the itinerary as written.
+Rule 3015 does not define a stopover; the tool uses the usual industry meaning, a stay of more than 24 hours. When the itinerary proves the length of a stay (segment times, or dates far enough apart), the timing decides; otherwise the label as written does.
 
 ### Continent
 
@@ -152,6 +152,9 @@ A single flight or surface segment within an itinerary.
 | `via` | `Optional[str \| list[str]]` | normalized to list[str] uppercase | Intermediate stop airports (through-flights) |
 | `notes` | `Optional[str]` | | Freeform notes |
 | `booking_class` | `Optional[str]` | 1-2 chars, uppercase validator | Booking class actually used (e.g. B as a 5(b) fallback); drives earning when set |
+| `departs` | `Optional[str]` | local HH:MM (H:MM normalised) | Departure time, local |
+| `arrives` | `Optional[str]` | local HH:MM | Arrival time, local |
+| `arrival_day_offset` | `Optional[int]` | -1 to 2; None = unknown | Arrival date minus departure date (1 overnight, -1 across the date line eastbound) |
 
 Config: `populate_by_name = True` (allows both `from` and `from_airport` in input).
 
@@ -177,7 +180,11 @@ Computed properties:
 - `journey_end_index` -- index of the segment whose arrival ends the journey: the last segment, skipping trailing surface sectors (a written-out 4(c) origin-destination surface sector), so the journey ends where the last flight lands. The validator, the stopover rules and the maximum stay all use this one definition.
 - `flown_segments` -- excludes surface sectors
 - `surface_segments` -- surface sectors only
-- `stopovers` -- segments typed `stopover`, except the one at `journey_end_index` (the end of the journey is never a stopover)
+- `stopovers` -- segments arriving at a stopover (`effective_stopover_indices`); the end of the journey is never a stopover
+- `stay_hours(i)` -- exact hours between segment i's arrival and segment i+1's departure, when `date`, `arrives`, `arrival_day_offset` and the next `departs` are all known
+- `stay_over_24h(i)` -- True/False from the exact hours; without times, True when the next departure is 2+ days after the arrival date (offset known) or 3+ days after the segment date (offset unknown); otherwise None
+- `is_effective_stopover(i)` / `is_effective_transit(i)` -- proven timing first, then the `type` label; used by the stopover counts (8), the maximum stay (7) and the 4(f) USA transfer exception
+- `effective_stopover_indices` -- the indices that count as stopovers
 
 ---
 

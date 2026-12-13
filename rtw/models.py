@@ -4,7 +4,9 @@ Pydantic models for oneworld Explorer itineraries, validation results,
 NTP estimates, cost estimates, and segment value analysis.
 """
 
+import re
 from datetime import date as Date
+from datetime import datetime, time, timedelta
 from enum import Enum
 from typing import Any, Optional
 
@@ -259,8 +261,27 @@ class Segment(BaseModel):
     5(b) business fallback). Drives per-segment earning; if unset, earning assumes
     the cabin's primary class. A fallback bucket earns far less than D — see
     docs earning rules (rtw/data/ntp_rates.yaml)."""
+    departs: str | None = None
+    """Local departure time, HH:MM (optional)."""
+    arrives: str | None = None
+    """Local arrival time, HH:MM (optional)."""
+    arrival_day_offset: int | None = Field(default=None, ge=-1, le=2)
+    """Arrival date minus departure date: 0 same day, 1 overnight, -1 across the
+    date line eastbound. None = unknown. With ``arrives`` and the next segment's
+    ``departs`` it lets the validator measure the stay exactly (Rule 3015 8)."""
 
     model_config = {"populate_by_name": True}
+
+    @field_validator("departs", "arrives", mode="before")
+    @classmethod
+    def normalize_time(cls, v: Any) -> Any:
+        if v is None:
+            return None
+        text = str(v).strip()
+        m = re.fullmatch(r"(\d{1,2}):(\d{2})", text)
+        if not m or int(m.group(1)) > 23 or int(m.group(2)) > 59:
+            raise ValueError(f"time must be local HH:MM, got {v!r}")
+        return f"{int(m.group(1)):02d}:{m.group(2)}"
 
     @field_validator("from_airport", "to_airport", mode="before")
     @classmethod
@@ -352,8 +373,81 @@ class Itinerary(BaseModel):
         stopover, whatever its ``type`` says; Segment.type defaults to
         ``stopover``, so an untyped last leg would otherwise be counted.
         """
-        end = self.journey_end_index
-        return [s for i, s in enumerate(self.segments) if s.is_stopover and i != end]
+        return [self.segments[i] for i in self.effective_stopover_indices]
+
+    # --- Stay timing (Rule 3015 8: a stopover is a stay of more than 24 hours) ---
+
+    def stay_hours(self, i: int) -> float | None:
+        """Exact hours between segment ``i``'s arrival and segment ``i + 1``'s
+        departure, or None unless both dates, ``arrives``,
+        ``arrival_day_offset`` and the next ``departs`` are known.
+
+        Both ends are at the same city, so both times are on the same local
+        clock (a daylight-saving change during the stay is ignored).
+        """
+        if i < 0 or i + 1 >= len(self.segments):
+            return None
+        seg, nxt = self.segments[i], self.segments[i + 1]
+        if (seg.date is None or nxt.date is None or seg.arrives is None
+                or seg.arrival_day_offset is None or nxt.departs is None):
+            return None
+        arrive = datetime.combine(
+            seg.date + timedelta(days=seg.arrival_day_offset), time.fromisoformat(seg.arrives)
+        )
+        depart = datetime.combine(nxt.date, time.fromisoformat(nxt.departs))
+        hours = (depart - arrive).total_seconds() / 3600
+        return hours if hours >= 0 else None
+
+    def stay_over_24h(self, i: int) -> bool | None:
+        """Whether the stay after segment ``i`` is proven to be over 24 hours.
+
+        True or False when the times give the exact stay. Without times, True
+        when the dates alone prove it: the next departure is 2 or more days
+        after the arrival date (arrival date = date + ``arrival_day_offset``),
+        or, with the offset unknown, 3 or more days after segment ``i``'s
+        date. Otherwise None (unknown: the segment's label decides).
+        """
+        if i < 0 or i + 1 >= len(self.segments):
+            return None
+        hours = self.stay_hours(i)
+        if hours is not None:
+            return hours > 24
+        seg, nxt = self.segments[i], self.segments[i + 1]
+        if seg.date is None or nxt.date is None:
+            return None
+        if seg.arrival_day_offset is not None:
+            arrival_date = seg.date + timedelta(days=seg.arrival_day_offset)
+            return True if (nxt.date - arrival_date).days >= 2 else None
+        return True if (nxt.date - seg.date).days >= 3 else None
+
+    def _stay_point(self, i: int) -> bool:
+        """True if segment ``i`` ends at a stay point that can be a stopover."""
+        return not self.segments[i].is_surface and i != self.journey_end_index
+
+    def is_effective_stopover(self, i: int) -> bool:
+        """Stopover (Rule 3015 8) after segment ``i``: proven timing first,
+        then the segment's ``type`` label. The journey's end and surface
+        sectors are never stopovers."""
+        if not self._stay_point(i):
+            return False
+        proven = self.stay_over_24h(i)
+        return proven if proven is not None else self.segments[i].is_stopover
+
+    def is_effective_transit(self, i: int) -> bool:
+        """Transit (a stay of 24 hours or less) after segment ``i``: proven
+        timing first, then the ``type`` label."""
+        if not self._stay_point(i):
+            return False
+        proven = self.stay_over_24h(i)
+        if proven is not None:
+            return not proven
+        return self.segments[i].type == SegmentType.TRANSIT
+
+    @property
+    def effective_stopover_indices(self) -> list[int]:
+        """Indices of the segments that arrive at a stopover, by timing when
+        it is known and by label otherwise. Used by every stopover count."""
+        return [i for i in range(len(self.segments)) if self.is_effective_stopover(i)]
 
 
 # --- Reference Data Models ---

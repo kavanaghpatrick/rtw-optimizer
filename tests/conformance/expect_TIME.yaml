@@ -1,0 +1,21 @@
+- case: cases/TIME/doha-18h-transit.yaml
+  clause: "8"
+  expect: valid
+  note: an 18.25-hour Doha connection proven by times is a transit
+- case: cases/TIME/doha-42h-labelled-transit.yaml
+  clause: "8"
+  expect: violation
+  rule_ids: [origin_continent_stopovers]
+  warnings: [stopover_timing]
+  note: a 42-hour stay labelled transit counts as a stopover because the times prove it
+- case: cases/TIME/doha-dates-only-labelled-transit.yaml
+  clause: "8"
+  expect: violation
+  rule_ids: [origin_continent_stopovers]
+  warnings: [stopover_timing]
+  note: without times, a next flight 3 or more days later proves a stopover
+- case: cases/TIME/hkg-3h-labelled-stopover.yaml
+  clause: "8"
+  expect: valid
+  warnings: [stopover_timing]
+  note: a 3.4-hour stay labelled stopover is a transit by the times; warning only

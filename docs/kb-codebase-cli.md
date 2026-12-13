@@ -104,7 +104,7 @@ All commands follow a consistent exit code scheme:
 
 ### `validate`
 
-**Purpose**: Validate an itinerary against oneworld Rule 3015 (27 FEB 2026 filing): 30 rules, each citing its paragraph (see `kb-codebase-rules.md`).
+**Purpose**: Validate an itinerary against oneworld Rule 3015 (27 FEB 2026 filing): 31 rules, each citing its paragraph (see `kb-codebase-rules.md`).
 
 | Parameter | Type | Required | Description |
 |-----------|------|----------|-------------|

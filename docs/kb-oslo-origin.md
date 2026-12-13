@@ -265,7 +265,7 @@ ATH → HEL (transit)      ← must be a connection under 24h, EU/ME segment 3
 HEL → OSL (final)        ← Return to origin, EU/ME segment 4 (limit reached)
 ```
 
-The example file's dates put 9 days in Athens and about a day in Helsinki while labelling them transits. Read that way the trip would have 3 or 4 Europe/Middle East stopovers and break Rule 3015 8. Treat the dates as placeholders: Athens and the second Helsinki stop must be same-day connections for the pattern to be legal.
+The example file now gives Athens and the second Helsinki stop next-day onward flights, so both are real connections. The validator reads the dates (and times, when given), not just the labels: a stay of more than 24 hours at either point counts as a stopover whatever it is labelled, which would make 3 Europe/Middle East stopovers and break Rule 3015 8.
 
 ---
 

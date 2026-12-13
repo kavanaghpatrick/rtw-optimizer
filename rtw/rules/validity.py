@@ -306,7 +306,10 @@ class TicketValidityRule:
                 )
             ]
 
-        stopovers = [i for i in ends.core() if i != ends.last_flown and segs[i].is_stopover]
+        stopovers = [
+            i for i in ends.core()
+            if i != ends.last_flown and itinerary.is_effective_stopover(i)
+        ]
         if not stopovers:
             return [
                 self._result(

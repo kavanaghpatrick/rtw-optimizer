@@ -308,10 +308,7 @@ def build_context(itinerary: Itinerary) -> ValidationContext:
 
     # Stopovers (8): the arrival that ends the journey is never a stopover.
     ctx.destination_index = destination_index(itinerary)
-    ctx.stopover_indices = [
-        i for i, seg in enumerate(segs)
-        if seg.is_stopover and i != ctx.destination_index
-    ]
+    ctx.stopover_indices = itinerary.effective_stopover_indices
     stopovers: dict[Continent, int] = {}
     for i in ctx.stopover_indices:
         cont = ctx.segment_continents[i]

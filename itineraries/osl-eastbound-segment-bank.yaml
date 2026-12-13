@@ -65,18 +65,18 @@ segments:
     carrier: BA
     date: "2026-10-01"
     type: transit
-    notes: "Replaces LHR-ATH cash trip — transit to avoid stopover limit"
+    notes: "Replaces LHR-ATH cash trip. Must stay a real connection (onward within 24h): a longer Athens stay is a third stopover in the continent of origin (Rule 3015 8)"
 
   - from: ATH
     to: HEL
     carrier: AY
-    date: "2026-10-10"
+    date: "2026-10-02"
     type: transit
     notes: "EU routing back via Helsinki"
 
   - from: HEL
     to: OSL
     carrier: AY
-    date: "2026-10-11"
+    date: "2026-10-03"
     type: final
     notes: "Return to origin — AY $10 YQ"

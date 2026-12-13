@@ -10,16 +10,17 @@ Paragraph 8 of the 27 FEB 2026 filing reads in full:
 Those are the only stopover limits in the filing, and the only ones checked
 here. There is no per-country, per-direction or per-city cap.
 
-A segment's ``type`` (stopover / transit) describes the stay at the point
-where that segment arrives. The arrival that ends the journey is never a
-stopover, whatever its ``type`` says: see ``journey_end_index``. The Itinerary
-model already re-types that segment ``final`` when it is loaded; the rules
-apply the same exclusion themselves so a segment re-typed after loading is
-still counted correctly.
+A stopover is a stay of more than 24 hours (the filing does not define it;
+see the ``stopover-meaning`` interpretation in rtw/data/rule3015_2026.yaml).
+Each stay is classified by its timing when the itinerary proves it (times, or
+dates far enough apart: ``Itinerary.stay_over_24h``) and by the segment's
+``type`` label otherwise. The arrival that ends the journey is never a
+stopover, whatever its ``type`` says: see ``journey_end_index``.
+``StopoverTimingRule`` warns when a label contradicts the proven timing.
 """
 
 from rtw.continents import get_continent
-from rtw.models import Itinerary, RuleResult, Severity
+from rtw.models import Itinerary, RuleResult, SegmentType, Severity
 from rtw.rules.base import register_rule
 
 _REFERENCE = "Rule 3015 8"
@@ -41,14 +42,12 @@ def journey_end_index(itinerary: Itinerary) -> int:
 def stopover_indices(itinerary: Itinerary) -> list[int]:
     """Indices of the segments that arrive at a stopover (Rule 3015 8).
 
-    A segment typed ``stopover`` counts, except the one that ends the journey
-    (``journey_end_index``). Surface sectors and ``transit``/``final``
-    segments never count.
+    A stay counts when its timing proves it is over 24 hours, or, when the
+    timing is unknown, when the segment is typed ``stopover``. The arrival
+    that ends the journey (``journey_end_index``) and surface sectors never
+    count. One definition: ``Itinerary.effective_stopover_indices``.
     """
-    end = journey_end_index(itinerary)
-    return [
-        i for i, seg in enumerate(itinerary.segments) if seg.is_stopover and i != end
-    ]
+    return itinerary.effective_stopover_indices
 
 
 @register_rule
@@ -140,3 +139,75 @@ class OriginContinentStopoverRule:
                 message=f"{count}/2 stopovers in origin continent {origin_cont.value}.",
             )
         ]
+
+
+@register_rule
+class StopoverTimingRule:
+    """Rule 3015 8: warn when a stopover/transit label contradicts the timing.
+
+    The stopover counts above already use the proven timing; this check says
+    so, so a mislabelled stay (for example a "transit" that is really 42
+    hours) is visible instead of silently passing.
+    """
+
+    rule_id = "stopover_timing"
+    rule_name = "Stopover Timing"
+    rule_reference = _REFERENCE
+
+    def check(self, itinerary, context) -> list[RuleResult]:
+        segs = itinerary.segments
+        results: list[RuleResult] = []
+        checked = 0
+        for i, seg in enumerate(segs[:-1]):
+            if seg.is_surface or i == itinerary.journey_end_index:
+                continue
+            proven = itinerary.stay_over_24h(i)
+            if proven is None or seg.type not in (SegmentType.STOPOVER, SegmentType.TRANSIT):
+                continue
+            checked += 1
+            labelled_stopover = seg.type == SegmentType.STOPOVER
+            if proven == labelled_stopover:
+                continue
+            hours = itinerary.stay_hours(i)
+            if hours is not None:
+                stay = f"{hours:.1f} hours"
+            else:
+                stay = f"{(segs[i + 1].date - seg.date).days} days by the dates"
+            actual = "a stopover (over 24 hours)" if proven else "a transit (24 hours or less)"
+            results.append(
+                RuleResult(
+                    rule_id=self.rule_id,
+                    rule_name=self.rule_name,
+                    rule_reference=self.rule_reference,
+                    passed=False,
+                    severity=Severity.WARNING,
+                    message=(
+                        f"{seg.to_airport} after segment {i + 1}: labelled "
+                        f"{seg.type.value} but the stay is {stay}, so it is {actual}. "
+                        "The stopover counts use the timing."
+                    ),
+                    fix_suggestion=(
+                        f"Change segment {i + 1}'s type to "
+                        f"{'stopover' if proven else 'transit'}, or check its dates and times."
+                    ),
+                    segments_involved=[i, i + 1],
+                )
+            )
+        if results:
+            return results
+        msg = (
+            f"Stopover labels match the timing for the {checked} stays it proves."
+            if checked
+            else "No stay times or wide date gaps to check labels against."
+        )
+        return [
+            RuleResult(
+                rule_id=self.rule_id,
+                rule_name=self.rule_name,
+                rule_reference=self.rule_reference,
+                passed=True,
+                severity=Severity.WARNING if checked else Severity.INFO,
+                message=msg,
+            )
+        ]
+

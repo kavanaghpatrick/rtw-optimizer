@@ -203,7 +203,7 @@ From CLAUDE.md: "NEVER use mocks for API responses -- tests use real data from t
 
 Mocked: credentials (keyring), external calls (fast-flights, SerpAPI, ExpertFlyer, HTTP), environment variables, rate limiters. 18 test files use mocks or monkeypatch; the heaviest are `test_nonstop/test_checker.py`, `test_scraper/test_serpapi_flights.py`, `test_search/test_cli.py` and `test_search/test_availability.py`.
 
-Never mocked: the validation rules (all 30 run on real data), cost estimation (real `fares.db`), NTP, models, continent and country classification, and HTML parsing (real captured pages).
+Never mocked: the validation rules (all 31 run on real data), cost estimation (real `fares.db`), NTP, models, continent and country classification, and HTML parsing (real captured pages).
 
 ### Property-based testing (Hypothesis)
 

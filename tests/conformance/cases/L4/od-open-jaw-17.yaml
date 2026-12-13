@@ -16,10 +16,10 @@ segments:
   - {from: SIN, to: NAN, carrier: FJ, date: "2027-04-02", type: stopover}
   - {from: NAN, to: FUN, carrier: FJ, date: "2027-04-06", type: stopover}
   - {from: FUN, to: NAN, carrier: FJ, date: "2027-04-10", type: transit}
-  - {from: NAN, to: SFO, carrier: FJ, date: "2027-04-15", type: stopover}
+  - {from: NAN, to: SFO, carrier: FJ, date: "2027-04-11", type: stopover}
   - {from: SFO, to: JFK, carrier: AA, date: "2027-04-18", type: stopover}
   - {from: JFK, to: MCO, date: "2027-04-24", type: surface}
   - {from: MCO, to: MIA, carrier: AA, date: "2027-04-27", type: transit}
   - {from: MIA, to: MEX, carrier: AA, date: "2027-04-27", type: stopover}
   - {from: MEX, to: MAD, carrier: IB, date: "2027-05-04", type: transit}
-  - {from: MAD, to: AMM, carrier: RJ, date: "2027-05-07", type: final}
+  - {from: MAD, to: AMM, carrier: RJ, date: "2027-05-05", type: final}

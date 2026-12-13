@@ -35,7 +35,7 @@ The typical workflow: **search** for routes, **verify** booking-class availabili
 # Search for routes visiting specific cities
 python3 -m rtw search --cities LHR,NRT,JFK --origin SYD --type DONE4
 
-# Validate an itinerary against Rule 3015 (30 checks)
+# Validate an itinerary against Rule 3015 (31 checks)
 python3 -m rtw validate itinerary.yaml
 
 # Full analysis: validate + cost + NTP + value
@@ -57,7 +57,7 @@ python3 -m rtw booking itinerary.yaml
 | Command | Purpose |
 |---------|---------|
 | `search` | Find valid RTW routes, score and rank them, optionally with live pricing |
-| `validate` | Check itinerary against Rule 3015 (30 checks: direction, oceans, segments, stopovers, carriers, ticket stock, geography, stay limits, etc.) |
+| `validate` | Check itinerary against Rule 3015 (31 checks: direction, oceans, segments, stopovers, carriers, ticket stock, geography, stay limits, etc.) |
 | `analyze` | Full pipeline: validate + cost + NTP + value |
 | `cost` | Estimate base fare + YQ surcharges per segment |
 | `ntp` | Calculate BA New Tier Points earnings |
@@ -144,7 +144,7 @@ uv run pytest tests/test_cost.py -x    # Single file, stop on failure
 ruff check rtw/ tests/                 # Lint
 ```
 
-The validator runs 30 rules from 11 modules in `rtw/rules/`. Each rule returns a `RuleResult` that passes or fails with a severity (VIOLATION, WARNING or INFO); only a failed VIOLATION makes the itinerary invalid. Each rule cites the paragraph of the Rule 3015 filing it enforces (e.g. `Rule 3015 4(h)`); the two practice checks cite a first-party booking source instead and can only warn. The filing dated 27 FEB 2026 in `docs/first-party/` is the only authority; `rtw/data/rule3015_2026.yaml` maps every clause to the rules that enforce it, and `tests/conformance/` checks both directions (a valid and a violation itinerary for every enforced clause, and that spec, code and docs agree). [01-fare-rules.md](01-fare-rules.md) is a readable summary. See `CLAUDE.md` for the module map and project conventions.
+The validator runs 31 rules from 11 modules in `rtw/rules/`. Each rule returns a `RuleResult` that passes or fails with a severity (VIOLATION, WARNING or INFO); only a failed VIOLATION makes the itinerary invalid. Each rule cites the paragraph of the Rule 3015 filing it enforces (e.g. `Rule 3015 4(h)`); the two practice checks cite a first-party booking source instead and can only warn. The filing dated 27 FEB 2026 in `docs/first-party/` is the only authority; `rtw/data/rule3015_2026.yaml` maps every clause to the rules that enforce it, and `tests/conformance/` checks both directions (a valid and a violation itinerary for every enforced clause, and that spec, code and docs agree). [01-fare-rules.md](01-fare-rules.md) is a readable summary. See `CLAUDE.md` for the module map and project conventions.
 
 ## License
 
