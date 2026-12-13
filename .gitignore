@@ -40,3 +40,30 @@ ai/
 .claude/rules/ralph-dev-*
 .claude/settings.local.json
 CLAUDE.local.md
+
+# --- Personal data: never publish (backstop: .githooks/pii-scan) ---
+# Real trips, bookings and notes live in any folder named private/
+private/
+# Local denylist for the commit hook (template: .pii-denylist.example)
+.pii-denylist
+# Exported itineraries / receipts at the repo root
+/*.pdf
+# Tool output generated from a real trip
+*-booking-script.txt
+*-request.txt
+# Logged-in page captures written by the ExpertFlyer scripts
+docs/expertflyer_screenshots/
+# Raw scrape dumps written next to the scraper scripts
+scripts/*.json
+# Live trip state and other *.local files written by the slash commands
+*.local.md
+*.local.json
+# SQLite side files (can hold recently written rows)
+*.db-wal
+*.db-shm
+*.db-journal
+# Secrets
+.env
+# Local agent/spec workflow state
+.ralph-dev/
+specs/.current-spec

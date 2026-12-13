@@ -1,0 +1,190 @@
+#!/bin/sh
+# pii-scan: keep personal data out of this public repo.
+#
+# It only looks at what a commit adds: new or changed lines, the names of
+# added files, binary files (denylist only), the commit message and the
+# author/committer email. Called by:
+#   .githooks/pre-commit   ->  pii-scan                    (staged changes)
+#   .githooks/commit-msg   ->  pii-scan --message FILE     (commit message)
+#   CI (optional)          ->  pii-scan --range BASE HEAD  (pushed commits)
+#
+# Denylist: your own exact strings (PNRs, ticket numbers, names, email,
+#   neighbourhood), one per line, case-insensitive. Kept out of git in
+#   .pii-denylist (gitignored) and/or .git/info/pii-denylist (shared by all
+#   worktrees of a clone). Template: .pii-denylist.example. No file = the
+#   pattern rules below still run.
+#
+# False positive on one line: add the text  pii-ok  anywhere on that line
+#   (a comment is fine). It skips the pattern rules, never the denylist.
+# Skip every check for one commit:  git commit --no-verify
+#
+# Install once per clone:  git config core.hooksPath .githooks
+
+set -u
+export LC_ALL=C
+
+mode=staged show=yes base= head= msgfile=
+case ${1:-} in
+  ''|--staged) ;;
+  --message) mode=message msgfile=${2:?message file missing} ;;
+  --range)   mode=range base=${2:?base missing} head=${3:?head missing} show=no ;;
+  *) echo "usage: pii-scan [--staged | --message FILE | --range BASE HEAD]" >&2; exit 2 ;;
+esac
+
+top=$(git rev-parse --show-toplevel) || exit 2
+common=$(git rev-parse --path-format=absolute --git-common-dir) || exit 2
+tmp=$(mktemp -d "${TMPDIR:-/tmp}/pii-scan.XXXXXX") || exit 2
+trap 'rm -rf "$tmp"' EXIT
+trap 'exit 2' HUP INT TERM
+: > "$tmp/bin"; : > "$tmp/names"; : > "$tmp/hits"
+
+# ---- denylist: local files, plus PII_DENYLIST (a CI secret) if set ----------
+# Lower-cased once here; the text it is matched against is lower-cased too.
+for f in "$top/.pii-denylist" "$common/info/pii-denylist"; do
+  if [ -f "$f" ]; then cat "$f"; echo; fi
+done > "$tmp/deny.raw"
+printf '%s\n' "${PII_DENYLIST:-}" >> "$tmp/deny.raw"
+tr -d '\r' < "$tmp/deny.raw" | tr 'A-Z' 'a-z' | sed -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//' |
+  grep -v -e '^#' -e '^$' > "$tmp/deny"
+if [ ! -s "$tmp/deny" ] && [ "$mode" = staged ]; then
+  echo "pii-guard: no denylist (.pii-denylist); running pattern rules only." >&2
+fi
+
+# ---- collect what is being added ---------------------------------------------
+# One "path:line<TAB>text" row per added line, split into: where (path:line),
+# all (text) and chk (text, or a blank line if it carries pii-ok).
+git_diff() {
+  if [ "$mode" = staged ]; then set -- --cached "$@"; else set -- "$base" "$head" "$@"; fi
+  git -c core.quotePath=false diff --no-color --no-ext-diff --no-textconv \
+    --diff-filter=ACMR "$@"
+}
+
+if [ "$mode" = message ]; then
+  awk '/^# -+ >8 -+$/ { exit }          # verbose diff below the scissors line
+       /^#/ { next }
+       { print "commit-message:" NR "\t" $0 }' "$msgfile" > "$tmp/rows"
+else
+  git_diff --name-only > "$tmp/names" || exit 2
+  git_diff -U0 --src-prefix=a/ --dst-prefix=b/ | awk -v bin="$tmp/bin" '
+    /^diff --git / { hdr = 1; next }
+    hdr && /^\+\+\+ / { path = substr($0, 5); sub(/\t$/, "", path)   # git adds a tab after names with spaces
+                         sub(/^"?b\//, "", path); sub(/"$/, "", path); next }
+    hdr && /^Binary files / { p = $0; sub(/^Binary files .* and "?b\//, "", p); sub(/"? differ$/, "", p)
+                              print p > bin; next }
+    /^@@ / { hdr = 0; s = $0; sub(/^@@ -[0-9,]+ \+/, "", s); sub(/[^0-9].*$/, "", s); n = s + 0; next }
+    hdr { next }
+    /^\+/ { print path ":" n++ "\t" substr($0, 2) }' > "$tmp/rows"
+fi
+cut -f1 "$tmp/rows" > "$tmp/where"
+cut -f2- "$tmp/rows" > "$tmp/all"
+sed 's/.*[Pp][Ii][Ii]-[Oo][Kk].*//' "$tmp/all" > "$tmp/chk"
+
+# ---- rules ---------------------------------------------------------------------
+# locate RULE: turn grep's "N:match" lines into "path:line<TAB>RULE<TAB>match".
+locate() {
+  awk -v r="$1" 'NR == FNR { w[FNR] = $0; next }
+    { n = $0; sub(/:.*/, "", n); m = $0; sub(/^[0-9]+:/, "", m); print w[n] "\t" r "\t" m }' \
+    "$tmp/where" - >> "$tmp/hits"
+}
+
+# rule NAME i|c ERE [ALLOW-ERE]: i = ignore case. ALLOW drops a match; it is
+# tested case-insensitively against "N:match", so anchor it with ^[0-9]+: .
+rule() {
+  if [ "$2" = i ]; then ci=-i; else ci=; fi
+  grep -n -o -E $ci -e "$3" "$tmp/chk" |
+    if [ -n "${4:-}" ]; then grep -v -i -E -e "$4"; else cat; fi | locate "$1"
+}
+
+# name_rule NAME ERE: paths that must stay local (the .gitignore backstop).
+name_rule() {
+  grep -E -e "$2" "$tmp/names" | awk -v r="$1" '{ print $0 "\t" r "\t(file name)" }' >> "$tmp/hits"
+}
+
+# Labels that introduce a booking reference ("PNR: ABC123", "booking ref ABC123").
+label='(PNR|[Pp]nr|[Rr]ecord [Ll]ocator|RECORD LOCATOR|[Ll]ocator|LOCATOR|[Bb]ooking [Rr]ef|[Bb]ooking [Rr]eference|BOOKING REF|BOOKING REFERENCE|[Cc]onfirmation ([Cc]ode|[Nn]umber|[Nn]o|#)|CONFIRMATION (CODE|NUMBER|NO|#)|[Rr]eservation ([Cc]ode|[Nn]umber)|RESERVATION (CODE|NUMBER))'
+
+if [ -s "$tmp/all" ]; then
+  # E-ticket numbers: 3-digit airline prefix + 10 digits (125-1234567890).
+  rule ticket-number c '(^|[^[:alnum:]])[0-9]{3}[ -]?[0-9]{10}([^[:alnum:]]|$)' '1234567890'
+  # Six-character booking codes right after a label. Dummies like TEST01 are fine.
+  rule booking-ref c "(^|[^[:alpha:]])$label[^[:alnum:]]{1,6}((is|was)[^[:alnum:]]{1,3})?[A-Z0-9]{6}([^[:alnum:]]|\$)" \
+    'ABC123|XYZ123|ABCDEF|XXXXXX|TEST[0-9A-Z]{2}|DUMMY[0-9A-Z]|FAKE[0-9A-Z]{2}'
+  # GDS passenger names: SURNAME/GIVEN plus a title (MR, MRS, MS, MISS, MSTR, DR),
+  # with or without the space before MR/MRS/MSTR, and NM1 name entries.
+  # A bare SURNAME/GIVEN is not checked: it looks the same as AONE/DONE or NRT/HND.
+  rule gds-name c '(^|[^[:alpha:]/])[A-Z]{2,}/[A-Z]{2,}(( [A-Z]{2,})* (MRS|MR|MS|MISS|MSTR|DR)|MRS|MR|MSTR)([^[:alnum:]]|$)|NM[0-9][A-Z]{2,}/[A-Z]{2,}'
+  # Email addresses, except noreply/placeholder ones, git@host and image@2x.png.
+  rule email i '[[:alnum:]._%+-]+@[[:alnum:].-]+\.[[:alpha:]]{2,}' \
+    'noreply|no-reply|@example\.(com|org|net)|@test\.com|^[0-9]+:git@|@[0-9]x\.(png|jpe?g|gif|webp|svg)'
+  # Gravatar URLs carry an MD5 of the account email.
+  rule email-hash i 'gravatar\.com(/|%2F)avatar(/|%2F)[0-9a-f]{32}'
+  # Phone numbers: international (+ and 8-15 digits) or US national (3-3-4 digits).
+  # US toll-free 8xx numbers are businesses (airline desks) and are allowed.
+  rule phone c '(^|[^[:alnum:]+])(\+[1-9]([ .()-]{0,2}[0-9]){7,14}|(\([2-9][0-9]{2}\) ?|[2-9][0-9]{2}[ .-])[2-9][0-9]{2}[ .-][0-9]{4})([^[:alnum:]]|$)' \
+    '^[0-9]+:[^0-9+]?(\+1[ .-]?)?\(?8(00|33|44|55|66|77|88)[) .-]'
+  # Public IPv4 addresses (private ranges and "Chrome/120.0.0.0" are fine).
+  rule ip-address c '(^|[^[:alnum:]./-])([0-9]{1,3}\.){3}[0-9]{1,3}([^[:alnum:].-]|$)' \
+    '^[0-9]+:[^0-9]?(0|10|127|255|192\.168|169\.254)\.'
+  # Private keys and API key / token shapes.
+  rule secret c '-----BEGIN [A-Z ]*PRIVATE KEY|(^|[^[:alnum:]])(sk-[[:alnum:]_-]{20,}|xai-[[:alnum:]]{20,}|AIza[[:alnum:]_-]{35}|gh[pousr]_[[:alnum:]]{36}|github_pat_[[:alnum:]_]{20,}|AKIA[0-9A-Z]{16}|xox[abprs]-[[:alnum:]-]{10,})|[Bb]earer +[[:alnum:]._~+/-]{20,}'
+  rule secret i '(api[_-]?key|secret|token|password|passwd)["'\'']?[[:space:]]*[:=][[:space:]]*["'\''][[:alnum:]_/+=.-]{24,}["'\'']'
+  # Home folder paths give away the macOS username.
+  rule home-path c '/Users/[[:alnum:]._-]+/' '/Users/(you|user|username|me|name|example|runner|shared)/'
+fi
+
+if [ -s "$tmp/names" ]; then
+  name_rule private-folder '(^|/)private/'
+  name_rule root-pdf       '^[^/]+\.pdf$'
+  name_rule booking-script '-booking-script\.txt$'
+  name_rule agent-request  '-request\.txt$'
+  name_rule page-capture   '^docs/expertflyer_screenshots/'
+  name_rule scrape-output  '^scripts/.*\.json$'
+  name_rule local-state    '\.local\.(md|json)$'
+  name_rule denylist-file  '(^|/)\.pii-denylist$'
+  name_rule secrets-file   '(^|/)\.env$|\.(pem|p12|pfx|key)$|(^|/)id_(rsa|ecdsa|ed25519)$'
+  name_rule sqlite-temp    '\.db-(wal|shm|journal)$'
+fi
+
+if [ -s "$tmp/deny" ]; then
+  # Exact strings in every added line (pii-ok does not apply), file names and
+  # binary files. Lower-casing with tr is much faster than grep -i on macOS.
+  tr 'A-Z' 'a-z' < "$tmp/all" | grep -n -o -F -f "$tmp/deny" | locate denylist
+  grep -i -F -f "$tmp/deny" "$tmp/names" | awk '{ print $0 "\tdenylist\t(file name)" }' >> "$tmp/hits"
+  if [ "$mode" = staged ]; then ref=:; else ref="$head:"; fi
+  while IFS= read -r p; do
+    git cat-file blob "$ref$p" 2>/dev/null | tr 'A-Z\000' 'a-z\n' |
+      grep -a -o -F -f "$tmp/deny" | sort -u | head -n 3 |
+      awk -v p="$p" '{ print p "\tdenylist (binary file)\t" $0 }' >> "$tmp/hits"
+  done < "$tmp/bin"
+fi
+
+# ---- commit identity: only noreply addresses in a public repo -----------------
+ident() {
+  case $2 in
+    *noreply*) ;;
+    *) printf '%s\tidentity\t%s is not a noreply address\n' "$1" "$2" >> "$tmp/hits" ;;
+  esac
+}
+if [ "$mode" = staged ]; then
+  ident "author email" "$(git var GIT_AUTHOR_IDENT | sed 's/.*<\(.*\)>.*/\1/')"
+  ident "committer email" "$(git var GIT_COMMITTER_IDENT | sed 's/.*<\(.*\)>.*/\1/')"
+elif [ "$mode" = range ]; then
+  git log --format='%h %ae%n%h %ce' "$base..$head" | sort -u |
+    while read -r h e; do ident "commit $h" "$e"; done
+fi
+
+# ---- report --------------------------------------------------------------------
+[ -s "$tmp/hits" ] || exit 0
+sort -u "$tmp/hits" > "$tmp/report"
+total=$(wc -l < "$tmp/report" | tr -d ' ')
+{
+  echo "pii-guard: blocked. $total possible personal-data finding(s):"
+  head -n 40 "$tmp/report" | awk -F '\t' -v show="$show" '{
+    m = (show == "yes" && $3 != "") ? "  " substr($3, 1, 90) : ""
+    printf "  %s  [%s]%s\n", $1, $2, m }'
+  if [ "$total" -gt 40 ]; then echo "  ... and $((total - 40)) more"; fi
+  echo "Fix: remove the data, or keep the file in a private/ folder (gitignored)."
+  echo "False positive: add the text pii-ok to that line (pattern rules only, not the denylist)."
+  echo "Last resort: git commit --no-verify"
+} >&2
+exit 1

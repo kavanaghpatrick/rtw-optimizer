@@ -1,0 +1,25 @@
+# Personal strings that must never be committed to this public repo.
+# Copy this file to .pii-denylist (gitignored) or to .git/info/pii-denylist
+# (shared by every worktree of the clone), then add your real values below.
+#
+# One string per line, matched case-insensitively anywhere in added lines,
+# file names, binary files and commit messages. Lines starting with # and
+# blank lines are ignored. Every match blocks the commit, and the inline
+# pii-ok marker does not apply, so avoid short or common words.
+#
+# Tips
+# - Use "Firstname Lastname" and "LASTNAME/" rather than a bare surname if
+#   the surname is part of your public GitHub username.
+# - A PNR also catches its lowercase slug (test_foo_abcdef), since matching
+#   ignores case.
+#
+# Examples of what belongs here (replace each placeholder line, uncommented):
+# <PNR / record locator of each real booking>
+# <e-ticket number, written as it appears, e.g. with its dash>
+# <Firstname Lastname>
+# <LASTNAME/>
+# <personal email address, and its local part on its own>
+# <mobile number, in each format you write it>
+# <home neighbourhood, street or postcode>
+# <travel companions' and agents' names>
+# <account or subscription IDs, Gravatar hash, home IP address>
