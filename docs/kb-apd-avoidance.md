@@ -34,7 +34,7 @@ UK Air Passenger Duty is a tax levied on the **carriage of passengers departing 
 | LHR arrival, depart on different ticket | Any duration | **YES** -- separate journey |
 | Originating from UK (first flight) | N/A | **YES** -- always |
 
-**Daniel's rule confirmed**: The <24hr = connection = no APD principle is correct and well-documented in HMRC guidance and airline practice. On a single oneworld Explorer ticket, if your LHR-to-LHR ground time is under 24 hours, no APD is levied on the outbound departure from LHR.
+**The 24-hour rule confirmed**: The <24hr = connection = no APD principle is correct and well-documented in HMRC guidance and airline practice. On a single oneworld Explorer ticket, if your LHR-to-LHR ground time is under 24 hours, no APD is levied on the outbound departure from LHR.
 
 ---
 

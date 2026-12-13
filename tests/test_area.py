@@ -243,16 +243,16 @@ def test_move_out_of_range_raises(repo):
 # ---------------------------------------------------------------------------
 
 
-def _build_jzxswh(repo: AreaRepo) -> int:
-    """Populate the real JZXSWH booking as stored on the sample PDF."""
+def _build_test01(repo: AreaRepo) -> int:
+    """Populate a sample DONE3 booking (dummy PNR TEST01)."""
     tid = repo.create_trip(
-        "jzxswh",
+        "test01",
         _ticket(
             type=TicketType.DONE3,
             plating_carrier="CX",
             departure=date(2026, 4, 27),
         ),
-        pnr="JZXSWH",
+        pnr="TEST01",
     )
     jzx = [
         ("OSL", "LHR", "BA", "785", "transit", date(2026, 4, 27)),
@@ -269,8 +269,8 @@ def _build_jzxswh(repo: AreaRepo) -> int:
     return tid
 
 
-def test_load_itinerary_roundtrip_jzxswh(repo):
-    tid = _build_jzxswh(repo)
+def test_load_itinerary_roundtrip_test01(repo):
+    tid = _build_test01(repo)
     itin = repo.load_itinerary(tid)
     assert isinstance(itin, Itinerary)
     assert itin.ticket.origin == "OSL"
@@ -293,7 +293,7 @@ def test_validator_runs_on_loaded_trip(repo):
     """The end-to-end ask: DB -> Itinerary -> Validator -> ValidationReport."""
     from rtw.validator import Validator
 
-    tid = _build_jzxswh(repo)
+    tid = _build_test01(repo)
     itin = repo.load_itinerary(tid)
     report = Validator().validate(itin)
     assert isinstance(report, ValidationReport)
@@ -306,7 +306,7 @@ def test_mutation_then_validate(repo):
     """Mutate the trip then re-run validator — the new itinerary gets used."""
     from rtw.validator import Validator
 
-    tid = _build_jzxswh(repo)
+    tid = _build_test01(repo)
     repo.remove_segment(tid, 6)  # drop LHR-OSL final
     itin = repo.load_itinerary(tid)
     assert len(itin.segments) == 5

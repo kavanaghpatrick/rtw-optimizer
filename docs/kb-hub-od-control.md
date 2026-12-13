@@ -129,7 +129,7 @@ The "add a sacrificial onward to unlock hub availability, then drop it" techniqu
 | ADM penalty to agent | **Medium** | $300+/segment if carrier detects manipulation |
 | Retroactive cancellation of ticketed seat | **Low** | Not documented on FlyerTalk |
 
-### Safer Alternatives (What Daniel Probably Does)
+### Safer Alternatives (What Specialist Agents Typically Do)
 
 1. **Make the onward useful** — route through a city you want to visit, not a sacrificial dummy
 2. **Sell segments individually** — query standalone availability, which may differ from connected search

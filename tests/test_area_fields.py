@@ -329,11 +329,11 @@ def test_ticket_origin_lowercase_stored_uppercase(repo):
 
 
 # ---------------------------------------------------------------------------
-# Full Itinerary structural equality (JZXSWH + via + surface sector)
+# Full Itinerary structural equality (TEST01 + via + surface sector)
 # ---------------------------------------------------------------------------
 
 
-def test_jzxswh_with_via_and_surface_roundtrips_structural_equality(repo):
+def test_test01_with_via_and_surface_roundtrips_structural_equality(repo):
     """Full Itinerary.model_dump() must match byte-for-byte after a DB cycle."""
     from rtw.models import Itinerary
 
@@ -380,7 +380,7 @@ def test_jzxswh_with_via_and_surface_roundtrips_structural_equality(repo):
     ]
     original = Itinerary(ticket=ticket, segments=segments)
 
-    tid = repo.create_trip("jzxswh", ticket, pnr="JZXSWH")
+    tid = repo.create_trip("test01", ticket, pnr="TEST01")
     for s in segments:
         repo.add_segment(tid, s)
     loaded = repo.load_itinerary(tid)

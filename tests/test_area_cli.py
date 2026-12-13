@@ -20,10 +20,10 @@ def isolate_area_db(tmp_path, monkeypatch):
 
 
 # ---------------------------------------------------------------------------
-# JZXSWH canonical segment data
+# TEST01 canonical segment data
 # ---------------------------------------------------------------------------
 
-JZXSWH_SEGMENTS = [
+TEST01_SEGMENTS = [
     # (from, to, carrier, flight, date, seg_type)
     ("OSL", "LHR", "BA", "785", "2026-04-27", "transit"),
     ("LHR", "SEA", "BA", "49", "2026-04-27", "stopover"),
@@ -39,7 +39,7 @@ def _invoke(*args):
     return runner.invoke(app, ["area", *args])
 
 
-def _build_jzxswh():
+def _build_test01():
     """Create jzx trip + add all 6 segments. Returns list of results."""
     results = []
     r = _invoke(
@@ -49,10 +49,10 @@ def _build_jzxswh():
         "--cabin", "business",
         "--origin", "OSL",
         "--plating", "CX",
-        "--pnr", "JZXSWH",
+        "--pnr", "TEST01",
     )
     results.append(r)
-    for f, t, c, fl, d, ty in JZXSWH_SEGMENTS:
+    for f, t, c, fl, d, ty in TEST01_SEGMENTS:
         r = _invoke(
             "add",
             "--from", f,
@@ -67,12 +67,12 @@ def _build_jzxswh():
 
 
 # ---------------------------------------------------------------------------
-# Happy-path: build full JZXSWH trip end-to-end
+# Happy-path: build full TEST01 trip end-to-end
 # ---------------------------------------------------------------------------
 
 
 class TestHappyPath:
-    def test_full_jzxswh_build_and_validate(self):
+    def test_full_test01_build_and_validate(self):
         # new
         r = _invoke(
             "new",
@@ -81,7 +81,7 @@ class TestHappyPath:
             "--cabin", "business",
             "--origin", "OSL",
             "--plating", "CX",
-            "--pnr", "JZXSWH",
+            "--pnr", "TEST01",
         )
         assert r.exit_code == 0, r.output
         assert "Created trip" in r.output
@@ -99,7 +99,7 @@ class TestHappyPath:
         assert r.exit_code == 0, r.output
 
         # add remaining 5 segments
-        for f, t, c, fl, d, ty in JZXSWH_SEGMENTS[1:]:
+        for f, t, c, fl, d, ty in TEST01_SEGMENTS[1:]:
             r = _invoke(
                 "add",
                 "--from", f, "--to", t,
@@ -114,7 +114,7 @@ class TestHappyPath:
         for code in ("OSL", "LHR", "SEA", "LAX", "HKG"):
             assert code in r.output
 
-        # validate passes (JZXSWH is a valid DONE3)
+        # validate passes (TEST01 is a valid DONE3)
         r = _invoke("validate")
         assert r.exit_code == 0, r.output
 
@@ -133,7 +133,7 @@ class TestHappyPath:
 
 class TestMutationFlow:
     def test_remove_final_then_validate_fails(self):
-        for r in _build_jzxswh():
+        for r in _build_test01():
             assert r.exit_code == 0, r.output
 
         # drop the final LHR-OSL segment
@@ -145,7 +145,7 @@ class TestMutationFlow:
         assert r.exit_code == 1, r.output
 
     def test_move_reorders_segments(self):
-        for r in _build_jzxswh():
+        for r in _build_test01():
             assert r.exit_code == 0, r.output
 
         # Move segment 1 (OSL-LHR) to position 3

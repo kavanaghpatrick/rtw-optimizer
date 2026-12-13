@@ -42,7 +42,7 @@ All FTS tables are kept in sync via AFTER INSERT/UPDATE/DELETE triggers.
 
 ### Ingestion Pipeline (`scripts/ingest_kb.py`)
 
-Reads all `docs/kb-*.md` and `docs/host-agency-research.md` files, parses them into structured data, and upserts into `knowledge.db`.
+Reads all `docs/kb-*.md` files, parses them into structured data, and upserts into `knowledge.db`.
 
 **Usage:**
 ```bash
@@ -115,7 +115,6 @@ All commands support `--json` for machine-readable output (designed for Claude C
 
 | Slug | Category | Tier | Words |
 |------|----------|------|-------|
-| host-agency-research | business | research | 8,874 |
 | kb-apd-avoidance | cost | reference | 3,565 |
 | kb-codeshare-strategies | availability | reference | 1,146 |
 | kb-current-playbook-2026 | availability | playbook | 1,185 |

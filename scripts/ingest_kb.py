@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Ingest RTW knowledge base markdown files into SQLite.
 
-Reads all docs/kb-*.md and docs/host-agency-research.md files, parses them
+Reads all docs/kb-*.md files, parses them
 into articles/sections/findings/tags/questions, and upserts into knowledge.db.
 
 Usage:
@@ -767,11 +767,7 @@ def collect_files() -> list[Path]:
     for f in sorted(DOCS_DIR.glob("kb-*.md")):
         files.append(f)
 
-    # docs/host-agency-research.md
-    har = DOCS_DIR / "host-agency-research.md"
-    if har.exists():
-        files.append(har)
-
+    # Nothing under docs/private/ is ingested: knowledge.db is published with the repo.
     return files
 
 
