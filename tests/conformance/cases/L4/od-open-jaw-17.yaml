@@ -1,0 +1,25 @@
+# Rule 3015 4(c), 4(h): 16 listed segments ending in Amman on a ticket from
+# Cairo. The unlisted origin-destination surface segment AMM-CAI is the 17th.
+ticket:
+  type: DONE4
+  cabin: business
+  origin: CAI
+  departure: "2027-03-10"
+  plating_carrier: AA
+segments:
+  - {from: CAI, to: AMM, carrier: RJ, date: "2027-03-10", type: stopover}
+  - {from: AMM, to: DOH, carrier: QR, date: "2027-03-13", type: stopover}
+  - {from: DOH, to: NRT, carrier: QR, date: "2027-03-15", type: stopover}
+  - {from: NRT, to: TPE, carrier: JL, date: "2027-03-22", type: stopover}
+  - {from: TPE, to: HKG, carrier: CX, date: "2027-03-25", type: stopover}
+  - {from: HKG, to: SIN, carrier: CX, date: "2027-03-31", type: transit}
+  - {from: SIN, to: NAN, carrier: FJ, date: "2027-04-02", type: stopover}
+  - {from: NAN, to: FUN, carrier: FJ, date: "2027-04-06", type: stopover}
+  - {from: FUN, to: NAN, carrier: FJ, date: "2027-04-10", type: transit}
+  - {from: NAN, to: SFO, carrier: FJ, date: "2027-04-15", type: stopover}
+  - {from: SFO, to: JFK, carrier: AA, date: "2027-04-18", type: stopover}
+  - {from: JFK, to: MCO, date: "2027-04-24", type: surface}
+  - {from: MCO, to: MIA, carrier: AA, date: "2027-04-27", type: transit}
+  - {from: MIA, to: MEX, carrier: AA, date: "2027-04-27", type: stopover}
+  - {from: MEX, to: MAD, carrier: IB, date: "2027-05-04", type: transit}
+  - {from: MAD, to: AMM, carrier: RJ, date: "2027-05-07", type: final}

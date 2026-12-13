@@ -68,6 +68,89 @@ class TestTicket:
         assert t.plating_carrier == "AA"
 
 
+class TestFareBasisAndCabin:
+    """Rule 3015 0 fare basis table and 18(a): the fare basis letter is the class
+    purchased (A = First, D and I = Business, L = Economy)."""
+
+    def test_ione3_is_a_valid_ticket_type(self):
+        """0: '3 ... IONE3* /DONE3'; 18(a): 'Business IONE3/DONE*'."""
+        t = Ticket(type="IONE3", cabin="business", origin="DEL")
+        assert t.type == TicketType.IONE3
+        assert t.num_continents == 3
+        assert t.fare_prefix == "I"
+        assert t.fare_basis == "IONE3"
+
+    def test_only_ione3_exists_for_the_i_letter(self):
+        """IONE3 is filed for 3 continents only; there is no IONE4."""
+        assert [t.value for t in TicketType if t.value.startswith("I")] == ["IONE3"]
+        with pytest.raises(ValidationError):
+            Ticket(type="IONE4", origin="DEL")
+
+    @pytest.mark.parametrize(
+        "fare,cabin",
+        [
+            ("AONE3", "first"), ("AONE6", "first"),
+            ("DONE3", "business"), ("DONE5", "business"), ("IONE3", "business"),
+            ("LONE4", "economy"), ("LONE6", "economy"),
+        ],
+    )
+    def test_cabin_derived_from_fare_when_absent(self, fare, cabin):
+        assert Ticket(type=fare, origin="LHR").cabin.value == cabin
+        assert Ticket(type=fare, cabin=None, origin="LHR").cabin.value == cabin
+        assert Ticket(type=fare, cabin=cabin, origin="LHR").cabin.value == cabin
+
+    @pytest.mark.parametrize(
+        "fare,cabin",
+        [
+            ("LONE4", "business"),  # economy fare booked as business D
+            ("LONE3", "first"),
+            ("AONE4", "business"),  # first fare booked as business D
+            ("DONE4", "economy"),
+            ("IONE3", "first"),
+            ("IONE3", "economy"),
+        ],
+    )
+    def test_conflicting_cabin_is_rejected(self, fare, cabin):
+        with pytest.raises(ValidationError, match=f"conflicts with fare basis {fare}"):
+            Ticket(type=fare, cabin=cabin, origin="LHR")
+
+    def test_conflict_message_names_the_right_cabin_and_clause(self):
+        with pytest.raises(ValidationError) as exc:
+            Itinerary.model_validate({
+                "ticket": {"type": "LONE4", "cabin": "business", "origin": "LHR"},
+                "segments": [{"from": "LHR", "to": "JFK", "carrier": "BA"}],
+            })
+        msg = str(exc.value)
+        assert "LONE4 is an economy fare" in msg
+        assert "Rule 3015 0 and 18(a)" in msg
+
+    def test_type_and_cabin_case_insensitive(self):
+        t = Ticket(type="lone4", cabin="Economy", origin="lhr")
+        assert t.type == TicketType.LONE4
+        assert t.cabin.value == "economy"
+
+    def test_ticket_type_properties(self):
+        expected_column = {"A": "first", "D": "business", "I": "ione3", "L": "economy"}
+        for t in TicketType:
+            assert t.continents == int(t.value[-1])
+            assert t.booking_code_column == expected_column[t.value[0]]
+        assert len(TicketType) == 13  # 4 AONE + 4 DONE + IONE3 + 4 LONE
+
+    def test_with_continents_keeps_the_class(self):
+        assert TicketType.AONE4.with_continents(5) == TicketType.AONE5
+        assert TicketType.LONE6.with_continents(3) == TicketType.LONE3
+        assert TicketType.DONE3.with_continents(3) == TicketType.DONE3
+        # IONE3 is filed for 3 continents only; other counts are DONE.
+        assert TicketType.IONE3.with_continents(3) == TicketType.IONE3
+        assert TicketType.IONE3.with_continents(4) == TicketType.DONE4
+        assert TicketType.DONE4.with_continents(7) is None
+        assert TicketType.AONE3.with_continents(2) is None
+
+    def test_unknown_fare_basis_still_reports_the_type(self):
+        with pytest.raises(ValidationError, match="type"):
+            Ticket(type="XONE4", origin="LHR")
+
+
 # --- Segment Tests ---
 
 
@@ -164,6 +247,49 @@ class TestItinerary:
         assert len(itin.surface_segments) == 1
         assert len(itin.stopovers) == 1
 
+    def _itin(self, segments, origin="LHR"):
+        return Itinerary.model_validate(
+            {"ticket": {"type": "DONE4", "origin": origin}, "segments": segments}
+        )
+
+    def test_last_leg_default_type_is_not_a_stopover(self):
+        """Rule 3015 8: the arrival at the end of the journey is not a stopover,
+        even when the last leg has no type (default stopover)."""
+        itin = self._itin([
+            {"from": "LHR", "to": "JFK", "carrier": "BA"},
+            {"from": "JFK", "to": "LHR", "carrier": "BA"},
+        ])
+        assert itin.journey_end_index == 1
+        assert [s.to_airport for s in itin.stopovers] == ["JFK"]
+        # The YAML label itself is kept as written.
+        assert itin.segments[-1].type == SegmentType.STOPOVER
+
+    def test_last_leg_typed_stopover_not_counted(self):
+        itin = self._itin([
+            {"from": "LHR", "to": "JFK", "carrier": "BA", "type": "stopover"},
+            {"from": "JFK", "to": "LAX", "carrier": "AA", "type": "stopover"},
+            {"from": "LAX", "to": "LHR", "carrier": "BA", "type": "stopover"},
+        ])
+        assert [s.to_airport for s in itin.stopovers] == ["JFK", "LAX"]
+
+    def test_trailing_surface_sector_ends_journey_at_last_flight(self):
+        """An open jaw counts the same with or without its origin-destination
+        surface sector (Rule 3015 4(c)): the last flight's arrival ends the
+        journey and is not a stopover."""
+        with_surface = self._itin([
+            {"from": "LHR", "to": "JFK", "carrier": "BA"},
+            {"from": "JFK", "to": "MAN", "carrier": "AA"},
+            {"from": "MAN", "to": "LHR", "type": "surface"},
+        ])
+        open_jaw = self._itin([
+            {"from": "LHR", "to": "JFK", "carrier": "BA"},
+            {"from": "JFK", "to": "MAN", "carrier": "AA"},
+        ])
+        assert with_surface.journey_end_index == 1
+        assert open_jaw.journey_end_index == 1
+        assert [s.to_airport for s in with_surface.stopovers] == ["JFK"]
+        assert [s.to_airport for s in open_jaw.stopovers] == ["JFK"]
+
     def test_v3_fixture_loads(self, v3_itinerary):
         """Test that the V3 fixture YAML can be parsed into models."""
         itin = Itinerary(**v3_itinerary)
@@ -181,6 +307,7 @@ class TestEnums:
     def test_ticket_type_values(self):
         assert TicketType.DONE4.value == "DONE4"
         assert TicketType.LONE5.value == "LONE5"
+        assert TicketType.IONE3.value == "IONE3"
 
     def test_continent_to_tc(self):
         assert CONTINENT_TO_TC[Continent.EU_ME] == TariffConference.TC2

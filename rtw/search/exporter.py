@@ -75,7 +75,8 @@ def export_itinerary(
             "cabin": itin.ticket.cabin.value,
             "origin": itin.ticket.origin,
             "passengers": itin.ticket.passengers,
-            "plating_carrier": "AA",
+            # No plating_carrier: Rule 3015 15 limits the ticket stock, and the
+            # search has no basis to pick one. The user adds it if known.
         },
         "segments": segments_data,
     }

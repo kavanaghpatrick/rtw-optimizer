@@ -1,18 +1,20 @@
-"""Carrier eligibility rules. Rule 3015 §4(j), §19."""
+"""Carrier rules: Rule 3015 0 and 4(j) (27 FEB 2026 filing), plus one practice check.
+
+The Rule 3015 15 sales restrictions (ticket stock, Jetstar stock exception,
+Cuba) live in rtw/rules/sales.py.
+"""
 
 from pathlib import Path
+
 import yaml
 
-from rtw.rules.base import register_rule
 from rtw.carriers import codeshare_permitted
-from rtw.continents import get_country
 from rtw.models import RuleResult, Severity
+from rtw.rules.base import register_rule
 
 _DATA_DIR = Path(__file__).parent.parent / "data"
 with open(_DATA_DIR / "carriers.yaml") as f:
     _CARRIERS = yaml.safe_load(f)
-
-_ELIGIBLE_CODES = {code for code, info in _CARRIERS.items() if info.get("eligible", False)}
 
 _CODESHARE_PARENTS = {
     code: info["codeshare_parent"]
@@ -20,61 +22,73 @@ _CODESHARE_PARENTS = {
     if info.get("codeshare_parent")
 }
 
+# 4(j): "Ground transportation services operated by/for BA/QF may not be
+# included as part of the oneworld Explorer."
+_NO_GROUND_TRANSPORT = frozenset({"BA", "QF"})
+
+
+def _first_flight(itinerary):
+    """(index, segment) of the first flown segment with a carrier, or (None, None)."""
+    for i, seg in enumerate(itinerary.segments):
+        if seg.is_flown and seg.carrier:
+            return i, seg
+    return None, None
+
 
 @register_rule
 class QRNotFirstRule:
-    """Qatar Airways cannot be the first carrier."""
+    """Practice check: oneworld.com says a trip cannot currently begin through
+    Doha on Qatar Airways. Not part of Rule 3015, so a WARNING only."""
 
     rule_id = "qr_not_first"
     rule_name = "QR Not First Carrier"
-    rule_reference = "oneworld booking tool"
+    rule_reference = "Practice: oneworld.com Round the World FAQ"
 
     def check(self, itinerary, context) -> list[RuleResult]:
-        # Find first flown segment
-        for seg in itinerary.segments:
-            if seg.is_flown and seg.carrier:
-                if seg.carrier == "QR":
-                    return [
-                        RuleResult(
-                            rule_id=self.rule_id,
-                            rule_name=self.rule_name,
-                            rule_reference=self.rule_reference,
-                            passed=False,
-                            severity=Severity.WARNING,
-                            message="Qatar Airways (QR) is the first carrier. "
-                            "The online booking tool cannot issue tickets starting with QR; "
-                            "book via AA RTW desk (+1 800 843 3000) or a travel agent.",
-                            fix_suggestion="Start with a different carrier, or book by phone through the AA RTW desk.",
-                        )
-                    ]
-                else:
-                    return [
-                        RuleResult(
-                            rule_id=self.rule_id,
-                            rule_name=self.rule_name,
-                            rule_reference=self.rule_reference,
-                            passed=True,
-                            message=f"First carrier is {seg.carrier} (not QR).",
-                        )
-                    ]
+        idx, seg = _first_flight(itinerary)
+        if seg is None or "QR" not in (seg.carrier, seg.operating_carrier):
+            return [
+                RuleResult(
+                    rule_id=self.rule_id,
+                    rule_name=self.rule_name,
+                    rule_reference=self.rule_reference,
+                    passed=True,
+                    message=(
+                        f"First carrier is {seg.carrier} (not QR)."
+                        if seg is not None
+                        else "No flown segments found."
+                    ),
+                )
+            ]
         return [
             RuleResult(
                 rule_id=self.rule_id,
                 rule_name=self.rule_name,
                 rule_reference=self.rule_reference,
-                passed=True,
-                message="No flown segments found.",
+                passed=False,
+                severity=Severity.WARNING,
+                message=(
+                    f"Segment {idx + 1} ({seg.from_airport}-{seg.to_airport}) starts the "
+                    "trip on Qatar Airways. oneworld.com says it is currently not "
+                    "possible to begin an itinerary through Doha on Qatar Airways. "
+                    "This is not a Rule 3015 condition."
+                ),
+                fix_suggestion=(
+                    "Start the trip on another oneworld carrier, or confirm with the "
+                    "ticketing agent that this start can be booked."
+                ),
+                segments_involved=[idx],
             )
         ]
 
 
 @register_rule
 class EligibleCarrierRule:
-    """Every flown segment must be marketed and operated per Rule 3015 §4(j)."""
+    """Every flown segment must be marketed and operated as Rule 3015 0 and 4(j) allow."""
 
     rule_id = "eligible_carriers"
     rule_name = "Eligible Carriers"
-    rule_reference = "Rule 3015 §4(j)"
+    rule_reference = "Rule 3015 0, 4(j)"
 
     def _result(self, passed, severity, message, fix="", idx=None):
         return RuleResult(
@@ -88,10 +102,31 @@ class EligibleCarrierRule:
             segments_involved=[idx] if idx is not None else [],
         )
 
+    def _ground_transport(self, i, seg):
+        codes = {c for c in (seg.carrier, seg.operating_carrier) if c}
+        hit = sorted(codes & _NO_GROUND_TRANSPORT)
+        if not hit:
+            return None
+        return self._result(
+            False, Severity.VIOLATION,
+            f"Segment {i + 1}: surface sector {seg.from_airport}-{seg.to_airport} is "
+            f"a ground transportation service under {'/'.join(hit)}. Rule 3015 4(j): "
+            "ground transportation services operated by/for BA/QF may not be "
+            "included in a oneworld Explorer.",
+            "Leave this surface sector off the ticket (travel at your own expense) "
+            "or replace it with a flight.",
+            i,
+        )
+
     def check(self, itinerary, context) -> list[RuleResult]:
         results = []
         for i, seg in enumerate(itinerary.segments):
-            if seg.is_surface or not seg.carrier:
+            if seg.is_surface:
+                hit = self._ground_transport(i, seg)
+                if hit:
+                    results.append(hit)
+                continue
+            if not seg.carrier:
                 continue
             carrier = seg.carrier
             info = _CARRIERS.get(carrier, {}) or {}
@@ -103,7 +138,7 @@ class EligibleCarrierRule:
                 results.append(self._result(
                     False, Severity.VIOLATION,
                     f"Segment {i + 1}: {carrier} ({name}) flight numbers are not "
-                    f"permitted. Rule 3015 §4(j) only allows {parent}-marketed "
+                    f"permitted. Rule 3015 4(j) only allows {parent}-marketed "
                     f"flights operated by {carrier}.",
                     f"Book the {parent} flight number: carrier: {parent} with "
                     f"operating_carrier: {carrier}.",
@@ -111,180 +146,45 @@ class EligibleCarrierRule:
                 ))
                 continue
 
-            if carrier not in _ELIGIBLE_CODES:
-                note = info.get("notes", "")
+            # A retired code (HA). Its flights are now sold under the successor
+            # code, but the operator is still not named in the filing, so the
+            # fix must not suggest relabelling the segment: an AS flight number
+            # operated by Hawaiian is an "other codeshare service" (4(j)).
+            successor = info.get("successor")
+            if info.get("retired_code") and successor and not info.get("eligible"):
                 results.append(self._result(
                     False, Severity.VIOLATION,
-                    f"Segment {i + 1}: {carrier} is not an eligible oneworld carrier. {note}".rstrip(),
-                    f"Replace {carrier} with a oneworld member airline.",
+                    f"Segment {i + 1}: {carrier} ({name}) is not one of the carriers "
+                    f"named in Rule 3015 0 and 4(j). The {carrier} code is retired and "
+                    f"these flights are now sold under {successor} flight numbers, but "
+                    f"a {name}-operated flight is not named in the 2026 filing under "
+                    f"either code.",
+                    f"Book a flight operated by {successor} or another Rule 3015 "
+                    f"carrier, or confirm the {name} flight with the ticketing agent. "
+                    f"Entering it under a {successor} flight number does not help: "
+                    f"the flight is still operated by {name}, which 4(j) does not "
+                    f"permit.",
                     i,
                 ))
                 continue
 
-            successor = info.get("successor")
-            if info.get("retired_code") and successor:
+            ok, reason = codeshare_permitted(carrier, seg.operating_carrier)
+            if not ok:
+                # Explain the code at fault (marketing, else operating) from carriers.yaml.
+                bad = carrier if not info.get("eligible") else seg.operating_carrier
+                bad_info = _CARRIERS.get(bad or "", {}) or {}
+                note = bad_info.get("notes", "") if not bad_info.get("eligible") else ""
                 results.append(self._result(
-                    True, Severity.INFO,
-                    f"Segment {i + 1}: the {carrier} ({name}) code is retired; "
-                    f"these flights are now sold as {successor}.",
-                    f"Use carrier: {successor}.",
+                    False, Severity.VIOLATION,
+                    f"Segment {i + 1}: {reason} (Rule 3015 4(j)). {note}".rstrip(),
+                    "Book a flight marketed and operated by a Rule 3015 carrier "
+                    "or a listed affiliated airline.",
                     i,
                 ))
-
-            operating = seg.operating_carrier
-            if operating and operating != carrier:
-                ok, reason = codeshare_permitted(carrier, operating)
-                if not ok:
-                    results.append(self._result(
-                        False, Severity.VIOLATION,
-                        f"Segment {i + 1}: {reason} (Rule 3015 §4(j)).",
-                        f"Book a flight operated by a oneworld Explorer carrier "
-                        f"instead of {operating}.",
-                        i,
-                    ))
 
         if not results:
             results.append(self._result(
-                True, Severity.VIOLATION, "All carriers are eligible oneworld members."
-            ))
-        return results
-
-
-@register_rule
-class QFJQCodeshareRule:
-    """QF/Jetstar codeshare plating carrier restrictions."""
-
-    rule_id = "qf_jq_codeshare"
-    rule_name = "QF/Jetstar Codeshare"
-    rule_reference = "Rule 3015 SS15"
-
-    def check(self, itinerary, context) -> list[RuleResult]:
-        # Find all JQ segments (operating_carrier or carrier)
-        jq_segments = []
-        for i, seg in enumerate(itinerary.segments):
-            if seg.is_surface:
-                continue
-            if seg.carrier == "JQ" or (hasattr(seg, 'operating_carrier') and seg.operating_carrier == "JQ"):
-                jq_segments.append(i)
-
-        if not jq_segments:
-            return [
-                RuleResult(
-                    rule_id=self.rule_id,
-                    rule_name=self.rule_name,
-                    rule_reference=self.rule_reference,
-                    passed=True,
-                    message="No codeshare restrictions applicable.",
-                )
-            ]
-
-        # Check plating carrier
-        plating = itinerary.ticket.plating_carrier
-        restricted_plating = {"AS", "IB"}
-        if plating and plating in restricted_plating:
-            return [
-                RuleResult(
-                    rule_id=self.rule_id,
-                    rule_name=self.rule_name,
-                    rule_reference=self.rule_reference,
-                    passed=False,
-                    severity=Severity.WARNING,
-                    message=f"JQ (Jetstar) segments present but plating carrier is {plating}. "
-                    f"{plating} stock does not permit JQ-operated flights.",
-                    fix_suggestion="Use QF, BA, or another plating carrier for itineraries with Jetstar flights.",
-                    segments_involved=jq_segments,
-                )
-            ]
-
-        return [
-            RuleResult(
-                rule_id=self.rule_id,
-                rule_name=self.rule_name,
-                rule_reference=self.rule_reference,
-                passed=True,
-                message=f"JQ segments found ({len(jq_segments)}). Plating carrier {'is ' + plating if plating else 'not specified'} — OK.",
-            )
-        ]
-
-
-def _is_qf_operated(seg) -> bool:
-    return (seg.operating_carrier or seg.carrier) == "QF"
-
-
-def _is_qf_own_flight(seg) -> bool:
-    """QF-marketed and QF-operated."""
-    return seg.carrier == "QF" and _is_qf_operated(seg)
-
-
-@register_rule
-class QFWithinUSARule:
-    """QF-operated flights within the USA only as part of a QF journey via LAX."""
-
-    rule_id = "qf_within_usa"
-    rule_name = "QF Within USA"
-    rule_reference = "Rule 3015 carrier restrictions (QF within USA)"
-
-    def check(self, itinerary, context) -> list[RuleResult]:
-        segs = itinerary.segments
-        results = []
-        for i, seg in enumerate(segs):
-            if seg.is_surface or not seg.carrier or not _is_qf_operated(seg):
-                continue
-            if get_country(seg.from_airport) != "US" or get_country(seg.to_airport) != "US":
-                continue
-
-            prev_seg = segs[i - 1] if i > 0 else None
-            next_seg = segs[i + 1] if i + 1 < len(segs) else None
-            via_lax = (
-                seg.to_airport == "LAX"
-                and next_seg is not None
-                and not next_seg.is_surface
-                and next_seg.from_airport == "LAX"
-                and _is_qf_own_flight(next_seg)
-            ) or (
-                seg.from_airport == "LAX"
-                and prev_seg is not None
-                and not prev_seg.is_surface
-                and prev_seg.to_airport == "LAX"
-                and _is_qf_own_flight(prev_seg)
-            )
-            route = f"{seg.from_airport}-{seg.to_airport}"
-            if via_lax:
-                results.append(RuleResult(
-                    rule_id=self.rule_id,
-                    rule_name=self.rule_name,
-                    rule_reference=self.rule_reference,
-                    passed=False,
-                    severity=Severity.WARNING,
-                    message=f"Segment {i + 1}: QF-operated {route} is within the USA. "
-                    "Qantas flights within the USA are restricted on oneworld Explorer; "
-                    "this one connects with a Qantas flight at LAX, which is the "
-                    "permitted pattern, but confirm with the ticketing agent.",
-                    fix_suggestion="Confirm the QF domestic US sector prices on the RTW fare.",
-                    segments_involved=[i],
-                ))
-            else:
-                results.append(RuleResult(
-                    rule_id=self.rule_id,
-                    rule_name=self.rule_name,
-                    rule_reference=self.rule_reference,
-                    passed=False,
-                    severity=Severity.VIOLATION,
-                    message=f"Segment {i + 1}: QF-operated {route} is within the USA "
-                    "with no connecting or stopover Qantas (QF-marketed, QF-operated) "
-                    "flight at LAX. Qantas flights within the USA are not permitted "
-                    "on their own.",
-                    fix_suggestion="Fly this US sector on AA or AS, or connect it to a "
-                    "Qantas flight at LAX.",
-                    segments_involved=[i],
-                ))
-
-        if not results:
-            results.append(RuleResult(
-                rule_id=self.rule_id,
-                rule_name=self.rule_name,
-                rule_reference=self.rule_reference,
-                passed=True,
-                message="No Qantas-operated flights within the USA.",
+                True, Severity.VIOLATION,
+                "All flights are on Rule 3015 carriers or permitted codeshares.",
             ))
         return results

@@ -36,3 +36,17 @@ except ImportError:
             file=sys.stderr,
         )
     sys.exit(2)
+
+
+def get_subdivision(airport_code: str) -> str | None:
+    """State, province or region an airport is in, as airportsdata names it.
+
+    This is the airportsdata ``subd`` field, e.g. "Alaska" (ANC), "California"
+    (PSP), "District of Columbia" (DCA, IAD), "British Columbia" (YVR).
+    Returns None for unknown codes and for airports with no subdivision on
+    record. For US states use ``rtw.continents.get_us_state``.
+    """
+    info = airports_db.get(airport_code.upper())
+    if not info:
+        return None
+    return info.get("subd") or None

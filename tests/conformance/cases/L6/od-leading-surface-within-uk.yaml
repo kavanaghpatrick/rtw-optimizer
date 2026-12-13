@@ -1,0 +1,16 @@
+# Rule 3015 4(c)a: start in Manchester, train to London, fly round the world,
+# fly home to Manchester. The leading surface sector is the origin-destination
+# surface sector within the country of origin, so the first segment need not
+# be a flight.
+ticket:
+  type: DONE3
+  cabin: business
+  origin: MAN
+  departure: "2027-04-30"
+segments:
+  - {from: MAN, to: LHR, date: "2027-04-30", type: surface, notes: "train"}
+  - {from: LHR, to: JFK, carrier: BA, date: "2027-05-01", type: stopover}
+  - {from: JFK, to: LAX, carrier: AA, date: "2027-05-06", type: stopover}
+  - {from: LAX, to: HKG, carrier: CX, date: "2027-05-11", type: stopover}
+  - {from: HKG, to: DOH, carrier: QR, date: "2027-05-17", type: transit}
+  - {from: DOH, to: MAN, carrier: QR, date: "2027-05-18", type: final}

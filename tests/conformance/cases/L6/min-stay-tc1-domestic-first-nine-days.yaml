@@ -1,0 +1,13 @@
+# Rule 3015 6: origin New York (TC1). The trip opens with a domestic JFK-LAX
+# on 1 Jun, but paragraph 6 measures between international sectors: LAX-HND
+# on 5 Jun to LHR-JFK on 14 Jun is 9 days, under the 10-day minimum.
+ticket:
+  type: DONE3
+  cabin: business
+  origin: JFK
+  departure: "2027-06-01"
+segments:
+  - {from: JFK, to: LAX, carrier: AA, date: "2027-06-01", type: stopover}
+  - {from: LAX, to: HND, carrier: JL, date: "2027-06-05", type: stopover}
+  - {from: HND, to: LHR, carrier: JL, date: "2027-06-09", type: stopover}
+  - {from: LHR, to: JFK, carrier: BA, date: "2027-06-14", type: final}

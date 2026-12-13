@@ -1,0 +1,11 @@
+# Rule 3015 4(k): "only one flight to State of Alaska and one flight from State
+# of Alaska permitted." SEA-ANC and SEA-JNU are two flights in, two out.
+ticket: {type: DONE3, cabin: business, origin: LHR, departure: "2027-07-01", plating_carrier: BA}
+segments:
+  - {from: LHR, to: SEA, carrier: BA, date: "2027-07-01", type: stopover}
+  - {from: SEA, to: ANC, carrier: AS, date: "2027-07-04", type: stopover}
+  - {from: ANC, to: SEA, carrier: AS, date: "2027-07-08", type: transit}
+  - {from: SEA, to: JNU, carrier: AS, date: "2027-07-08", type: stopover}
+  - {from: JNU, to: SEA, carrier: AS, date: "2027-07-12", type: transit}
+  - {from: SEA, to: NRT, carrier: JL, date: "2027-07-12", type: stopover}
+  - {from: NRT, to: LHR, carrier: JL, date: "2027-07-18", type: final}

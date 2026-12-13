@@ -1,0 +1,15 @@
+# Rule 3015 0: "Europe (including Algeria, Morocco, Russia west of the Urals
+# and Tunisia)". Casablanca is Europe-Middle East, not Africa, so this trip is
+# 3 continents (Europe-Middle East, North America, Asia): DONE3.
+ticket:
+  type: DONE3
+  cabin: business
+  origin: LHR
+  passengers: 1
+  departure: "2027-04-01"
+segments:
+  - {from: LHR, to: CMN, carrier: AT, date: "2027-04-01", type: stopover}
+  - {from: CMN, to: JFK, carrier: AT, date: "2027-04-05", type: stopover}
+  - {from: JFK, to: LAX, carrier: AA, date: "2027-04-10", type: stopover}
+  - {from: LAX, to: HKG, carrier: CX, date: "2027-04-14", type: stopover}
+  - {from: HKG, to: LHR, carrier: CX, date: "2027-04-20", type: final}

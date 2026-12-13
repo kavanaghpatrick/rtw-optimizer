@@ -1,0 +1,17 @@
+# L8: the same trip with the Canary Islands flights operated by Vueling (VY).
+# Vueling is not in the Rule 3015 4(j) affiliated-airline table, so this
+# codeshare is not permitted.
+ticket:
+  type: DONE3
+  origin: LHR
+  passengers: 1
+  departure: "2027-04-01"
+  plating_carrier: IB
+segments:
+  - {from: LHR, to: MAD, carrier: IB, date: "2027-04-01", type: transit}
+  - {from: MAD, to: LPA, carrier: IB, operating_carrier: VY, date: "2027-04-01", type: stopover}
+  - {from: LPA, to: MAD, carrier: IB, operating_carrier: VY, date: "2027-04-06", type: transit}
+  - {from: MAD, to: JFK, carrier: IB, date: "2027-04-06", type: stopover}
+  - {from: JFK, to: LAX, carrier: AA, date: "2027-04-10", type: stopover}
+  - {from: LAX, to: HND, carrier: JL, date: "2027-04-14", type: stopover}
+  - {from: HND, to: LHR, carrier: JL, date: "2027-04-20", type: final}

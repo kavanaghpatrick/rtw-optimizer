@@ -219,14 +219,17 @@ TC3_to_TC2:
     carrier: QR
     priority: 3
 
-# Intra-continent carriers and hub airports
+# Intra-continent carriers and hub airports. Each hub must resolve to its
+# continent under Rule 3015 0 (see rtw/data/continents.yaml).
 intra_continent:
   EU_ME:
     carriers: [BA, IB, AY, RJ, AT]
     hubs: [LHR, MAD, HEL, AMM, DOH]
   Africa:
     carriers: [AT, BA]
-    hubs: [CMN, NBO]
+    # Casablanca (CMN) is not listed: Rule 3015 0 puts Morocco in the Europe
+    # zone of Europe-Middle East, not in Africa.
+    hubs: [JNB, NBO]
   Asia:
     carriers: [CX, MH, JL, UL]
     hubs: [HKG, KUL, NRT, CMB]
@@ -238,4 +241,5 @@ intra_continent:
     hubs: [JFK, LAX, DFW, SEA]
   S_America:
     carriers: [AA]
-    hubs: [MIA, GRU, SCL]
+    # Miami is North America; only South American airports are hubs here.
+    hubs: [GRU, SCL]

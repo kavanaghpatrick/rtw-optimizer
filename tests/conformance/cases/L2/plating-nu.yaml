@@ -1,0 +1,13 @@
+# Rule 3015 15: NU may be flown but is not on the ticket-stock list
+# (AA/AS/AT/AY/BA/CX/FJ/IB/JL/MH/QF/QR/RJ/UL/WY).
+ticket:
+  type: DONE3
+  cabin: business
+  origin: LHR
+  departure: "2027-04-01"
+  plating_carrier: NU
+segments:
+  - {from: LHR, to: HND, carrier: JL, date: "2027-04-01", type: stopover}
+  - {from: HND, to: LAX, carrier: JL, date: "2027-04-05", type: stopover}
+  - {from: LAX, to: JFK, carrier: AA, date: "2027-04-09", type: stopover}
+  - {from: JFK, to: LHR, carrier: BA, date: "2027-04-13", type: final}

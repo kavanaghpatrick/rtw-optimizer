@@ -1,0 +1,9 @@
+# Rule 3015 4(b): Honolulu origin, out via the mainland and home from Tokyo.
+# Hawaii -> mainland once, no going back: not backtracking.
+ticket: {type: DONE3, cabin: business, origin: HNL, departure: "2027-06-01", plating_carrier: AA}
+segments:
+  - {from: HNL, to: LAX, carrier: AA, date: "2027-06-01", type: transit}
+  - {from: LAX, to: JFK, carrier: AA, date: "2027-06-01", type: stopover}
+  - {from: JFK, to: LHR, carrier: BA, date: "2027-06-06", type: stopover}
+  - {from: LHR, to: NRT, carrier: JL, date: "2027-06-12", type: stopover}
+  - {from: NRT, to: HNL, carrier: JL, date: "2027-06-18", type: final}

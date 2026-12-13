@@ -1,0 +1,15 @@
+# Rule 3015 4(c): start in Paris, Eurostar to London, fly round the world and
+# back to Paris. The fare runs London to Paris; a UK-France origin-destination
+# surface sector is not on the 4(c) list.
+ticket:
+  type: DONE3
+  cabin: business
+  origin: CDG
+  departure: "2027-04-30"
+segments:
+  - {from: CDG, to: LHR, date: "2027-04-30", type: surface, notes: "Eurostar"}
+  - {from: LHR, to: JFK, carrier: BA, date: "2027-05-01", type: stopover}
+  - {from: JFK, to: LAX, carrier: AA, date: "2027-05-06", type: stopover}
+  - {from: LAX, to: HKG, carrier: CX, date: "2027-05-11", type: stopover}
+  - {from: HKG, to: DOH, carrier: QR, date: "2027-05-17", type: transit}
+  - {from: DOH, to: CDG, carrier: QR, date: "2027-05-18", type: final}

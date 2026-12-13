@@ -1,4 +1,5 @@
-"""Tests for data-integrity validation rules (origin match, date sequence)."""
+"""Data-integrity checks: ticket origin vs first segment (supports 4(c)) and
+segment date order (a practical check, not a Rule 3015 paragraph)."""
 
 from rtw.models import Itinerary, Ticket, Segment, Severity
 from rtw.rules.validity import OriginMatchesFirstSegmentRule, DateSequenceRule
@@ -60,6 +61,19 @@ class TestOriginMatchesFirstSegment:
         results = OriginMatchesFirstSegmentRule().check(itin, ctx)
         assert all(r.passed for r in results)
 
+    def test_leading_surface_matches(self):
+        """A leading surface sector starts at the ticket origin, so it matches
+        (the flown fare origin is checked by 4(c), not here)."""
+        segs = [
+            {"from": "EDI", "to": "LHR", "type": "surface"},
+            {"from": "LHR", "to": "JFK", "carrier": "BA"},
+            {"from": "JFK", "to": "EDI", "carrier": "AA"},
+        ]
+        itin = _make_itinerary(segs, origin="EDI")
+        results = OriginMatchesFirstSegmentRule().check(itin, build_context(itin))
+        assert all(r.passed for r in results)
+        assert OriginMatchesFirstSegmentRule.rule_reference == "Rule 3015 4(c)"
+
 
 class TestDateSequence:
     def test_chronological_passes(self):
@@ -83,7 +97,9 @@ class TestDateSequence:
         ctx = build_context(itin)
         results = DateSequenceRule().check(itin, ctx)
         assert any(not r.passed for r in results)
-        assert any(r.severity == Severity.VIOLATION for r in results)
+        # Not a Rule 3015 paragraph: a practical check, so a WARNING only.
+        assert all(r.severity == Severity.WARNING for r in results if not r.passed)
+        assert results[0].rule_reference.startswith("Practice: ")
 
     def test_same_date_passes(self):
         segs = [
@@ -133,4 +149,4 @@ class TestDateSequence:
         results = DateSequenceRule().check(itin, ctx)
         failed = [r for r in results if not r.passed]
         assert len(failed) == 2
-        assert all(r.severity == Severity.VIOLATION for r in failed)
+        assert all(r.severity == Severity.WARNING for r in failed)

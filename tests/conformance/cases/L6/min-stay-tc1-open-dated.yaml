@@ -1,0 +1,13 @@
+# Rule 3015 6 with 5(a) ("Subsequent segments may be open-dated"): origin New
+# York, the last two segments have no date yet. The 10-day minimum cannot be
+# failed while the last international sector is open-dated.
+ticket:
+  type: DONE3
+  cabin: business
+  origin: JFK
+  departure: "2027-03-01"
+segments:
+  - {from: JFK, to: LAX, carrier: AA, date: "2027-03-01", type: stopover}
+  - {from: LAX, to: HND, carrier: JL, date: "2027-03-04", type: stopover}
+  - {from: HND, to: LHR, carrier: JL, type: stopover}
+  - {from: LHR, to: JFK, carrier: BA, type: final}

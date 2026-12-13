@@ -1,0 +1,17 @@
+# Rule 3015 8: the only origin limit is 2 stopovers in the continent of origin.
+# Origin Sydney; Brisbane and Melbourne are both stopovers before leaving
+# Australia. There is no per-direction limit in the country of origin.
+ticket:
+  type: DONE4
+  cabin: business
+  origin: SYD
+  passengers: 1
+  departure: "2027-03-01"
+segments:
+  - {from: SYD, to: BNE, carrier: QF, date: "2027-03-01", type: stopover}
+  - {from: BNE, to: MEL, carrier: QF, date: "2027-03-05", type: stopover}
+  - {from: MEL, to: LAX, carrier: QF, date: "2027-03-09", type: stopover}
+  - {from: LAX, to: JFK, carrier: AA, date: "2027-03-14", type: stopover}
+  - {from: JFK, to: LHR, carrier: BA, date: "2027-03-19", type: stopover}
+  - {from: LHR, to: HKG, carrier: CX, date: "2027-03-24", type: stopover}
+  - {from: HKG, to: SYD, carrier: CX, date: "2027-03-29", type: final}

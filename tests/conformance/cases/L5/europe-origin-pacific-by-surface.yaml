@@ -1,0 +1,11 @@
+# Rule 3015 4(g): only a South West Pacific origin may use a transoceanic
+# surface sector. The cruise AKL -> LAX still counts as the Pacific crossing
+# for 4(a), so the ocean check passes and only 4(g) fails.
+ticket: {type: DONE4, cabin: business, origin: LHR, departure: "2027-03-01", plating_carrier: BA}
+segments:
+  - {from: LHR, to: HKG, carrier: CX, date: "2027-03-01", type: stopover}
+  - {from: HKG, to: SYD, carrier: CX, date: "2027-03-06", type: stopover}
+  - {from: SYD, to: AKL, carrier: QF, date: "2027-03-12", type: stopover}
+  - {from: AKL, to: LAX, type: surface, date: "2027-03-16"}
+  - {from: LAX, to: JFK, carrier: AA, date: "2027-04-02", type: stopover}
+  - {from: JFK, to: LHR, carrier: BA, date: "2027-04-08", type: final}

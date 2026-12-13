@@ -1,0 +1,15 @@
+# Rule 3015 8: the only origin limit is 2 stopovers in the continent of origin.
+# Origin New York; Chicago and Los Angeles are both stopovers on the way out.
+# A per-direction stopover cap in the country of origin is not in the 2026 filing.
+ticket:
+  type: DONE3
+  cabin: business
+  origin: JFK
+  passengers: 1
+  departure: "2027-03-01"
+segments:
+  - {from: JFK, to: ORD, carrier: AA, date: "2027-03-01", type: stopover}
+  - {from: ORD, to: LAX, carrier: AA, date: "2027-03-04", type: stopover}
+  - {from: LAX, to: HND, carrier: JL, date: "2027-03-07", type: stopover}
+  - {from: HND, to: LHR, carrier: JL, date: "2027-03-14", type: stopover}
+  - {from: LHR, to: JFK, carrier: BA, date: "2027-03-20", type: final}

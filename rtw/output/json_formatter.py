@@ -24,7 +24,9 @@ class JsonFormatter:
                 "passed": report.passed,
                 "violation_count": report.violation_count,
                 "warning_count": report.warning_count,
-                "total_rules": len(report.results),
+                # A rule can report several checks (results), so both counts.
+                "total_checks": len(report.results),
+                "total_rules": len({r.rule_id for r in report.results}),
             },
             "ticket": report.itinerary.ticket.model_dump(mode="json"),
             "results": [r.model_dump(mode="json") for r in report.results],

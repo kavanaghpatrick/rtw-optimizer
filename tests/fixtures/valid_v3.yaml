@@ -34,7 +34,7 @@ segments:
     carrier: JL
     date: "2026-03-22"
     type: stopover
-    notes: "JL Narita to Taoyuan. Same airports in/out of Tokyo and Taipei: an airport change (NRT->HND, TSA->TPE) would be an extra surface segment (Rule 3015 §4)"
+    notes: "JL Narita to Taoyuan. Same airports in/out of Tokyo and Taipei: an airport change (NRT->HND, TSA->TPE) would be an extra surface segment (Rule 3015 4(h))"
 
   - from: TPE
     to: HKG
@@ -62,7 +62,7 @@ segments:
     carrier: FJ
     date: "2026-04-06"
     type: stopover
-    notes: "ATR-72 to Tuvalu — single class, D maps to Y"
+    notes: "ATR-72 to Tuvalu"
 
   - from: FUN
     to: NAN
@@ -112,12 +112,12 @@ segments:
     flight: IB6400
     date: "2026-05-04"
     type: transit
-    notes: "Iberia A350-900 — TC1 to TC2 Atlantic crossing. MAD is a transit (<24h): a stopover here would be a 3rd in EU_ME, over the Rule 3015 §6 origin-continent limit of 2"
+    notes: "Iberia A350-900 — TC1 to TC2 Atlantic crossing. MAD is a transit (<24h): a stopover here would be a 3rd in EU_ME, over the Rule 3015 8 origin-continent limit of 2"
 
   - from: MAD
     to: CAI
     carrier: IB
     flight: IB1903
-    date: "2026-05-07"
+    date: "2026-05-05"
     type: final
-    notes: "Verify mainline IB, not Iberia Express (I2)"
+    notes: "Iberia to Cairo, same-day connection in MAD"

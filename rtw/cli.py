@@ -213,8 +213,8 @@ def validate(
     _setup_logging(verbose, quiet)
     try:
         itinerary = _load_itinerary(file)
-        from rtw.validator import Validator
         from rtw.output import get_formatter
+        from rtw.validator import Validator
 
         validator = Validator()
         report = validator.validate(itinerary)
@@ -318,8 +318,8 @@ def value(
     _setup_logging(verbose, quiet)
     try:
         itinerary = _load_itinerary(file)
-        from rtw.value import SegmentValueAnalyzer
         from rtw.output import get_formatter
+        from rtw.value import SegmentValueAnalyzer
 
         analyzer = SegmentValueAnalyzer()
         values = analyzer.analyze(itinerary)
@@ -382,11 +382,11 @@ def analyze(
     try:
         itinerary = _load_itinerary(file)
 
-        from rtw.validator import Validator
         from rtw.cost import CostEstimator
         from rtw.ntp import NTPCalculator
-        from rtw.value import SegmentValueAnalyzer
         from rtw.output import get_formatter
+        from rtw.validator import Validator
+        from rtw.value import SegmentValueAnalyzer
 
         fmt = get_formatter(_get_format(json, plain))
 
@@ -435,11 +435,11 @@ def codeshare(
     origin: str = typer.Argument(help="3-letter IATA origin"),
     dest: str = typer.Argument(help="3-letter IATA destination"),
     date: str = typer.Argument(help="Flight date YYYY-MM-DD"),
-    current: Optional[str] = typer.Option(
+    current: str | None = typer.Option(
         None, "--current", "-c", help="Currently-ticketed marketing carrier (e.g. CX)"
     ),
     booking_class: str = typer.Option("D", "--class", help="Booking class (default D)"),
-    rows_json: Optional[str] = typer.Option(
+    rows_json: str | None = typer.Option(
         None, "--rows", help="JSON list of codeshare rows to analyze instead of querying "
         "ExpertFlyer (e.g. from the GDS): "
         '[{"marketing_carrier":"QR","marketing_flight":"QR6969","d_seats":4}, ...]'
@@ -473,7 +473,7 @@ def codeshare(
 
     # Source the codeshare rows: injected JSON (GDS/testing) or live ExpertFlyer.
     rows: list[dict] = []
-    ef_error: Optional[str] = None
+    ef_error: str | None = None
     if rows_json:
         try:
             rows = _json.loads(rows_json)
@@ -569,8 +569,9 @@ def continent(
     plain: PlainFlag = False,
 ) -> None:
     """Look up continent and tariff conference for airport codes."""
-    from rtw.continents import get_continent, get_tariff_conference
     import json as json_mod
+
+    from rtw.continents import get_continent, get_tariff_conference
 
     results = []
     for code in codes:
@@ -732,9 +733,10 @@ def scrape_prices(
 
     try:
         itinerary = _load_itinerary(file)
+        import json as json_mod
+
         from rtw.scraper.batch import search_with_fallback
         from rtw.scraper.cache import ScrapeCache
-        import json as json_mod
 
         cache = ScrapeCache()
         results = search_with_fallback(itinerary, cache, backend=search_backend)
@@ -794,7 +796,7 @@ def scrape_prices(
 @scrape_app.command(name="availability")
 def scrape_availability(
     file: str = typer.Argument(help="Path to itinerary YAML file"),
-    booking_class: Optional[str] = typer.Option(None, "--class", "-c", help="Override booking class (default: auto per carrier, D for business)"),
+    booking_class: str | None = typer.Option(None, "--class", "-c", help="Override booking class (default: the ticket's fare basis per carrier, Rule 3015 5(b))"),
     verbose: VerboseFlag = False,
     quiet: QuietFlag = False,
 ) -> None:
@@ -886,7 +888,7 @@ def login_expertflyer(
     verbose: VerboseFlag = False,
     quiet: QuietFlag = False,
 ) -> None:
-    """Store ExpertFlyer credentials for D-class availability checks.
+    """Store ExpertFlyer credentials for booking-class availability checks.
 
     Prompts for email and password, stores them in the system keyring,
     then tests the login by connecting to ExpertFlyer.
@@ -985,7 +987,7 @@ def login_clear() -> None:
 def _scored_to_verify_option(
     scored: "ScoredCandidate", option_id: int
 ) -> "VerifyOption":
-    """Convert a ScoredCandidate to a VerifyOption for D-class checking."""
+    """Convert a ScoredCandidate to a VerifyOption for booking-class checking."""
     from rtw.verify.models import SegmentVerification, VerifyOption
 
     segments = []
@@ -1021,6 +1023,20 @@ def _cache_age_note(dclass) -> str:
     return f" (cached {minutes // 60}h ago)"
 
 
+def _downgrade_label(seg) -> str:
+    """Plain words for a lower-class (Rule 3015 5(b)) result on a segment.
+
+    e.g. "B, economy cabin: a downgrade; the fare for the highest class
+    used applies, no refund (Rule 3015 5(b))".
+    """
+    fb = seg.fallback
+    cabin = seg.fallback_cabin or "lower class"
+    return (
+        f"{fb.booking_class}, {cabin}: a downgrade; the fare for the highest "
+        f"class used applies, no refund (Rule 3015 5(b))"
+    )
+
+
 def _display_verify_result(result: "VerifyResult", quiet: bool = False) -> None:
     """Display verification result in rich or plain format."""
     from rtw.verify.models import DClassStatus
@@ -1031,14 +1047,14 @@ def _display_verify_result(result: "VerifyResult", quiet: bool = False) -> None:
 
         console = Console(stderr=True)
         table = Table(
-            title=f"Option {result.option_id} — D-Class Verification",
+            title=f"Option {result.option_id} — Booking Class Verification",
             show_lines=False,
         )
         table.add_column("#", justify="right", style="dim")
         table.add_column("Route", style="bold")
         table.add_column("Carrier")
         table.add_column("Date")
-        table.add_column("D-Class", justify="center")
+        table.add_column("Class", justify="center")
         table.add_column("Seats", justify="center")
 
         for seg in result.segments:
@@ -1074,7 +1090,7 @@ def _display_verify_result(result: "VerifyResult", quiet: bool = False) -> None:
             else:
                 style = "dim"
 
-            # TIGHT badge: ≤2 flights with D availability
+            # TIGHT badge: ≤2 flights with seats in the class
             tight = ""
             if seg.dclass.flights and seg.dclass.available_count <= 2:
                 tight = " [red bold]TIGHT[/red bold]"
@@ -1087,7 +1103,8 @@ def _display_verify_result(result: "VerifyResult", quiet: bool = False) -> None:
                 f"[{style}]{seats}[/{style}]",
             )
 
-            # Per-flight sub-rows: show available flights (D>0)
+            # Per-flight sub-rows: show flights with seats in the class
+            bc = seg.dclass.booking_class
             if seg.dclass.flights and not quiet:
                 avail = seg.dclass.available_flights
                 for flt in avail:
@@ -1100,18 +1117,20 @@ def _display_verify_result(result: "VerifyResult", quiet: bool = False) -> None:
                         f"  [dim]{flt_label}{stops_str}{flt_aircraft}[/dim]",
                         "",
                         f"  [dim]{flt_dep}[/dim]",
-                        f"[green]D{flt.seats}[/green]",
+                        f"[green]{bc}{flt.seats}[/green]",
                         "",
                     )
-                # Show count of D0 flights
+                # Show count of sold-out flights
                 d0_count = seg.dclass.flight_count - seg.dclass.available_count
                 if d0_count > 0:
                     table.add_row(
-                        "", f"  [dim]({d0_count} more at D0)[/dim]",
+                        "", f"  [dim]({d0_count} more at {bc}0)[/dim]",
                         "", "", "", "",
                     )
 
-            # Fallback-class rescue row: primary D0 but fallback class bookable
+            # Downgrade row: the fare's class is sold out but a lower class
+            # Rule 3015 5(b) allows has seats. Yellow, not green: it is a
+            # downgrade at the same fare, not the class paid for.
             if (
                 not seg.dclass.has_nonstop
                 and seg.fallback
@@ -1120,10 +1139,10 @@ def _display_verify_result(result: "VerifyResult", quiet: bool = False) -> None:
                 fb = seg.fallback
                 table.add_row(
                     "",
-                    f"  [green]→ fallback {fb.booking_class}-class bookable[/green]",
+                    f"  [yellow]→ only as {_downgrade_label(seg)}[/yellow]",
                     "", "",
-                    f"[green]{fb.display_code}[/green]",
-                    f"[green]{fb.seats}[/green]",
+                    f"[yellow]{fb.display_code}[/yellow]",
+                    f"[yellow]{fb.seats}[/yellow]",
                 )
 
             # Alternate date hint for unavailable segments
@@ -1134,7 +1153,7 @@ def _display_verify_result(result: "VerifyResult", quiet: bool = False) -> None:
                 alt = seg.dclass.best_alternate
                 table.add_row(
                     "", "", "", f"  [dim]Try {alt.date}[/dim]",
-                    f"[cyan]D{alt.seats}[/cyan]",
+                    f"[cyan]{seg.dclass.booking_class}{alt.seats}[/cyan]",
                     f"[cyan]{alt.seats}[/cyan]",
                 )
 
@@ -1143,7 +1162,7 @@ def _display_verify_result(result: "VerifyResult", quiet: bool = False) -> None:
         # Connection-only callout
         conn_only = result.connection_only_segments
         if conn_only and not quiet:
-            console.print("\n[yellow]Connection-only segments (no nonstop D-class):[/yellow]")
+            console.print("\n[yellow]Connection-only segments (no nonstop seats in the class):[/yellow]")
             for seg in conn_only:
                 display = seg.dclass.display_code if seg.dclass else "?"
                 console.print(
@@ -1158,7 +1177,7 @@ def _display_verify_result(result: "VerifyResult", quiet: bool = False) -> None:
         if result.fully_bookable:
             console.print(
                 f"[green bold]All {result.confirmed}/{result.total_flown} "
-                f"flown segments have D-class availability.[/green bold]"
+                f"flown segments have seats in the fare's booking class.[/green bold]"
             )
         else:
             console.print(
@@ -1167,13 +1186,14 @@ def _display_verify_result(result: "VerifyResult", quiet: bool = False) -> None:
             )
             if result.fallback_bookable:
                 console.print(
-                    f"[cyan]+{result.fallback_bookable} more bookable in the fallback "
-                    f"class (H on AA, B otherwise) when D is sold out.[/cyan]"
+                    f"[yellow]+{result.fallback_bookable} more only as a downgrade "
+                    f"to a lower class. The fare for the highest class used "
+                    f"applies, with no refund (Rule 3015 5(b)).[/yellow]"
                 )
 
     except ImportError:
         # Plain text fallback
-        typer.echo(f"Option {result.option_id} — D-Class Verification", err=True)
+        typer.echo(f"Option {result.option_id} — Booking Class Verification", err=True)
         for seg in result.segments:
             route = f"{seg.origin}-{seg.destination}"
             if seg.segment_type == "SURFACE":
@@ -1194,12 +1214,16 @@ def _display_verify_result(result: "VerifyResult", quiet: bool = False) -> None:
                         flt_dep = flt.depart_time or ""
                         stops_str = f" +{flt.stops}" if flt.stops else ""
                         typer.echo(
-                            f"       {flt_label}{stops_str} {flt_dep} D{flt.seats}",
+                            f"       {flt_label}{stops_str} {flt_dep} "
+                            f"{seg.dclass.booking_class}{flt.seats}",
                             err=True,
                         )
                     d0_count = seg.dclass.flight_count - seg.dclass.available_count
                     if d0_count > 0:
-                        typer.echo(f"       ({d0_count} more at D0)", err=True)
+                        typer.echo(
+                            f"       ({d0_count} more at {seg.dclass.booking_class}0)",
+                            err=True,
+                        )
                 if (
                     not seg.dclass.has_nonstop
                     and seg.fallback
@@ -1207,7 +1231,7 @@ def _display_verify_result(result: "VerifyResult", quiet: bool = False) -> None:
                 ):
                     fb = seg.fallback
                     typer.echo(
-                        f"       -> fallback {fb.booking_class}-class bookable: "
+                        f"       -> only as {_downgrade_label(seg)}: "
                         f"{fb.display_code} ({fb.seats} seats)",
                         err=True,
                     )
@@ -1217,7 +1241,7 @@ def _display_verify_result(result: "VerifyResult", quiet: bool = False) -> None:
                 ):
                     alt = seg.dclass.best_alternate
                     typer.echo(
-                        f"       Try {alt.date}: D{alt.seats}",
+                        f"       Try {alt.date}: {seg.dclass.booking_class}{alt.seats}",
                         err=True,
                     )
             else:
@@ -1230,8 +1254,9 @@ def _display_verify_result(result: "VerifyResult", quiet: bool = False) -> None:
         )
         if result.fallback_bookable:
             typer.echo(
-                f"  +{result.fallback_bookable} more bookable in the fallback class "
-                f"(H on AA, B otherwise) when D is sold out.",
+                f"  +{result.fallback_bookable} more only as a downgrade to a lower "
+                f"class. The fare for the highest class used applies, with no "
+                f"refund (Rule 3015 5(b)).",
                 err=True,
             )
 
@@ -1247,7 +1272,7 @@ def _display_verify_summary(results: list) -> None:
         lines = Text()
 
         for vr in results:
-            label = f"Option {vr.option_id}: {vr.confirmed}/{vr.total_flown} D-class"
+            label = f"Option {vr.option_id}: {vr.confirmed}/{vr.total_flown} in class"
             if vr.fully_bookable:
                 lines.append(f"  {label} ", style="green bold")
                 lines.append("(fully bookable)\n", style="green")
@@ -1258,10 +1283,10 @@ def _display_verify_summary(results: list) -> None:
                 lines.append(f"  {label} ", style="red")
                 lines.append(f"({vr.percentage:.0f}%)\n", style="red")
 
-        console.print(Panel(lines, title="D-Class Summary", border_style="blue"))
+        console.print(Panel(lines, title="Booking Class Summary", border_style="blue"))
 
     except ImportError:
-        typer.echo("--- D-Class Summary ---", err=True)
+        typer.echo("--- Booking Class Summary ---", err=True)
         for vr in results:
             status = "BOOKABLE" if vr.fully_bookable else f"{vr.percentage:.0f}%"
             typer.echo(
@@ -1273,33 +1298,36 @@ def _display_verify_summary(results: list) -> None:
 @app.command()
 def verify(
     option_ids: Annotated[
-        Optional[list[int]], typer.Argument(help="Option IDs to verify (1-based). Omit for top 3.")
+        list[int] | None, typer.Argument(help="Option IDs to verify (1-based). Omit for top 3.")
     ] = None,
-    booking_class: Annotated[Optional[str], typer.Option("--class", "-c", help="Override booking class (default: auto per carrier, D for business; fallback H on AA, B otherwise)")] = None,
+    booking_class: Annotated[str | None, typer.Option("--class", "-c", help="Override booking class (default: the searched fare's own code per carrier, Rule 3015 5(b): A/D for First, D for DONE*, I for IONE3, L for economy)")] = None,
     no_cache: Annotated[bool, typer.Option("--no-cache", help="Skip cache")] = False,
-    no_fallback: Annotated[bool, typer.Option("--no-fallback", help="Don't re-scan the fallback class (H/B) when D is sold out")] = False,
+    no_fallback: Annotated[bool, typer.Option("--no-fallback", help="Don't scan the lower classes Rule 3015 5(b) allows when the fare's class is sold out")] = False,
     json: JsonFlag = False,
     plain: PlainFlag = False,
     verbose: VerboseFlag = False,
     quiet: QuietFlag = False,
 ) -> None:
-    """Verify D-class availability for saved search results.
+    """Verify booking-class availability for saved search results.
 
-    Uses ExpertFlyer to check booking class availability on each flown
-    segment. Requires a prior `rtw search` and `rtw login expertflyer`.
+    Uses ExpertFlyer to check, on each flown segment, the class the searched
+    fare books in (Rule 3015 5(b)). Requires a prior `rtw search` and
+    `rtw login expertflyer`.
 
-    When a segment's primary class (D) is sold out, the rule-mandated
-    fallback class is re-scanned (H on AA, B on other carriers) and shown
-    as a rescue row. Pass --no-fallback to disable.
+    When that class is sold out, the lower classes Rule 3015 5(b) allows are
+    scanned and shown as a downgrade row (economy B, or H on AA, for DONE*;
+    business then Y for First; L for IONE3). The fare for the highest class
+    used applies, without refund. Pass --no-fallback to disable.
     """
     _setup_logging(verbose, quiet)
 
     try:
-        from rtw.verify.state import SearchState
-        from rtw.scraper.expertflyer import ExpertFlyerScraper, _get_credentials
-        from rtw.scraper.cache import ScrapeCache
-        from rtw.verify.verifier import DClassVerifier
         import json as json_mod
+
+        from rtw.scraper.cache import ScrapeCache
+        from rtw.scraper.expertflyer import ExpertFlyerScraper, _get_credentials
+        from rtw.verify.state import SearchState
+        from rtw.verify.verifier import DClassVerifier
 
         # Load last search result
         state = SearchState()
@@ -1348,10 +1376,11 @@ def verify(
                 scraper=scraper,
                 cache=ScrapeCache(),
                 booking_class=booking_class,
+                fare=search_result.query.ticket_type,
                 enable_fallback=not no_fallback,
             )
-            # Note: booking_class=None means auto per-carrier (D for business);
-            # fallback class scanned on D0 unless --no-fallback (H on AA, B otherwise)
+            # booking_class=None: the searched fare's own code per carrier;
+            # lower classes scanned when it is sold out unless --no-fallback.
 
             # Convert and verify with Rich progress
             results = []
@@ -1462,14 +1491,14 @@ def search(
     date_from: Annotated[str, typer.Option("--from", "-f", help="Start date (YYYY-MM-DD)")] = "",
     date_to: Annotated[str, typer.Option("--to", "-t", help="End date (YYYY-MM-DD)")] = "",
     origin: Annotated[str, typer.Option("--origin", "-o", help="Origin airport IATA code")] = "",
-    cabin: Annotated[str, typer.Option("--cabin", help="Cabin class")] = "business",
-    ticket_type: Annotated[str, typer.Option("--type", help="Ticket type")] = "DONE4",
+    cabin: Annotated[str | None, typer.Option("--cabin", help="Cabin class (optional: follows --type, LONE* economy, DONE*/IONE3 business, AONE* first)")] = None,
+    ticket_type: Annotated[str, typer.Option("--type", help="Ticket type (fare basis): DONE3-6, IONE3, AONE3-6, LONE3-6")] = "DONE4",
     top_n: Annotated[int, typer.Option("--top", "-n", help="Max results")] = 10,
     rank_by: Annotated[str, typer.Option("--rank-by", help="Ranking strategy")] = "availability",
     skip_availability: Annotated[bool, typer.Option("--skip-availability", help="Skip availability check")] = False,
     nonstop: Annotated[bool, typer.Option("--nonstop", help="Show only nonstop flights")] = False,
     backend: Annotated[str, typer.Option("--backend", "-b", help="Flight search backend: auto, serpapi, fast-flights, playwright")] = "auto",
-    verify_dclass: Annotated[bool, typer.Option("--verify-dclass", help="Auto-verify D-class on top results via ExpertFlyer")] = False,
+    verify_dclass: Annotated[bool, typer.Option("--verify-dclass", help="Auto-verify the fare's booking class on top results via ExpertFlyer")] = False,
     export: Annotated[int, typer.Option("--export", "-e", help="Export option N as YAML")] = 0,
     json: JsonFlag = False,
     plain: PlainFlag = False,
@@ -1513,17 +1542,17 @@ def search(
     try:
         from datetime import date as Date
 
-        from rtw.search.query import parse_search_query
-        from rtw.search.generator import generate_candidates
-        from rtw.search.scorer import score_candidates, rank_candidates
-        from rtw.search.models import ScoredCandidate, SearchResult
         from rtw.output.search_formatter import (
-            format_search_skeletons_rich,
-            format_search_skeletons_plain,
-            format_search_results_rich,
-            format_search_results_plain,
             format_search_json,
+            format_search_results_plain,
+            format_search_results_rich,
+            format_search_skeletons_plain,
+            format_search_skeletons_rich,
         )
+        from rtw.search.generator import generate_candidates
+        from rtw.search.models import ScoredCandidate, SearchResult
+        from rtw.search.query import parse_search_query
+        from rtw.search.scorer import rank_candidates, score_candidates
 
         city_list = [c.strip() for c in cities.split(",") if c.strip()]
         df = Date.fromisoformat(date_from)
@@ -1581,7 +1610,13 @@ def search(
                         "Try without --nonstop, or run `rtw check-nonstop` to verify routes."
                     )
                 else:
-                    msg += " Try different cities or ticket type."
+                    msg += (
+                        " Every route is checked by the Rule 3015 validator, and"
+                        " the fare's continent count must match the continents"
+                        f" visited ({query.ticket_type.value} = "
+                        f"{query.ticket_type.continents}, Rule 3015 0)."
+                        " Try different cities or ticket type."
+                    )
                 _error_panel(msg)
             raise typer.Exit(code=1)
 
@@ -1617,7 +1652,8 @@ def search(
 
             max_stops = 0 if nonstop else None
             checker = AvailabilityChecker(
-                cache=ScrapeCache(), cabin=cabin, max_stops=max_stops, backend=search_backend,
+                cache=ScrapeCache(), cabin=query.cabin.value, max_stops=max_stops,
+                backend=search_backend,
             )
             check_count = min(3, len(ranked))
 
@@ -1663,23 +1699,26 @@ def search(
             if _get_credentials() is None:
                 if not quiet:
                     typer.echo(
-                        "Skipping D-class verification: no ExpertFlyer credentials. "
+                        "Skipping availability verification: no ExpertFlyer credentials. "
                         "Run `rtw login expertflyer` first.",
                         err=True,
                     )
             else:
+                from rtw.scraper.cache import ScrapeCache
                 from rtw.verify.verifier import DClassVerifier
 
                 verify_count = min(3, len(ranked))
                 if not quiet and not json:
                     typer.echo(
-                        f"\nVerifying D-class for top {verify_count} options...",
+                        f"\nVerifying {query.ticket_type.value} booking classes for top "
+                        f"{verify_count} options...",
                         err=True,
                     )
                 with ExpertFlyerScraper() as ef_scraper:
                     dclass_verifier = DClassVerifier(
                         scraper=ef_scraper,
                         cache=ScrapeCache(),
+                        fare=query.ticket_type,
                     )
                     for i in range(verify_count):
                         option = _scored_to_verify_option(ranked[i], i + 1)
@@ -1776,12 +1815,12 @@ def _parse_pairs_file(path: Path) -> list[tuple[str, str, str]]:
 
 @app.command(name="check-nonstop")
 def check_nonstop(
-    origin: Annotated[Optional[str], typer.Argument(help="Origin airport (3-letter IATA)")] = None,
-    dest: Annotated[Optional[str], typer.Argument(help="Destination airport (3-letter IATA)")] = None,
-    carrier: Annotated[Optional[str], typer.Argument(help="Carrier (2-letter IATA)")] = None,
-    route: Annotated[Optional[str], typer.Option("--route", "-r", help="Batch route: 'LHR-HEL:AY,HEL-DOH:QR'")] = None,
-    file: Annotated[Optional[str], typer.Option("--file", "-f", help="File with 'ORIGIN DEST CARRIER' per line")] = None,
-    date: Annotated[Optional[str], typer.Option("--date", "-d", help="Check date (ISO format, default: 30 days from now)")] = None,
+    origin: Annotated[str | None, typer.Argument(help="Origin airport (3-letter IATA)")] = None,
+    dest: Annotated[str | None, typer.Argument(help="Destination airport (3-letter IATA)")] = None,
+    carrier: Annotated[str | None, typer.Argument(help="Carrier (2-letter IATA)")] = None,
+    route: Annotated[str | None, typer.Option("--route", "-r", help="Batch route: 'LHR-HEL:AY,HEL-DOH:QR'")] = None,
+    file: Annotated[str | None, typer.Option("--file", "-f", help="File with 'ORIGIN DEST CARRIER' per line")] = None,
+    date: Annotated[str | None, typer.Option("--date", "-d", help="Check date (ISO format, default: 30 days from now)")] = None,
     json: JsonFlag = False,
     plain: PlainFlag = False,
     verbose: VerboseFlag = False,
@@ -2022,14 +2061,15 @@ def _run_batch_nonstop(checker, segments, check_date, fmt, verbose, quiet, json_
 @app.command(name="build")
 def build(
     route: Annotated[str, typer.Option("--route", "-r", help="Route: 'LAX-HND:JL,HND-SYD:JL,SYD-DOH:QR,DOH-LAX:QR'")] = "",
-    origin: Annotated[Optional[str], typer.Option("--origin", "-o", help="Origin airport (3-letter IATA)")] = None,
-    ticket_type: Annotated[str, typer.Option("--type", "-t", help="Ticket type (DONE4, LONE3, etc.)")] = "DONE4",
-    cabin: Annotated[str, typer.Option("--cabin", "-c", help="Cabin class")] = "business",
-    departure: Annotated[Optional[str], typer.Option("--departure", "-d", help="Departure date (ISO format)")] = None,
+    origin: Annotated[str | None, typer.Option("--origin", "-o", help="Origin airport (3-letter IATA)")] = None,
+    ticket_type: Annotated[str, typer.Option("--type", "-t", help="Ticket type (fare basis): DONE3-6, IONE3, AONE3-6, LONE3-6")] = "DONE4",
+    cabin: Annotated[str | None, typer.Option("--cabin", "-c", help="Cabin class (optional: follows --type)")] = None,
+    departure: Annotated[str | None, typer.Option("--departure", "-d", help="Departure date (ISO format)")] = None,
     gap: Annotated[int, typer.Option("--gap", "-g", help="Days between stopovers")] = 4,
-    out: Annotated[Optional[str], typer.Option("--out", help="Write YAML to file")] = None,
+    out: Annotated[str | None, typer.Option("--out", help="Write YAML to file")] = None,
     validate: Annotated[bool, typer.Option("--validate", help="Run validation after building")] = False,
     ntp: Annotated[bool, typer.Option("--ntp", help="Calculate NTP after building")] = False,
+    plating: Annotated[str | None, typer.Option("--plating", help="Plating (ticketing) carrier, 2-letter code. Left out unless given (Rule 3015 15 limits the stock).")] = None,
     plain: PlainFlag = False,
 ) -> None:
     """Build a YAML itinerary from a route string.
@@ -2067,13 +2107,16 @@ def build(
         _error_panel(f"Invalid ticket type: {ticket_type}\n  Valid: {valid}")
         raise typer.Exit(code=2)
 
-    # Parse cabin
-    try:
-        cab = CabinClass(cabin.lower())
-    except ValueError:
-        valid = ", ".join(c.value for c in CabinClass)
-        _error_panel(f"Invalid cabin: {cabin}\n  Valid: {valid}")
-        raise typer.Exit(code=2)
+    # Parse cabin (optional: the model takes it from the fare basis and
+    # rejects a cabin that disagrees, Rule 3015 0 and 18(a))
+    cab: CabinClass | None = None
+    if cabin:
+        try:
+            cab = CabinClass(cabin.lower())
+        except ValueError:
+            valid = ", ".join(c.value for c in CabinClass)
+            _error_panel(f"Invalid cabin: {cabin}\n  Valid: {valid}")
+            raise typer.Exit(code=2)
 
     # Parse departure date
     if departure:
@@ -2108,14 +2151,18 @@ def build(
             current_date = current_date + datetime.timedelta(days=gap)
 
     # Build itinerary
-    ticket = Ticket(
-        type=tt,
-        cabin=cab,
-        origin=origin,
-        passengers=1,
-        departure=dep_date,
-        plating_carrier="AA",
-    )
+    try:
+        ticket = Ticket(
+            type=tt,
+            cabin=cab,
+            origin=origin,
+            passengers=1,
+            departure=dep_date,
+            plating_carrier=plating,
+        )
+    except ValueError as exc:
+        _error_panel(str(exc))
+        raise typer.Exit(code=2)
     itinerary = Itinerary(ticket=ticket, segments=segments)
 
     # Serialize to YAML
@@ -2138,10 +2185,11 @@ def build(
             "origin": itinerary.ticket.origin,
             "passengers": itinerary.ticket.passengers,
             "departure": dep_date.isoformat(),
-            "plating_carrier": "AA",
         },
         "segments": segments_data,
     }
+    if itinerary.ticket.plating_carrier:
+        yaml_data["ticket"]["plating_carrier"] = itinerary.ticket.plating_carrier
 
     yaml_str = yaml.dump(yaml_data, default_flow_style=False, sort_keys=False)
 
@@ -2160,10 +2208,14 @@ def build(
 
         validator = Validator()
         report = validator.validate(itinerary)
-        total_rules = len(report.results)
+        total_checks = len(report.results)
+        total_rules = len({r.rule_id for r in report.results})
         violations = report.violations
         if report.passed:
-            typer.echo(f"Validation: PASS ({total_rules} rules checked, 0 violations)")
+            typer.echo(
+                f"Validation: PASS ({total_rules} rules, {total_checks} checks, "
+                "0 violations)"
+            )
         else:
             typer.echo(f"Validation: FAIL ({len(violations)} violations)")
             for v in violations:
@@ -2198,7 +2250,7 @@ def scan_dates(
     date_to: Annotated[str, typer.Option("--to", help="End date (ISO format)")] = "",
     booking_class: Annotated[str, typer.Option("--class", "-c", help="Booking class")] = "D",
     nonstop_only: Annotated[bool, typer.Option("--nonstop-only", help="Only show dates with nonstop D-class")] = False,
-    dow: Annotated[Optional[str], typer.Option("--dow", help="Days of week filter: mon,wed,thu")] = None,
+    dow: Annotated[str | None, typer.Option("--dow", help="Days of week filter: mon,wed,thu")] = None,
     plain: PlainFlag = False,
     verbose: VerboseFlag = False,
     quiet: QuietFlag = False,
@@ -2237,7 +2289,7 @@ def scan_dates(
         raise typer.Exit(code=2)
 
     # Parse day-of-week filter
-    dow_filter: Optional[set[int]] = None
+    dow_filter: set[int] | None = None
     if dow:
         day_map = {"mon": 0, "tue": 1, "wed": 2, "thu": 3, "fri": 4, "sat": 5, "sun": 6}
         dow_filter = set()
@@ -2388,7 +2440,7 @@ def _kb_error(message: str) -> None:
     raise typer.Exit(code=1)
 
 
-def _open_kb(db_path: Optional[str] = None):
+def _open_kb(db_path: str | None = None):
     """Open the KnowledgeBase, handling missing DB gracefully."""
     from rtw.kb import KnowledgeBase, KnowledgeBaseError
 
@@ -2717,11 +2769,11 @@ def _display_related(items: list, fmt: str) -> None:
 def kb_search(
     query: Annotated[str, typer.Argument(help="Natural language search query")],
     carrier: Annotated[
-        Optional[str],
+        str | None,
         typer.Option("--carrier", "-c", help="Filter by carrier code"),
     ] = None,
     topic: Annotated[
-        Optional[str],
+        str | None,
         typer.Option("--topic", "-t", help="Filter by topic"),
     ] = None,
     limit: Annotated[
@@ -2743,7 +2795,7 @@ def kb_search(
 def kb_carrier(
     code: Annotated[str, typer.Argument(help="2-letter IATA carrier code")],
     context: Annotated[
-        Optional[str],
+        str | None,
         typer.Option("--context", help="Filter: yq, msc, availability, booking"),
     ] = None,
     limit: Annotated[int, typer.Option("--limit", "-n")] = 20,
@@ -2765,7 +2817,7 @@ def kb_lookup(
         str, typer.Argument(help="Subject to look up (carrier, route, rule)")
     ],
     predicate: Annotated[
-        Optional[str],
+        str | None,
         typer.Argument(help="Predicate to narrow (yq, rate, etc.)"),
     ] = None,
     json_out: JsonFlag = False,
@@ -2844,19 +2896,19 @@ def kb_stats(
 @kb_app.command(name="brief")
 def kb_brief(
     origin: Annotated[
-        Optional[str],
+        str | None,
         typer.Option("--origin", "-o", help="Origin airport code"),
     ] = None,
     ticket: Annotated[
-        Optional[str],
+        str | None,
         typer.Option("--ticket", "-t", help="Ticket type (DONE3, DONE4, etc.)"),
     ] = None,
     carrier_codes: Annotated[
-        Optional[list[str]],
+        list[str] | None,
         typer.Option("--carrier", "-c", help="Carrier codes"),
     ] = None,
     city: Annotated[
-        Optional[list[str]],
+        list[str] | None,
         typer.Option("--city", help="Cities on route"),
     ] = None,
     json_out: JsonFlag = False,
@@ -3072,11 +3124,11 @@ def kb_topics(
 @kb_app.command(name="sources")
 def kb_sources(
     source_type: Annotated[
-        Optional[str],
+        str | None,
         typer.Option("--type", help="flyertalk_thread, document, web"),
     ] = None,
     article: Annotated[
-        Optional[str], typer.Option("--article", help="Article slug")
+        str | None, typer.Option("--article", help="Article slug")
     ] = None,
     json_out: JsonFlag = False,
     plain: PlainFlag = False,

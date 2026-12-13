@@ -1,0 +1,25 @@
+Source: American Airlines, Conditions of Carriage
+URL (canonical): https://www.aa.com/web/i18n/customer-service/support/conditions-of-carriage.html
+Saved and read: 2026-12-13 (aa.com returns HTTP 403 to automated fetches, so
+this excerpt keeps the evidence checkable).
+Used by: rtw/rules/validity.py DateSequenceRule (date_sequence), a WARNING
+practice check listed in rtw/data/rule3015_2026.yaml practical_checks.
+
+Excerpt, section "Prohibited booking practices", verbatim:
+
+Prohibited booking practices
+Reservations made to exploit or circumvent fare and ticket rules are prohibited.
+Examples include (but are not limited to):
+Purchasing a ticket without intending to fly all flights to gain lower fares (hidden city ticketing)
+Buying a ticket without intending to travel, including to gain access to our airport lounges or other facilities
+Combining 2 or more roundtrip excursion fares end-to-end to circumvent minimum stay requirements (back-to-back ticketing)
+Booking a ticket in someone's name without the person's consent (which is illegal)
+Holding reservations for reasons like securing upgrades, blocking seats or obtaining lower fares
+Automated re-shopping conducted by you or your agent, or through an authorized third party that is enabled or assisted by you or your agent
+Booking duplicate or impossible trips, for example multiple trips for the same passenger around the same time (trips a passenger physically could not complete)
+If we find evidence that you or your agent are using a prohibited practice, we reserve the right to:
+Cancel any unused part of the ticket
+Refuse to let the passenger fly and check bags
+Not refund an otherwise refundable ticket
+Charge you for what the ticket would have cost if you hadn't booked it fraudulently
+Require you refund to us any compensation we provided like bag delivery costs, and reimbursement for clothes or toiletries because of late or lost bags

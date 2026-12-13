@@ -6,6 +6,8 @@ import difflib
 from datetime import date
 from typing import Optional
 
+from pydantic import ValidationError
+
 from rtw.airports import airports_db as _airports_db
 from rtw.models import CabinClass, TicketType
 from rtw.search.models import SearchQuery
@@ -21,22 +23,23 @@ def _fuzzy_suggestion(code: str) -> str:
     return ""
 
 
-def _min_continents(ticket_type: TicketType) -> int:
-    """Minimum continents required for a ticket type."""
-    return int(ticket_type.value[-1])
-
-
 def parse_search_query(
     cities: list[str],
     origin: str,
     date_from: date,
     date_to: date,
-    cabin: str = "business",
+    cabin: str | None = None,
     ticket_type: str = "DONE4",
     top_n: int = 10,
     rank_by: str = "availability",
 ) -> SearchQuery:
     """Parse and validate search inputs into a SearchQuery.
+
+    The cabin follows the ticket type (LONE* economy, DONE*/IONE3 business,
+    AONE* first; Rule 3015 0). ``cabin`` is optional and only checked against
+    the fare. Whether the cities reach the fare's continent count is left to
+    the Validator, which checks every generated route (the search keeps no
+    copy of the rules).
 
     Raises ValueError with helpful messages for invalid inputs.
     """
@@ -72,41 +75,21 @@ def parse_search_query(
     if date_from >= date_to:
         raise ValueError(f"Start date {date_from} is after --to date {date_to}")
 
-    # Cabin validation
-    try:
-        cabin_enum = CabinClass(cabin.lower())
-    except ValueError:
-        valid = ", ".join(c.value for c in CabinClass)
-        raise ValueError(f"Invalid cabin class: {cabin}. Valid: {valid}")
+    # Cabin validation (optional; must match the fare)
+    cabin_enum: CabinClass | None = None
+    if cabin:
+        try:
+            cabin_enum = CabinClass(cabin.strip().lower())
+        except ValueError:
+            valid = ", ".join(c.value for c in CabinClass)
+            raise ValueError(f"Invalid cabin class: {cabin}. Valid: {valid}")
 
     # Ticket type validation
     try:
-        tt_enum = TicketType(ticket_type.upper())
+        tt_enum = TicketType(ticket_type.strip().upper())
     except ValueError:
         valid = ", ".join(t.value for t in TicketType)
         raise ValueError(f"Invalid ticket type: {ticket_type}. Valid: {valid}")
-
-    # Continent coverage check
-    from rtw.continents import get_continent
-
-    continent_set = set()
-    for code in cities_upper:
-        cont = get_continent(code)
-        if cont:
-            continent_set.add(cont)
-
-    origin_cont = get_continent(origin_upper)
-    if origin_cont:
-        continent_set.add(origin_cont)
-
-    min_conts = _min_continents(tt_enum)
-    if len(continent_set) < min_conts:
-        cont_names = ", ".join(c.value for c in continent_set)
-        raise ValueError(
-            f"Insufficient continents for {tt_enum.value}: "
-            f"need {min_conts}, have {len(continent_set)} ({cont_names}). "
-            f"Add cities in other continents."
-        )
 
     # Tight date window warning (not an error)
     window_days = (date_to - date_from).days
@@ -117,13 +100,16 @@ def parse_search_query(
             f"RTW trips typically need 30+ days."
         )
 
-    return SearchQuery(
-        cities=cities_upper,
-        origin=origin_upper,
-        date_from=date_from,
-        date_to=date_to,
-        cabin=cabin_enum,
-        ticket_type=tt_enum,
-        top_n=top_n,
-        rank_by=rank_by,
-    )
+    try:
+        return SearchQuery(
+            cities=cities_upper,
+            origin=origin_upper,
+            date_from=date_from,
+            date_to=date_to,
+            cabin=cabin_enum,
+            ticket_type=tt_enum,
+            top_n=top_n,
+            rank_by=rank_by,
+        )
+    except ValidationError as exc:
+        raise ValueError("; ".join(e["msg"] for e in exc.errors())) from None

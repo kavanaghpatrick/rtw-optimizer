@@ -1,14 +1,16 @@
 """Tests for via-stop continent counting in build_context.
 
-Via stops are through-flight technical stops (Rule 3015 §16).
-They count the stop's continent as visited for pricing, but do NOT
-add to per-continent segment limits (through-flight = one segment).
+Via stops are through-flight technical stops. Rule 3015 0 counts
+"continents transited", so the stop's continent is counted for the fare, but a
+through flight is one segment, so nothing is added to the 16 or to the 4(h)
+per-continent flight limits.
 """
 
-import yaml
 from pathlib import Path
 
-from rtw.models import Itinerary, Ticket, Segment, Continent
+import yaml
+
+from rtw.models import Continent, Itinerary, Segment, Ticket
 from rtw.validator import build_context
 
 

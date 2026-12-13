@@ -1,0 +1,16 @@
+# Rule 3015 4(h): four flights within Asia, then arrive Narita and leave from
+# Haneda. The unlisted airport change is a surface segment: it counts toward
+# the 16 (8 in all) but not toward Asia's limit of 4 flights.
+ticket:
+  type: DONE3
+  cabin: business
+  origin: LHR
+  departure: "2027-03-01"
+segments:
+  - {from: LHR, to: HKG, carrier: CX, date: "2027-03-01", type: stopover}
+  - {from: HKG, to: BKK, carrier: CX, date: "2027-03-05", type: stopover}
+  - {from: BKK, to: KUL, carrier: MH, date: "2027-03-09", type: stopover}
+  - {from: KUL, to: HKG, carrier: MH, date: "2027-03-12", type: transit}
+  - {from: HKG, to: NRT, carrier: CX, date: "2027-03-12", type: stopover}
+  - {from: HND, to: JFK, carrier: JL, date: "2027-03-18", type: stopover}
+  - {from: JFK, to: LHR, carrier: BA, date: "2027-03-25", type: final}

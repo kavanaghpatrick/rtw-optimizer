@@ -1,19 +1,22 @@
 """Availability verification orchestrator.
 
-Coordinates the scraper, cache, and progress reporting to verify
-award class availability across all flown segments of an itinerary option.
-Uses per-carrier booking class resolution (D for business on all carriers).
-When the primary class is sold out, re-scans the rule-mandated fallback
-class (H on AA, B otherwise) so genuinely bookable segments are not
-reported as unavailable.
+Coordinates the scraper, cache, and progress reporting to verify booking
+class availability across all flown segments of an itinerary option.
+
+The class checked on each flight follows the ticket's fare basis (Rule 3015
+5(b) booking-code table): A or D for First, D for DONE* business, I for IONE3,
+L for economy, with the per-carrier exceptions in carriers.yaml. When that
+class is sold out, the lower classes Rule 3015 5(b) allows are scanned (see
+rtw.booking.downgrade_classes) and reported as a downgrade, never as the
+fare's own class.
 """
 
 import logging
 import time
 from typing import Optional
 
-from rtw.carriers import get_booking_class, get_fallback_class
-from rtw.models import CabinClass
+from rtw.booking import BUSINESS_CABIN, downgrade_classes, fare_booking_class
+from rtw.models import CabinClass, TicketType
 from rtw.scraper.cache import ScrapeCache
 from rtw.scraper.expertflyer import ExpertFlyerScraper, SessionExpiredError
 from rtw.verify.models import (
@@ -35,7 +38,10 @@ _CACHE_KEY_PREFIX = "dclass"
 # never be replayed later as a sold-out D0.
 _CACHEABLE_STATUSES = (DClassStatus.AVAILABLE, DClassStatus.NOT_AVAILABLE)
 
-# Carriers with known married segment patterns (hub-connection)
+# Hubs where we look for connection-dependent availability. Our choice, not a
+# rule: married segments are a GDS practice (Amadeus Service Hub,
+# https://servicehub.amadeus.com/c/portal/view-solution/897686).
+_MARRIED_SOURCE = "Practice: Amadeus Service Hub, married segments"
 _MARRIED_CHECK_HUBS = {
     "CX": "HKG",
     "QR": "DOH",
@@ -43,15 +49,15 @@ _MARRIED_CHECK_HUBS = {
 
 
 class DClassVerifier:
-    """Verify award class availability for itinerary segments.
+    """Verify booking class availability for itinerary segments.
 
     Checks each flown segment against ExpertFlyer, using the cache
     to avoid redundant queries. Surface segments are skipped.
 
-    Resolves booking class per carrier (D for business on all carriers)
-    unless an explicit override is provided. When the primary class is
-    sold out, re-scans the carrier's fallback class (H on AA, B otherwise)
-    unless fallback scanning is disabled or an override is set.
+    The class checked follows ``fare`` (the ticket's fare basis) per carrier,
+    unless an explicit override is provided. When that class is sold out, the
+    lower classes Rule 3015 5(b) allows are scanned unless fallback scanning
+    is disabled or an override is set.
     """
 
     def __init__(
@@ -59,27 +65,48 @@ class DClassVerifier:
         scraper: ExpertFlyerScraper,
         cache: Optional[ScrapeCache] = None,
         booking_class: Optional[str] = None,
-        cabin: CabinClass = CabinClass.BUSINESS,
+        fare: TicketType = TicketType.DONE4,
         enable_fallback: bool = True,
     ) -> None:
         self.scraper = scraper
         self.cache = cache or ScrapeCache()
         self._booking_class_override = booking_class
-        self.cabin = cabin
+        self.fare = fare
         self._enable_fallback = enable_fallback
         self._session_expired = False
+
+    @property
+    def cabin(self) -> CabinClass:
+        """Class purchased, from the fare basis (Rule 3015 0, 18(a))."""
+        return self.fare.cabin
 
     def _get_segment_booking_class(self, seg: SegmentVerification) -> str:
         """Resolve the booking class for a segment.
 
-        If an override was set, use it for all segments.
-        Otherwise, look up per carrier from carriers.yaml.
+        If an override was set, use it for all segments. Otherwise the
+        fare's own code on this carrier (Rule 3015 5(b)).
         """
         if self._booking_class_override is not None:
             return self._booking_class_override
-        return get_booking_class(
-            seg.carrier, self.cabin, seg.origin, seg.destination
+        return fare_booking_class(
+            seg.carrier or "", self.fare, seg.origin, seg.destination
+        ) or "D"
+
+    def _fallback_plan(self, seg: SegmentVerification) -> list[tuple[str, str]]:
+        """Lower classes to scan when the fare's class is sold out.
+
+        From the Rule 3015 5(b) order (rtw.booking.downgrade_classes): the
+        business step for a First fare, then the last economy step. Economy
+        classes nest (L inside B inside Y), so the last one answers whether
+        any permitted economy seat is left with a single query.
+        """
+        chain = downgrade_classes(
+            seg.carrier, self.fare, seg.origin, seg.destination
         )
+        plan = [step for step in chain if step[1] == BUSINESS_CABIN][:1]
+        if chain and chain[-1] not in plan:
+            plan.append(chain[-1])
+        return plan
 
     def _cache_key(
         self, seg: SegmentVerification, booking_class: Optional[str] = None
@@ -192,11 +219,11 @@ class DClassVerifier:
     def _should_scan_fallback(
         self, seg: SegmentVerification, primary: DClassResult
     ) -> bool:
-        """Whether to scan the fallback class after the primary result.
+        """Whether to scan the lower classes after the primary result.
 
         Only when fallback is enabled, no explicit override is in force, the
         primary scan succeeded (not ERROR/UNKNOWN) but found no nonstop seats,
-        and the carrier has a fallback class defined. Seats on connection
+        and the fare has a lower class on this flight. Seats on connection
         legs don't count: the segment is booked as the nonstop.
         """
         if not self._enable_fallback:
@@ -207,31 +234,28 @@ class DClassVerifier:
             return False
         if primary.has_nonstop:
             return False
-        return (
-            get_fallback_class(
-                seg.carrier, self.cabin, seg.origin, seg.destination
-            )
-            is not None
-        )
+        return bool(self._fallback_plan(seg))
 
     def _check_married_pattern(
         self, seg: SegmentVerification, result: DClassResult
     ) -> Optional[str]:
-        """Detect married segment patterns and hub O&D control risks.
+        """Note where a flight's availability depends on a hub connection.
 
-        Checks two patterns:
-        1. If nonstop has 0 seats but connections have seats (classic MSC)
-        2. If segment terminates at or transits through a carrier's hub
-           where O&D control may make EF results misleading
+        Two patterns, for the carriers in _MARRIED_CHECK_HUBS:
+        1. The nonstop is sold out but connections via the hub have seats.
+        2. The segment touches the hub and ExpertFlyer shows seats.
 
-        ExpertFlyer queries leg-level (AVS) availability which cannot
-        reflect O&D-based inventory restrictions applied at sell time.
-        D-class showing on EF does NOT guarantee bookability on RTW fares.
+        Not a Rule 3015 matter. The source is Amadeus Service Hub,
+        "Understanding married segments": some airlines offer more
+        availability on a flight sold as part of a connection, and married
+        segments cannot be rebooked or cancelled one at a time. Which hubs we
+        flag is our choice.
         """
         carrier = seg.carrier
         if not carrier or carrier not in _MARRIED_CHECK_HUBS:
             return None
         hub = _MARRIED_CHECK_HUBS[carrier]
+        bc = result.booking_class
 
         # Pattern 1: Neither endpoint is the hub — check nonstop vs connection.
         # Connection legs parse as separate rows with stops=0, so detect
@@ -239,23 +263,21 @@ class DClassVerifier:
         if seg.origin != hub and seg.destination != hub:
             if result.nonstop_seats == 0 and result.available_connections:
                 return (
-                    f"{result.booking_class}-class only via connection "
-                    f"(likely married through {hub})"
+                    f"{bc}-class only via connection through {hub}; those "
+                    f"flights would be sold together as married segments "
+                    f"({_MARRIED_SOURCE})."
                 )
             return None
 
-        # Pattern 2: Segment touches the hub — O&D control warning
-        # EF shows leg-level availability but the airline may block
-        # standalone D-class at the hub for RTW fares
+        # Pattern 2: Segment touches the hub and the flight shows seats.
         if result.nonstop_seats > 0:
-            carrier_name = "Cathay Pacific" if carrier == "CX" else "Qatar Airways"
             return (
-                f"O&D control: {carrier_name} uses origin-destination revenue "
-                f"management at {hub}. EF shows {result.booking_class}"
-                f"{result.nonstop_seats} but D-class may be unbookable standalone "
-                f"on RTW fares. Present to agent as connected routing "
-                f"(e.g., {seg.origin}-[next city] via {hub}) rather than "
-                f"standalone {seg.origin}-{seg.destination}."
+                f"EF shows {bc}{result.nonstop_seats} on this flight. Airlines may "
+                f"offer different availability when a flight is sold as part of "
+                f"a connection; if {bc} will not sell on "
+                f"{seg.origin}-{seg.destination} alone, ask the agent to sell it "
+                f"together with the connecting flight via {hub} "
+                f"({_MARRIED_SOURCE})."
             )
         return None
 
@@ -265,7 +287,7 @@ class DClassVerifier:
         progress_cb: Optional[ProgressCallback] = None,
         no_cache: bool = False,
     ) -> VerifyResult:
-        """Verify D-class for all flown segments in one option.
+        """Verify the fare's booking class on all flown segments of one option.
 
         Surface segments are skipped (not sent to scraper).
         On SessionExpiredError, remaining segments are marked UNKNOWN.
@@ -329,19 +351,23 @@ class DClassVerifier:
                     seg, dclass
                 )
 
-                # Primary sold out → try the rule-mandated fallback class
-                # (H on AA, B otherwise). Best-effort: failures leave fallback
-                # unset rather than failing the whole segment.
+                # Primary sold out → scan the lower classes Rule 3015 5(b)
+                # allows, best first; stop at the first with nonstop seats.
+                # Best-effort: failures leave fallback unset rather than
+                # failing the whole segment.
                 if self._should_scan_fallback(seg, dclass):
-                    fb_class = get_fallback_class(
-                        seg.carrier, self.cabin, seg.origin, seg.destination
-                    )
-                    try:
-                        verified.fallback = self._scan_class(seg, fb_class, no_cache)
-                    except SessionExpiredError:
-                        self._session_expired = True
-                    except Exception:
-                        pass
+                    for fb_class, fb_cabin in self._fallback_plan(seg):
+                        try:
+                            fb = self._scan_class(seg, fb_class, no_cache)
+                        except SessionExpiredError:
+                            self._session_expired = True
+                            break
+                        except Exception:
+                            break
+                        verified.fallback = fb
+                        verified.fallback_cabin = fb_cabin
+                        if fb.has_nonstop:
+                            break
 
             except SessionExpiredError as exc:
                 self._session_expired = True
@@ -379,7 +405,7 @@ class DClassVerifier:
         progress_cb: Optional[ProgressCallback] = None,
         no_cache: bool = False,
     ) -> list[VerifyResult]:
-        """Verify D-class for multiple itinerary options sequentially."""
+        """Verify multiple itinerary options sequentially."""
         results = []
         for option in options:
             result = self.verify_option(option, progress_cb, no_cache)

@@ -1,0 +1,44 @@
+# L8: the tools around the rules (search, build, booking script, verify,
+# templates). These tools keep no rule logic of their own, so each case is an
+# itinerary of the kind a tool produces or reasons about, checked by the
+# Validator. Booking codes (5(b)) and the 16(a) change wording are not
+# validator rules; they are tested in tests/test_booking.py,
+# tests/test_verify/test_verifier.py and tests/test_cli_verify.py.
+
+# --- 0: the fare basis follows the continents; search leaves this to the Validator ---
+- case: cases/L8/search-done4-asia-via-hub.yaml
+  clause: "0"
+  expect: valid
+  continent_count: 4
+  note: must-visit cities on 3 continents plus the Asian hub make a legal DONE4; the old search pre-check refused it
+
+- case: cases/L8/search-route-labelled-done3.yaml
+  clause: "0"
+  expect: violation
+  rule_ids: [continent_count]
+  continent_count: 4
+  note: the same route on a 3-continent fare basis; search drops it through the Validator's continent_count result
+
+# --- 4(j): Iberia Express is a listed Iberia affiliate (booking-script warning removed) ---
+- case: cases/L8/iberia-express-operated.yaml
+  clause: "4(j)"
+  expect: valid
+  note: IB-marketed flights operated by Iberia Express (I2) are permitted
+
+- case: cases/L8/iberia-codeshare-operated-by-vueling.yaml
+  clause: "4(j)"
+  expect: violation
+  rule_ids: [eligible_carriers]
+  note: Vueling is not in the affiliated-airline table
+
+# --- 8: the shipped `rtw new` templates must be legal tickets ---
+- case: cases/L8/template-done4-two-origin-stopovers.yaml
+  clause: "8"
+  expect: valid
+  note: the DONE4 template after the fix; AMM and LHR are the 2 origin-continent stopovers
+
+- case: cases/L8/template-done4-three-origin-stopovers.yaml
+  clause: "8"
+  expect: violation
+  rule_ids: [origin_continent_stopovers]
+  note: the template as it shipped before, with 3 stopovers in the continent of origin

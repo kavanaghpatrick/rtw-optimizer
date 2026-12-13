@@ -1,6 +1,17 @@
-# Known oneworld through-flights with cross-continent impact
-# Through-flight = single flight number with intermediate stop(s)
-# Counts as ONE segment per Rule 3015, but ALL stop-continents count for pricing (§16)
+# Known oneworld through-flights with cross-continent impact.
+# REFERENCE ONLY: the validator does not read this file. It counts a stop only
+# when the itinerary lists it as `via:` on the segment. Schedules change, so
+# check the operating carrier's timetable before relying on an entry.
+#
+# Through-flight = single flight number with intermediate stop(s). The tool
+# counts it as one segment (spec interpretation single-plane-service; Qantas
+# AgencyConnect, "Through flight information",
+# https://www.qantas.com/agencyconnect/us/en/policy-and-guidelines/book-and-service/through-flight-information.html,
+# describes it as one flight between two points with no change of flight number); every
+# continent it stops in is counted for the fare, because Rule 3015 0 counts
+# "continents transited". Separately, Rule 3015 0 counts Asia for any travel
+# between South West Pacific and Europe/Middle East on a single flight number,
+# with or without a stop in Asia.
 #
 # Fields:
 #   carrier: 2-letter IATA code
@@ -10,11 +21,12 @@
 #   continents_added: continents gained from via stops (not from from/to)
 #   notes: optional context
 #
-# Only includes through-flights where via stop adds a DIFFERENT continent
-# than the origin or destination (i.e., cross-continent impact).
-# Through-flights where via stop is in the same continent as from/to
-# (e.g., QF5/6 SYD-PER-FCO where PER=SWP same as SYD) are listed
-# separately under "same_continent_via" for reference.
+# cross_continent lists through-flights whose via stop is on a DIFFERENT
+# continent from the origin and destination. same_continent_via lists those
+# whose via stop is on the same continent as one end, so the stop itself adds
+# no continent (e.g. QF5/6 SYD-PER-FCO, PER is SWP like SYD). The flight as a
+# whole can still add a continent: QF5/6 runs between South West Pacific and
+# Europe/Middle East on one flight number, so Rule 3015 0 counts Asia.
 
 cross_continent:
   - carrier: QF
@@ -23,7 +35,7 @@ cross_continent:
     to: LHR
     via: [SIN]
     continents_added: [Asia]
-    notes: "Flagship A380 service. SIN stop adds Asia to SWP+EU_ME route."
+    notes: "Flagship A380 service. SIN stop adds Asia to SWP+EU_ME route (Rule 3015 0 counts Asia for SWP to Europe/Middle East on one flight number anyway)."
 
   - carrier: BA
     flights: ["BA15", "BA16"]
@@ -31,23 +43,7 @@ cross_continent:
     to: SYD
     via: [SIN]
     continents_added: [Asia]
-    notes: "BA's Australia service. SIN stop adds Asia to EU_ME+SWP route."
-
-  - carrier: QR
-    flights: ["QR920", "QR921"]
-    from: DOH
-    to: ADL
-    via: [SIN]
-    continents_added: [Asia]
-    notes: "Qatar to Adelaide. SIN stop adds Asia to EU_ME+SWP route."
-
-  - carrier: QR
-    flights: ["QR908", "QR909"]
-    from: DOH
-    to: MEL
-    via: [SIN]
-    continents_added: [Asia]
-    notes: "Qatar to Melbourne. SIN stop adds Asia to EU_ME+SWP route."
+    notes: "BA's Australia service. SIN stop adds Asia to EU_ME+SWP route (Rule 3015 0 counts Asia for Europe/Middle East to SWP on one flight number anyway)."
 
 same_continent_via:
   - carrier: QF
@@ -56,7 +52,7 @@ same_continent_via:
     to: FCO
     via: [PER]
     continents_added: []
-    notes: "PER is SWP (same as SYD). No cross-continent impact."
+    notes: "PER is SWP (same as SYD), so the stop adds no continent. The flight itself adds Asia: SWP to Europe/Middle East on one flight number (Rule 3015 0)."
 
   - carrier: QF
     flights: ["QF3", "QF4"]

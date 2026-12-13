@@ -17,6 +17,7 @@ from rtw.models import (
     Severity,
     ValidationReport,
 )
+from rtw.output.plain_formatter import _unlisted_note
 
 # Severity -> Rich style mapping
 _SEVERITY_STYLES = {
@@ -51,8 +52,11 @@ class RichFormatter:
 
         # Summary panel
         ticket = report.itinerary.ticket
+        # One rule can report several checks (e.g. one per continent), so
+        # the checks and the distinct rules are counted separately.
         total = len(report.results)
         passed = sum(1 for r in report.results if r.passed)
+        rules = len({r.rule_id for r in report.results})
         violations = report.violation_count
         warnings = report.warning_count
 
@@ -69,8 +73,9 @@ class RichFormatter:
         summary_text.append(
             f"\nSegments:   {len(report.itinerary.flown_segments)} flown, "
             f"{len(report.itinerary.surface_segments)} surface"
+            f"{_unlisted_note(report.itinerary)}"
         )
-        summary_text.append(f"\nRules:      {passed}/{total} passed")
+        summary_text.append(f"\nChecks:     {passed}/{total} passed ({rules} rules)")
         if violations:
             summary_text.append("\nViolations: ")
             summary_text.append(str(violations), style="bold red")
@@ -192,7 +197,7 @@ class RichFormatter:
             f"Per Person:      ${estimate.total_per_person_usd:,.2f}",
             f"Passengers:      {estimate.passengers}",
             f"Total All Pax:   ${estimate.total_all_pax_usd:,.2f}",
-            f"Plating Carrier: {estimate.plating_carrier}",
+            f"Plating Carrier: {estimate.plating_carrier or 'not set'}",
         ]
         if estimate.fare_source:
             lines.append(f"Fare Source:     {estimate.fare_source}")

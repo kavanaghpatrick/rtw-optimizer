@@ -5,6 +5,7 @@ Tests all rtw CLI commands against real fixtures -- no mocks.
 
 from pathlib import Path
 
+import pytest
 from typer.testing import CliRunner
 
 from rtw.cli import app
@@ -218,6 +219,20 @@ class TestNewTemplate:
         assert "DONE4" in result.output
         assert "ticket:" in result.output
         assert "segments:" in result.output
+
+    @pytest.mark.parametrize("name", ["done4-eastbound", "done5-eastbound"])
+    def test_shipped_templates_have_no_violations(self, name):
+        """A template is a starting point, so it must be a legal ticket
+        (it once had 3 origin-continent stopovers, against Rule 3015 8)."""
+        import yaml
+
+        from rtw.models import Itinerary
+        from rtw.validator import Validator
+
+        result = runner.invoke(app, ["new", "--template", name])
+        assert result.exit_code == 0
+        report = Validator().validate(Itinerary(**yaml.safe_load(result.output)))
+        assert [r.rule_id for r in report.violations] == []
 
     def test_new_invalid_template(self):
         result = runner.invoke(app, ["new", "--template", "nonexistent-template"])

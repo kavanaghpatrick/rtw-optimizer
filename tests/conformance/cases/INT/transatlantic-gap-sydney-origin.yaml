@@ -1,0 +1,15 @@
+# Rule 3015 4(g) EXCEPTION, unlisted form. The same trip as
+# cases/L6/transatlantic-surface-sydney-origin.yaml, but the London to New York
+# ship is not written out: the itinerary arrives LHR and the next flight leaves
+# JFK. That change of airport is a surface segment (4(h)), so it is this trip's
+# one transoceanic surface sector and its Atlantic crossing (4(a)), exactly as
+# in the listed form. Dummy data.
+ticket:
+  type: DONE4
+  origin: SYD
+  departure: "2027-03-01"
+segments:
+  - {from: SYD, to: HKG, carrier: CX, date: "2027-03-01", type: stopover}
+  - {from: HKG, to: LHR, carrier: CX, date: "2027-03-06", type: stopover}
+  - {from: JFK, to: LAX, carrier: AA, date: "2027-03-20", type: stopover}
+  - {from: LAX, to: SYD, carrier: QF, date: "2027-03-25", type: final}

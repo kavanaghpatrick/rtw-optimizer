@@ -1,8 +1,14 @@
-"""Tests for QFJQCodeshareRule, EligibleCarrierRule §4(j) handling and QFWithinUSARule."""
+"""Tests for EligibleCarrierRule's Rule 3015 4(j) codeshare handling (27 FEB 2026).
 
-from rtw.models import Itinerary, Ticket, Segment, Severity
-from rtw.rules.carriers import EligibleCarrierRule, QFJQCodeshareRule, QFWithinUSARule
-from rtw.validator import build_context
+The Jetstar ticket-stock check (Rule 3015 15) is tested in test_sales.py. The
+pre-2026 (2023) QF-operated-services-within-USA sentence is not in the 2026 filing,
+so no rule enforces it.
+"""
+
+from rtw.models import Itinerary, Segment, Severity, Ticket
+from rtw.rules.base import get_registered_rules
+from rtw.rules.carriers import EligibleCarrierRule
+from rtw.validator import Validator, build_context
 
 
 def _make_itinerary(segments_data, origin="SYD", plating_carrier=None):
@@ -11,213 +17,153 @@ def _make_itinerary(segments_data, origin="SYD", plating_carrier=None):
     return Itinerary(ticket=ticket, segments=segments)
 
 
-class TestQFJQCodeshare:
-    def test_qf_with_jq_operating_passes(self):
-        """QF carrier with JQ operating = codeshare rule PASS."""
-        segs = [
-            {"from": "SYD", "to": "MEL", "carrier": "QF", "operating_carrier": "JQ"},
-        ]
-        itin = _make_itinerary(segs, plating_carrier="BA")
-        ctx = build_context(itin)
-        results = QFJQCodeshareRule().check(itin, ctx)
-        # operating_carrier=JQ triggers JQ detection
-        assert all(r.passed for r in results)
-
-    def test_jq_carrier_alone_info(self):
-        """JQ as carrier (a Jetstar flight number) = VIOLATION (Rule 3015 §4(j))."""
-        segs = [
-            {"from": "SYD", "to": "MEL", "carrier": "JQ"},
-        ]
-        itin = _make_itinerary(segs)
-        ctx = build_context(itin)
-        results = EligibleCarrierRule().check(itin, ctx)
-        violations = [r for r in results if r.severity == Severity.VIOLATION and not r.passed]
-        assert len(violations) == 1
-        assert "operating_carrier: JQ" in violations[0].fix_suggestion
-        assert "carrier: QF" in violations[0].fix_suggestion
-        assert violations[0].rule_reference == "Rule 3015 §4(j)"
-
-    def test_jq_plating_ib_warning(self):
-        """JQ segments + IB plating = WARNING."""
-        segs = [
-            {"from": "SYD", "to": "MEL", "carrier": "JQ"},
-        ]
-        itin = _make_itinerary(segs, plating_carrier="IB")
-        ctx = build_context(itin)
-        results = QFJQCodeshareRule().check(itin, ctx)
-        warnings = [r for r in results if r.severity == Severity.WARNING]
-        assert len(warnings) >= 1
-        assert "IB" in warnings[0].message
-
-    def test_jq_plating_as_warning(self):
-        """JQ segments + AS plating = WARNING."""
-        segs = [
-            {"from": "SYD", "to": "MEL", "carrier": "JQ"},
-        ]
-        itin = _make_itinerary(segs, plating_carrier="AS")
-        ctx = build_context(itin)
-        results = QFJQCodeshareRule().check(itin, ctx)
-        warnings = [r for r in results if r.severity == Severity.WARNING]
-        assert len(warnings) >= 1
-
-    def test_jq_plating_ba_passes(self):
-        """JQ segments + BA plating = PASS."""
-        segs = [
-            {"from": "SYD", "to": "MEL", "carrier": "JQ"},
-        ]
-        itin = _make_itinerary(segs, plating_carrier="BA")
-        ctx = build_context(itin)
-        results = QFJQCodeshareRule().check(itin, ctx)
-        assert all(r.passed for r in results)
-
-    def test_operating_carrier_optional(self):
-        """operating_carrier=None doesn't crash."""
-        segs = [
-            {"from": "SYD", "to": "MEL", "carrier": "QF"},
-        ]
-        itin = _make_itinerary(segs)
-        ctx = build_context(itin)
-        results = QFJQCodeshareRule().check(itin, ctx)
-        assert all(r.passed for r in results)
-
-    def test_eligible_carrier_qf_operated_by_jq_passes(self):
-        """QF-marketed, JQ-operated is the one non-member codeshare §4(j) allows."""
-        segs = [
-            {"from": "SYD", "to": "MEL", "carrier": "QF", "operating_carrier": "JQ"},
-        ]
-        itin = _make_itinerary(segs)
-        results = EligibleCarrierRule().check(itin, build_context(itin))
-        assert all(r.passed for r in results)
-
-    def test_s7_still_ineligible(self):
-        """S7 is still ineligible after codeshare changes."""
-        segs = [
-            {"from": "OVB", "to": "SVO", "carrier": "S7"},
-        ]
-        itin = _make_itinerary(segs, origin="OVB")
-        ctx = build_context(itin)
-        results = EligibleCarrierRule().check(itin, ctx)
-        violations = [r for r in results if r.severity == Severity.VIOLATION]
-        assert len(violations) >= 1
-
-    def test_la_still_ineligible(self):
-        """LA (LATAM) is still ineligible."""
-        segs = [
-            {"from": "SCL", "to": "GRU", "carrier": "LA"},
-        ]
-        itin = _make_itinerary(segs, origin="SCL")
-        ctx = build_context(itin)
-        results = EligibleCarrierRule().check(itin, ctx)
-        violations = [r for r in results if r.severity == Severity.VIOLATION]
-        assert len(violations) >= 1
-
-    def test_no_jq_segments_passes(self):
-        """No JQ segments = codeshare rule PASS."""
-        segs = [
-            {"from": "SYD", "to": "MEL", "carrier": "QF"},
-            {"from": "MEL", "to": "LHR", "carrier": "BA"},
-        ]
-        itin = _make_itinerary(segs)
-        ctx = build_context(itin)
-        results = QFJQCodeshareRule().check(itin, ctx)
-        assert all(r.passed for r in results)
-        assert any("No codeshare" in r.message for r in results)
-
-    def test_plating_carrier_none_graceful(self):
-        """JQ segments + no plating carrier = PASS."""
-        segs = [
-            {"from": "SYD", "to": "MEL", "carrier": "JQ"},
-        ]
-        itin = _make_itinerary(segs)  # no plating_carrier
-        ctx = build_context(itin)
-        results = QFJQCodeshareRule().check(itin, ctx)
-        assert all(r.passed for r in results)
+def _violations(segs, origin="LHR"):
+    itin = _make_itinerary(segs, origin=origin)
+    results = EligibleCarrierRule().check(itin, build_context(itin))
+    return [r for r in results if not r.passed and r.severity == Severity.VIOLATION]
 
 
-class TestCodeshareSection4j:
-    """Rule 3015 §4(j): codeshares only when operated by an eligible carrier."""
-
-    def _violations(self, segs, origin="LHR"):
-        itin = _make_itinerary(segs, origin=origin)
-        results = EligibleCarrierRule().check(itin, build_context(itin))
-        return [r for r in results if not r.passed and r.severity == Severity.VIOLATION]
-
-    def test_qf_operated_by_ek_violation(self):
-        v = self._violations([{"from": "SYD", "to": "DXB", "carrier": "QF", "operating_carrier": "EK"}], "SYD")
+class TestJetstar:
+    def test_jq_flight_number_is_violation(self):
+        """A Jetstar flight number is not permitted; only QF-marketed Jetstar flights."""
+        v = _violations([{"from": "SYD", "to": "MEL", "carrier": "JQ"}], "SYD")
         assert len(v) == 1
-        assert "EK" in v[0].message and "§4(j)" in v[0].message
+        assert "operating_carrier: JQ" in v[0].fix_suggestion
+        assert "carrier: QF" in v[0].fix_suggestion
+        assert v[0].rule_reference == "Rule 3015 0, 4(j)"
+
+    def test_qf_operated_by_jq_passes(self):
+        assert not _violations(
+            [{"from": "SYD", "to": "MEL", "carrier": "QF", "operating_carrier": "JQ"}], "SYD"
+        )
+
+    def test_jq_under_other_marketing_code_violation(self):
+        """Only QF codeshares on Jetstar are excepted, not e.g. BA-marketed."""
+        v = _violations([{"from": "SYD", "to": "MEL", "carrier": "BA", "operating_carrier": "JQ"}], "SYD")
+        assert len(v) == 1
+
+
+class TestAllianceAirlines:
+    """4(j) 2026: 'QF services operated by Alliance Airlines (QQ)' are permitted."""
+
+    def test_qf_operated_by_qq_passes(self):
+        assert not _violations(
+            [{"from": "BNE", "to": "ROK", "carrier": "QF", "operating_carrier": "QQ"}], "BNE"
+        )
+
+    def test_qq_flight_number_is_violation(self):
+        assert len(_violations([{"from": "BNE", "to": "ROK", "carrier": "QQ"}], "BNE")) == 1
+
+    def test_qq_under_other_marketing_code_violation(self):
+        v = _violations([{"from": "BNE", "to": "ROK", "carrier": "AA", "operating_carrier": "QQ"}], "BNE")
+        assert len(v) == 1
+
+
+class TestCodeshare4j:
+    def test_qf_operated_by_ek_violation(self):
+        v = _violations([{"from": "SYD", "to": "DXB", "carrier": "QF", "operating_carrier": "EK"}], "SYD")
+        assert len(v) == 1
+        assert "EK" in v[0].message and "4(j)" in v[0].message
 
     def test_aa_operated_by_ei_violation(self):
-        v = self._violations([{"from": "JFK", "to": "DUB", "carrier": "AA", "operating_carrier": "EI"}], "JFK")
-        assert len(v) == 1
+        assert len(_violations([{"from": "JFK", "to": "DUB", "carrier": "AA", "operating_carrier": "EI"}], "JFK")) == 1
 
     def test_qr_operated_by_la_violation(self):
-        v = self._violations([{"from": "GRU", "to": "SCL", "carrier": "QR", "operating_carrier": "LA"}], "GRU")
-        assert len(v) == 1
+        assert len(_violations([{"from": "GRU", "to": "SCL", "carrier": "QR", "operating_carrier": "LA"}], "GRU")) == 1
 
     def test_operated_by_other_eligible_member_passes(self):
-        assert not self._violations([{"from": "LHR", "to": "HEL", "carrier": "BA", "operating_carrier": "AY"}])
+        assert not _violations([{"from": "LHR", "to": "HEL", "carrier": "BA", "operating_carrier": "AY"}])
 
-    def test_affiliate_operator_passes(self):
+    def test_affiliate_operators_pass(self):
+        """The 4(j) affiliated-airline table, operators with their own codes."""
         segs = [
             {"from": "SEA", "to": "PDX", "carrier": "AS", "operating_carrier": "QX"},
-            {"from": "PDX", "to": "DFW", "carrier": "AA", "operating_carrier": "MQ"},
-            {"from": "DFW", "to": "LCY", "carrier": "BA", "operating_carrier": "CJ"},
+            {"from": "PDX", "to": "SLC", "carrier": "AS", "operating_carrier": "OO"},
+            {"from": "SLC", "to": "DFW", "carrier": "AA", "operating_carrier": "OO"},
+            {"from": "DFW", "to": "AUS", "carrier": "AA", "operating_carrier": "MQ"},
+            {"from": "AUS", "to": "CLT", "carrier": "AA", "operating_carrier": "PT"},
+            {"from": "CLT", "to": "PHL", "carrier": "AA", "operating_carrier": "OH"},
+            {"from": "PHL", "to": "DCA", "carrier": "AA", "operating_carrier": "YX"},
+            {"from": "DCA", "to": "LCY", "carrier": "BA", "operating_carrier": "CJ"},
             {"from": "LCY", "to": "MAD", "carrier": "IB", "operating_carrier": "I2"},
-            {"from": "MAD", "to": "HEL", "carrier": "AY", "operating_carrier": "N7"},
+            {"from": "MAD", "to": "VLC", "carrier": "IB", "operating_carrier": "YW"},
+            {"from": "VLC", "to": "HEL", "carrier": "AY", "operating_carrier": "N7"},
             {"from": "HEL", "to": "ITM", "carrier": "JL", "operating_carrier": "XM"},
+            {"from": "ITM", "to": "KOJ", "carrier": "JL", "operating_carrier": "JC"},
         ]
-        assert not self._violations(segs, "SEA")
+        assert not _violations(segs, "SEA")
 
-    def test_jq_operating_under_other_marketing_code_violation(self):
-        """Only QF codeshares on Jetstar are excepted, not e.g. BA-marketed."""
-        v = self._violations([{"from": "SYD", "to": "MEL", "carrier": "BA", "operating_carrier": "JQ"}], "SYD")
-        assert len(v) == 1
+    def test_mesa_no_longer_listed(self):
+        """Mesa Airlines (YV) was in the 2023 table and is not in the 2026 one."""
+        assert len(_violations([{"from": "LAX", "to": "PHX", "carrier": "AA", "operating_carrier": "YV"}], "LAX")) == 1
+
+    def test_sun_air_no_longer_listed(self):
+        """SUN-AIR of Scandinavia (EZ) was in the 2023 table and is not in the 2026 one."""
+        assert len(_violations([{"from": "BLL", "to": "LHR", "carrier": "BA", "operating_carrier": "EZ"}], "BLL")) == 1
+
+    def test_affiliate_entered_as_marketing_code_passes(self):
+        """'travel permitted on the following affiliated airlines'."""
+        assert not _violations([{"from": "SEA", "to": "PDX", "carrier": "QX"}], "SEA")
 
     def test_nu_is_eligible(self):
-        """Japan Transocean Air (NU) is an eligible carrier in Rule 3015."""
         segs = [
             {"from": "LHR", "to": "HND", "carrier": "JL"},
             {"from": "HND", "to": "OKA", "carrier": "NU"},
         ]
-        assert not self._violations(segs)
+        assert not _violations(segs)
+
+    def test_s7_ineligible(self):
+        assert _violations([{"from": "OVB", "to": "SVO", "carrier": "S7"}], "OVB")
+
+    def test_la_ineligible(self):
+        assert _violations([{"from": "SCL", "to": "GRU", "carrier": "LA"}], "SCL")
 
     def test_ha_retired_code_routes_to_as(self):
-        itin = _make_itinerary([{"from": "HNL", "to": "LAX", "carrier": "HA"}], origin="HNL")
-        results = EligibleCarrierRule().check(itin, build_context(itin))
-        assert all(r.passed for r in results)
-        info = [r for r in results if r.severity == Severity.INFO]
-        assert info and "carrier: AS" in info[0].fix_suggestion
+        """The fix names the AS successor code but never advises relabelling a
+        Hawaiian-operated flight as AS: that is also a violation (4(j))."""
+        v = _violations([{"from": "HNL", "to": "LAX", "carrier": "HA"}], "HNL")
+        assert len(v) == 1
+        assert "operated by AS" in v[0].fix_suggestion
+        assert "Use carrier: AS" not in v[0].fix_suggestion
 
 
-class TestQFWithinUSA:
-    def _results(self, segs, origin="SYD"):
-        itin = _make_itinerary(segs, origin=origin)
-        return QFWithinUSARule().check(itin, build_context(itin))
+class TestGroundTransport:
+    """4(j): ground transportation operated by/for BA/QF may not be included."""
 
-    def test_qf_us_domestic_connecting_at_lax_warns(self):
-        r = self._results([
-            {"from": "SYD", "to": "LAX", "carrier": "QF"},
-            {"from": "LAX", "to": "JFK", "carrier": "QF"},
+    def test_surface_under_ba_is_violation(self):
+        v = _violations([
+            {"from": "LHR", "to": "JFK", "carrier": "BA"},
+            {"from": "JFK", "to": "EWR", "carrier": "BA", "type": "surface"},
         ])
-        assert len(r) == 1
-        assert r[0].severity == Severity.WARNING and not r[0].passed
+        assert len(v) == 1 and "ground transportation" in v[0].message
 
-    def test_qf_us_domestic_without_qf_at_lax_violation(self):
-        r = self._results([
-            {"from": "JFK", "to": "LAX", "carrier": "QF"},
-            {"from": "LAX", "to": "SYD", "carrier": "AA"},
-        ], origin="JFK")
-        assert len(r) == 1
-        assert r[0].severity == Severity.VIOLATION and not r[0].passed
+    def test_surface_operated_for_qf_is_violation(self):
+        v = _violations(
+            [{"from": "SYD", "to": "CBR", "operating_carrier": "QF", "type": "surface"}], "SYD"
+        )
+        assert len(v) == 1
 
-    def test_qf_marketed_aa_operated_not_flagged(self):
-        r = self._results([
-            {"from": "SYD", "to": "LAX", "carrier": "QF"},
-            {"from": "LAX", "to": "JFK", "carrier": "QF", "operating_carrier": "AA"},
+    def test_plain_surface_passes(self):
+        assert not _violations([
+            {"from": "LHR", "to": "JFK", "carrier": "BA"},
+            {"from": "JFK", "to": "EWR", "type": "surface"},
         ])
-        assert all(x.passed for x in r)
 
-    def test_no_qf_in_usa_passes(self):
-        r = self._results([{"from": "SYD", "to": "LAX", "carrier": "QF"}])
-        assert all(x.passed for x in r)
+
+class TestQFWithinUSADeleted:
+    """The 2023 'QF operated services within USA' sentence is gone from 2026 4(j)."""
+
+    def test_rule_not_registered(self):
+        Validator()
+        assert "qf_within_usa" not in {r.rule_id for r in get_registered_rules()}
+
+    def test_qf_us_domestic_not_flagged(self):
+        itin = _make_itinerary(
+            [
+                {"from": "JFK", "to": "LAX", "carrier": "QF"},
+                {"from": "LAX", "to": "SYD", "carrier": "AA"},
+            ],
+            origin="JFK",
+        )
+        report = Validator().validate(itin)
+        assert not any(r.rule_id == "qf_within_usa" for r in report.results)

@@ -1,0 +1,115 @@
+# Lane L5: direction, oceans, intercontinental limits, Hawaii/Alaska, USA/Canada
+# and Australia transcontinental (Rule 3015 4(a), 4(b), 4(e), 4(g), 4(i), 4(k),
+# 4(l)). Format: see test_conformance.py.
+
+# --- 4(a) one crossing of each ocean; 4(g) a SWP origin may cross one by surface ---
+- case: cases/L5/swp-origin-pacific-by-surface.yaml
+  clause: "4(a)"
+  expect: valid
+  continent_count: 4
+  note: the AKL->LAX cruise is the Pacific crossing (4(g) SWP-origin exception)
+
+- case: cases/L5/swp-origin-atlantic-by-surface.yaml
+  clause: "4(a)"
+  expect: valid
+  note: the JFK->LHR sailing is the Atlantic crossing (4(g) SWP-origin exception)
+
+- case: cases/L5/no-ocean-out-and-back.yaml
+  clause: "4(a)"
+  expect: violation
+  rule_ids: [direction_of_travel, ocean_crossings]
+  note: neither ocean crossed; turning back from TC3 to TC2 also breaks 4(b)
+
+- case: cases/L5/europe-origin-pacific-by-surface.yaml
+  clause: "4(g)"
+  expect: violation
+  rule_ids: [transoceanic_surface]
+  note: only 4(g) fails; the surface sector still counts as the Pacific crossing for 4(a)
+
+# --- 4(b) Hawaii ---
+- case: cases/L5/hawaii-origin-via-mainland.yaml
+  clause: "4(b)"
+  expect: valid
+  note: Hawaii -> mainland once, home from Asia; no backtracking
+
+- case: cases/L5/hawaii-side-trip-from-mainland.yaml
+  clause: "4(b)"
+  expect: violation
+  rule_ids: [hawaii_alaska]
+  note: LAX-HNL-SEA backtracks between Hawaii and the mainland
+
+# --- 4(e) intercontinental arrivals/departures; 4(e)3 Africa ---
+- case: cases/L5/asia-twice-via-swp.yaml
+  clause: "4(e)"
+  expect: valid
+  note: two arrivals and two departures in Asia (4(e)2)
+
+- case: cases/L5/swp-twice.yaml
+  clause: "4(e)"
+  expect: violation
+  rule_ids: [intercontinental_limit]
+  note: two arrivals and two departures in South West Pacific
+
+- case: cases/L5/africa-side-trip-via-doha.yaml
+  clause: "4(e)"
+  expect: valid
+  continent_count: 5
+  note: Europe/Middle East gets two for travel to/from Africa; Doha is the Middle East zone, so South Africa is allowed
+
+- case: cases/L5/africa-europe-both-ways-with-south-africa.yaml
+  clause: "4(e)"
+  expect: violation
+  rule_ids: [eu_me_africa_zone]
+  note: to/from the Europe zone in both directions with Johannesburg in the itinerary
+
+# --- 4(i) same city pair, same direction ---
+- case: cases/L5/city-pair-reverse-direction.yaml
+  clause: "4(i)"
+  expect: valid
+  note: NRT-HKG then HKG-NRT is the other direction
+
+- case: cases/L5/city-pair-twice-same-direction.yaml
+  clause: "4(i)"
+  expect: violation
+  rule_ids: [city_pair_direction]
+  note: NRT-HKG and HND-HKG are the same city pair (Tokyo-Hong Kong)
+
+# --- 4(k) Alaska and USA/Canada transcontinental ---
+- case: cases/L5/alaska-flight-within-state.yaml
+  clause: "4(k)"
+  expect: valid
+  note: ANC-FAI is within Alaska, not a flight to or from it
+
+- case: cases/L5/alaska-milk-run.yaml
+  clause: "4(k)"
+  expect: valid
+  note: SEA-KTN in, JNU-SEA out; KTN-WRG-PSG-JNU are inside Alaska
+
+- case: cases/L5/alaska-two-flights-in.yaml
+  clause: "4(k)"
+  expect: violation
+  rule_ids: [hawaii_alaska]
+  note: two flights to Alaska and two from it
+
+- case: cases/L5/usa-one-transcon-others-via-texas.yaml
+  clause: "4(k)"
+  expect: valid
+  note: one column A - column B flight; Texas is in neither column
+
+- case: cases/L5/usa-two-transcons.yaml
+  clause: "4(k)"
+  expect: violation
+  rule_ids: [transcontinental_us]
+  note: SFO-BOS and BOS-SEA are both column A - column B flights
+
+# --- 4(l) Australia ---
+- case: cases/L5/australia-broome-and-karratha-separate-sets.yaml
+  clause: "4(l)"
+  expect: valid
+  note: one flight in the Broome set and one in the Karratha set
+
+- case: cases/L5/australia-perth-origin-via-johannesburg.yaml
+  clause: "4(l)"
+  expect: violation
+  rule_ids: [transcontinental_au]
+  note: two flights in the Perth set; the 2023 Perth/NZ via-JNB exception was removed in 2026

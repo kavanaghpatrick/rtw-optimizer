@@ -1,0 +1,17 @@
+# Rule 3015 0 fare basis table: 3 continents Business = "IONE3* /DONE3",
+# "* IONE3 offered from select markets only"; 18(a): "Business IONE3/DONE*".
+# fares.db files IONE3 ex-DEL. Asia -> Europe/Middle East -> North America -> Asia,
+# westbound, both oceans once, 3 stopovers. Expect: legal.
+ticket:
+  type: IONE3
+  cabin: business
+  origin: DEL
+  passengers: 1
+  departure: "2027-04-01"
+  plating_carrier: BA
+segments:
+  - {from: DEL, to: LHR, carrier: BA, date: "2027-04-01", type: stopover}
+  - {from: LHR, to: JFK, carrier: BA, date: "2027-04-09", type: stopover}
+  - {from: JFK, to: LAX, carrier: AA, date: "2027-04-13", type: transit}
+  - {from: LAX, to: HKG, carrier: CX, date: "2027-04-14", type: stopover}
+  - {from: HKG, to: DEL, carrier: CX, date: "2027-04-19", type: final}

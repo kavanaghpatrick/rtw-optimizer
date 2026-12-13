@@ -12,7 +12,6 @@ from datetime import date as Date
 from typing import Any, Optional
 
 from rtw.models import (
-    CabinClass,
     Itinerary,
     Segment,
     SegmentType,
@@ -215,9 +214,11 @@ class AreaRepo:
         trip = self.conn.execute(
             "SELECT * FROM trips WHERE id = ?", (trip_id,)
         ).fetchone()
+        # The cabin follows the fare basis (Rule 3015 0, 18(a)); the stored
+        # cabin column is informational, so an older row whose cabin
+        # disagrees with its fare still loads, as the fare's cabin.
         ticket = Ticket(
             type=TicketType(trip["ticket_type"]),
-            cabin=CabinClass(trip["cabin"]),
             origin=trip["origin"],
             passengers=trip["passengers"],
             departure=(

@@ -1,7 +1,7 @@
 """Through-flight reference data loader.
 
 Known oneworld through-flights where intermediate stops add
-cross-continent impact for pricing (Rule 3015 §16).
+cross-continent impact for pricing (Rule 3015 0).
 """
 
 from pathlib import Path

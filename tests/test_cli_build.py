@@ -90,10 +90,26 @@ class TestBuildOptions:
         data = yaml.safe_load(result.output)
         assert data["ticket"]["type"] == "LONE3"
 
-    def test_cabin_override(self):
-        result = runner.invoke(app, ["build", "--route", ROUTE_4SEG, "--cabin", "economy"])
+    def test_cabin_follows_type(self):
+        """Rule 3015 0 / 18(a): LONE* is an economy fare, no --cabin needed."""
+        result = runner.invoke(app, ["build", "--route", ROUTE_4SEG, "--type", "LONE4"])
         data = yaml.safe_load(result.output)
         assert data["ticket"]["cabin"] == "economy"
+        result = runner.invoke(app, ["build", "--route", ROUTE_4SEG, "--type", "AONE4"])
+        assert yaml.safe_load(result.output)["ticket"]["cabin"] == "first"
+
+    def test_cabin_conflicting_with_type_is_rejected(self):
+        result = runner.invoke(app, ["build", "--route", ROUTE_4SEG, "--cabin", "economy"])
+        assert result.exit_code == 2
+        assert "conflicts with fare basis DONE4" in " ".join(result.output.split())
+
+    def test_ione3_accepted(self):
+        """IONE3 is a Rule 3015 0 fare basis (business, 3 continents)."""
+        result = runner.invoke(app, ["build", "--route", ROUTE_4SEG, "--type", "ione3"])
+        assert result.exit_code == 0, result.output
+        data = yaml.safe_load(result.output)
+        assert data["ticket"]["type"] == "IONE3"
+        assert data["ticket"]["cabin"] == "business"
 
     def test_write_to_file(self, tmp_path):
         out_file = tmp_path / "test.yaml"

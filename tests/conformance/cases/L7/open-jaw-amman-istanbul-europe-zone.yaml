@@ -1,0 +1,16 @@
+# Rule 3015 0: Turkey is in the Europe zone, not the Middle East zone, so an
+# origin-destination gap Amman (Jordan) - Istanbul (Turkey) is not "within
+# the Middle East" (4(c)b) and no other 4(c) case covers it.
+ticket:
+  type: DONE3
+  cabin: business
+  origin: AMM
+  passengers: 1
+  departure: "2027-06-01"
+segments:
+  - {from: AMM, to: LHR, carrier: RJ, date: "2027-06-01", type: stopover}
+  - {from: LHR, to: JFK, carrier: BA, date: "2027-06-06", type: stopover}
+  - {from: JFK, to: LAX, carrier: AA, date: "2027-06-10", type: stopover}
+  - {from: LAX, to: HKG, carrier: CX, date: "2027-06-15", type: stopover}
+  - {from: HKG, to: DOH, carrier: QR, date: "2027-06-20", type: transit}
+  - {from: DOH, to: IST, carrier: QR, date: "2027-06-21", type: final}

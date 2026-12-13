@@ -35,9 +35,10 @@ def repo(tmp_path):
 
 
 def _ticket(**overrides) -> Ticket:
+    # The cabin follows the fare basis (Rule 3015 0, 18(a)); the model fills
+    # it in from the type.
     base = {
         "type": TicketType.DONE3,
-        "cabin": CabinClass.BUSINESS,
         "origin": "OSL",
     }
     base.update(overrides)
@@ -242,7 +243,7 @@ def test_surface_segment_preserves_airports(repo):
 
 
 # ---------------------------------------------------------------------------
-# Ticket.type — all 12 TicketType variants round-trip
+# Ticket.type — every TicketType variant round-trips (13 with IONE3)
 # ---------------------------------------------------------------------------
 
 
@@ -258,9 +259,16 @@ def test_ticket_type_enum_roundtrips(repo, ticket_type):
 # ---------------------------------------------------------------------------
 
 
+_FARE_FOR_CABIN = {
+    CabinClass.ECONOMY: TicketType.LONE3,
+    CabinClass.BUSINESS: TicketType.DONE3,
+    CabinClass.FIRST: TicketType.AONE3,
+}
+
+
 @pytest.mark.parametrize("cabin", list(CabinClass))
 def test_ticket_cabin_enum_roundtrips(repo, cabin):
-    ticket = _ticket(cabin=cabin)
+    ticket = _ticket(type=_FARE_FOR_CABIN[cabin], cabin=cabin)
     loaded = _roundtrip_ticket(repo, ticket, slug=f"t-{cabin.value}")
     assert loaded.cabin == cabin
 

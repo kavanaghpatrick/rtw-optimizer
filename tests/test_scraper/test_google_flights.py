@@ -475,6 +475,32 @@ class TestCarrierHelpers:
     def test_is_oneworld_ba(self):
         assert _is_oneworld("British Airways") is True
 
+    @pytest.mark.parametrize("name", [
+        "Emirates", "Etihad Airways", "Virgin Atlantic", "LATAM",
+        "China Eastern", "Kenya Airways", "S7 Airlines", "Asiana Airlines",
+    ])
+    def test_non_eligible_airlines_rejected(self, name):
+        """F11: no substring matches on two-letter codes ('at' in Emirates,
+        'ay' in Airways, 'as' in Eastern), and S7 is not an eligible carrier
+        (Rule 3015 0 and 4 list AA/AS/AT/AY/BA/CX/FJ/IB/JL/MH/NU/QF/QR/RJ/UL/WY)."""
+        assert _is_oneworld(name) is False
+
+    @pytest.mark.parametrize("name,code", [
+        ("Iberia Express", "IB"), ("QantasLink", "QF"), ("American", "AA"),
+        ("Japan Transocean Air", "NU"), ("Royal Air Maroc", "AT"), ("Finnair", "AY"),
+    ])
+    def test_eligible_airlines_and_affiliates_accepted(self, name, code):
+        assert _is_oneworld(name) is True
+        assert _extract_carrier_iata(name) == code
+
+    def test_eligibility_comes_from_carriers_yaml(self):
+        """Every code the filter accepts is eligible in carriers.yaml."""
+        from rtw.carriers import eligible_codes
+        from rtw.scraper.google_flights import _carrier_names
+
+        for name, code in _carrier_names().items():
+            assert _is_oneworld(name) is (code in eligible_codes()), name
+
 
 @pytest.mark.live
 class TestLiveSmoke:

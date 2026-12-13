@@ -39,12 +39,16 @@ def _require_active(repo: AreaRepo) -> int:
 def area_new(
     slug: Annotated[str, typer.Option("--slug", help="Unique trip identifier.")],
     ticket_type: Annotated[
-        str, typer.Option("--type", help="DONE3, DONE4, AONE4, LONE4, ...")
-    ],
-    cabin: Annotated[
-        str, typer.Option("--cabin", help="economy | business | first")
+        str, typer.Option("--type", help="DONE3, DONE4, IONE3, AONE4, LONE4, ...")
     ],
     origin: Annotated[str, typer.Option("--origin", help="3-letter IATA origin")],
+    cabin: Annotated[
+        Optional[str],
+        typer.Option(
+            "--cabin",
+            help="economy | business | first (optional: follows --type, Rule 3015 0)",
+        ),
+    ] = None,
     passengers: Annotated[int, typer.Option("--pax")] = 1,
     departure: Annotated[
         Optional[str], typer.Option("--departure", help="YYYY-MM-DD")
@@ -58,7 +62,7 @@ def area_new(
     try:
         ticket = Ticket(
             type=TicketType(ticket_type.upper()),
-            cabin=CabinClass(cabin.lower()),
+            cabin=CabinClass(cabin.lower()) if cabin else None,
             origin=origin.upper(),
             passengers=passengers,
             departure=Date.fromisoformat(departure) if departure else None,

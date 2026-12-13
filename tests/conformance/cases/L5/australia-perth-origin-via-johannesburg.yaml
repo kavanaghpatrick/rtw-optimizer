@@ -1,0 +1,11 @@
+# Rule 3015 4(l): PER-SYD and SYD-PER are two flights in the Perth set. The 2023
+# exception for Perth origins travelling via JNB is not in the 2026 filing.
+ticket: {type: DONE4, cabin: business, origin: PER, departure: "2027-03-01", plating_carrier: QF}
+segments:
+  - {from: PER, to: SYD, carrier: QF, date: "2027-03-01", type: stopover}
+  - {from: SYD, to: LAX, carrier: QF, date: "2027-03-05", type: stopover}
+  - {from: LAX, to: JFK, carrier: AA, date: "2027-03-10", type: stopover}
+  - {from: JFK, to: LHR, carrier: BA, date: "2027-03-15", type: stopover}
+  - {from: LHR, to: JNB, carrier: BA, date: "2027-03-20", type: stopover}
+  - {from: JNB, to: SYD, carrier: QF, date: "2027-03-27", type: transit}
+  - {from: SYD, to: PER, carrier: QF, date: "2027-03-28", type: final}

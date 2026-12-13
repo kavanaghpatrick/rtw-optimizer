@@ -1,17 +1,23 @@
-"""Direction of travel and ocean crossing rules. [C§2.6] [C§2.7] Rule 3015 §5."""
+"""Direction of travel (Rule 3015 4(b)), ocean crossings (4(a)) and repeated
+city pairs (4(i))."""
 
+from rtw.continents import get_same_city_group
+from rtw.models import CONTINENT_TO_TC, RuleResult, Severity, TariffConference
 from rtw.rules.base import register_rule
-from rtw.models import RuleResult, Severity, TariffConference, CONTINENT_TO_TC
-from rtw.continents import get_continent, get_same_city_group
 
 
 @register_rule
 class DirectionOfTravelRule:
-    """Travel must be in continuous forward direction between TCs."""
+    """4(b): "Travel must be in a continuous forward direction between TC1 - TC2 - TC3."
+
+    Reads the tariff-conference sequence the validator builds over every
+    travelled leg (flights and surface). Backtracking within a continent or
+    between continents of one TC is not a TC change, so it is not checked here.
+    """
 
     rule_id = "direction_of_travel"
     rule_name = "Direction of Travel"
-    rule_reference = "Rule 3015 §5"
+    rule_reference = "Rule 3015 4(b)"
 
     def check(self, itinerary, context) -> list[RuleResult]:
         tc_seq = context.tc_sequence
@@ -102,124 +108,103 @@ class DirectionOfTravelRule:
         ]
 
 
+_PACIFIC = frozenset({TariffConference.TC1, TariffConference.TC3})
+_ATLANTIC = frozenset({TariffConference.TC1, TariffConference.TC2})
+
+
 @register_rule
 class OceanCrossingRule:
-    """Must cross both Atlantic and Pacific oceans, each once, both flown."""
+    """4(a): "Travel must be via the Atlantic and Pacific Oceans and only one
+    crossing of each ocean is permitted."
+
+    Pacific = travel between TC1 and TC3; Atlantic = travel between TC1 and TC2.
+    Every leg of the journey counts, flown or surface, listed or not (an
+    unlisted change of airport or open-jaw surface segment is still travel), so
+    a trip gets the same answer however its surface sectors are written. 4(g)
+    lets a South West Pacific origin cross one ocean by surface, and that
+    surface sector is the crossing of that ocean. Whether a surface crossing is
+    allowed at all is 4(g)'s question (TransoceanicSurfaceRule), and whether an
+    open jaw is allowed is 4(c)'s, not this rule's.
+    """
 
     rule_id = "ocean_crossings"
     rule_name = "Ocean Crossings"
-    rule_reference = "Rule 3015 §5"
+    rule_reference = "Rule 3015 4(a)"
 
     def check(self, itinerary, context) -> list[RuleResult]:
-        pacific_crossings = 0
-        atlantic_crossings = 0
-
-        for seg in itinerary.segments:
-            if seg.is_surface:
+        crossings: dict[str, list] = {"Pacific": [], "Atlantic": []}
+        for leg in context.legs:
+            if not leg.from_continent or not leg.to_continent:
                 continue
-
-            from_cont = get_continent(seg.from_airport)
-            to_cont = get_continent(seg.to_airport)
-            if not from_cont or not to_cont:
-                continue
-
-            from_tc = CONTINENT_TO_TC[from_cont]
-            to_tc = CONTINENT_TO_TC[to_cont]
-
-            # Pacific: TC3 <-> TC1
-            if (from_tc == TariffConference.TC3 and to_tc == TariffConference.TC1) or (
-                from_tc == TariffConference.TC1 and to_tc == TariffConference.TC3
-            ):
-                pacific_crossings += 1
-
-            # Atlantic: TC1 <-> TC2
-            if (from_tc == TariffConference.TC1 and to_tc == TariffConference.TC2) or (
-                from_tc == TariffConference.TC2 and to_tc == TariffConference.TC1
-            ):
-                atlantic_crossings += 1
+            tcs = frozenset(
+                {CONTINENT_TO_TC[leg.from_continent], CONTINENT_TO_TC[leg.to_continent]}
+            )
+            if tcs == _PACIFIC:
+                crossings["Pacific"].append(leg)
+            elif tcs == _ATLANTIC:
+                crossings["Atlantic"].append(leg)
 
         results = []
-
-        if pacific_crossings == 0:
-            results.append(
-                RuleResult(
-                    rule_id=self.rule_id,
-                    rule_name=self.rule_name,
-                    rule_reference=self.rule_reference,
-                    passed=False,
-                    severity=Severity.VIOLATION,
-                    message="No Pacific ocean crossing (TC3↔TC1) found.",
-                    fix_suggestion="Add a flown segment between Asia/SWP and the Americas.",
-                )
+        for ocean, tcs_label, between in (
+            ("Pacific", "TC3↔TC1", "Asia/South West Pacific and the Americas"),
+            ("Atlantic", "TC1↔TC2", "the Americas and Europe/Middle East/Africa"),
+        ):
+            legs = crossings[ocean]
+            described = ", ".join(
+                f"{leg.from_airport}-{leg.to_airport}"
+                + (" by surface" if leg.is_surface else "")
+                + ("" if leg.is_listed else " (not listed)")
+                for leg in legs
             )
-        elif pacific_crossings > 1:
-            results.append(
-                RuleResult(
-                    rule_id=self.rule_id,
-                    rule_name=self.rule_name,
-                    rule_reference=self.rule_reference,
-                    passed=False,
-                    severity=Severity.VIOLATION,
-                    message=f"{pacific_crossings} Pacific crossings — only 1 permitted.",
-                    fix_suggestion="Remove extra Pacific crossing segments.",
+            involved = [leg.segment_index for leg in legs if leg.is_listed]
+            if not legs:
+                results.append(
+                    RuleResult(
+                        rule_id=self.rule_id,
+                        rule_name=self.rule_name,
+                        rule_reference=self.rule_reference,
+                        passed=False,
+                        severity=Severity.VIOLATION,
+                        message=f"No {ocean} ocean crossing ({tcs_label}) found.",
+                        fix_suggestion=f"Add a segment between {between}.",
+                    )
                 )
-            )
-        else:
-            results.append(
-                RuleResult(
-                    rule_id=self.rule_id,
-                    rule_name=self.rule_name,
-                    rule_reference=self.rule_reference,
-                    passed=True,
-                    message="Pacific crossing: 1 (OK).",
+            elif len(legs) > 1:
+                results.append(
+                    RuleResult(
+                        rule_id=self.rule_id,
+                        rule_name=self.rule_name,
+                        rule_reference=self.rule_reference,
+                        passed=False,
+                        severity=Severity.VIOLATION,
+                        message=f"{len(legs)} {ocean} crossings ({described}) — only 1 permitted.",
+                        fix_suggestion=f"Remove extra {ocean} crossing segments.",
+                        segments_involved=involved,
+                    )
                 )
-            )
-
-        if atlantic_crossings == 0:
-            results.append(
-                RuleResult(
-                    rule_id=self.rule_id,
-                    rule_name=self.rule_name,
-                    rule_reference=self.rule_reference,
-                    passed=False,
-                    severity=Severity.VIOLATION,
-                    message="No Atlantic ocean crossing (TC1↔TC2) found.",
-                    fix_suggestion="Add a flown segment between the Americas and Europe/Africa.",
+            else:
+                results.append(
+                    RuleResult(
+                        rule_id=self.rule_id,
+                        rule_name=self.rule_name,
+                        rule_reference=self.rule_reference,
+                        passed=True,
+                        message=f"{ocean} crossing: 1 ({described}) (OK).",
+                        segments_involved=involved,
+                    )
                 )
-            )
-        elif atlantic_crossings > 1:
-            results.append(
-                RuleResult(
-                    rule_id=self.rule_id,
-                    rule_name=self.rule_name,
-                    rule_reference=self.rule_reference,
-                    passed=False,
-                    severity=Severity.VIOLATION,
-                    message=f"{atlantic_crossings} Atlantic crossings — only 1 permitted.",
-                    fix_suggestion="Remove extra Atlantic crossing segments.",
-                )
-            )
-        else:
-            results.append(
-                RuleResult(
-                    rule_id=self.rule_id,
-                    rule_name=self.rule_name,
-                    rule_reference=self.rule_reference,
-                    passed=True,
-                    message="Atlantic crossing: 1 (OK).",
-                )
-            )
-
         return results
 
 
 @register_rule
 class CityPairDirectionRule:
-    """Same city-pair in same direction must not be flown more than once."""
+    """4(i): "The same city pairs/sectors cannot be flown more than once in the
+    same direction." Airports of one city count as one city; surface sectors
+    are not flown."""
 
     rule_id = "city_pair_direction"
     rule_name = "City-Pair Direction"
-    rule_reference = "Rule 3015 SS8"
+    rule_reference = "Rule 3015 4(i)"
 
     def check(self, itinerary, context) -> list[RuleResult]:
         seen: dict[tuple[str, str], list[int]] = {}

@@ -63,7 +63,7 @@ def route_quality_score(candidate: ScoredCandidate) -> float:
     score -= candidate.candidate.hub_count * 8
 
     # Segment penalty (beyond 12)
-    # Includes implicit same-city airport-change surface sectors (§4)
+    # Includes implicit same-city airport-change surface sectors (Rule 3015 4(h))
     seg_count = candidate.candidate.segment_count
     if seg_count > 12:
         score -= (seg_count - 12) * 5

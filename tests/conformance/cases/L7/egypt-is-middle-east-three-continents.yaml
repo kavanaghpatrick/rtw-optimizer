@@ -1,0 +1,17 @@
+# Rule 3015 0: "Middle East (including Egypt, Libya and Sudan)" is a zone of
+# Europe-Middle East, so Cairo is not Africa and this trip is 3 continents
+# (Europe-Middle East, Asia, North America): DONE3.
+ticket:
+  type: DONE3
+  cabin: business
+  origin: LHR
+  passengers: 1
+  departure: "2027-04-01"
+segments:
+  - {from: LHR, to: CAI, carrier: BA, date: "2027-04-01", type: stopover}
+  - {from: CAI, to: AMM, carrier: RJ, date: "2027-04-05", type: stopover}
+  - {from: AMM, to: DOH, carrier: QR, date: "2027-04-09", type: transit}
+  - {from: DOH, to: HKG, carrier: QR, date: "2027-04-09", type: stopover}
+  - {from: HKG, to: LAX, carrier: CX, date: "2027-04-14", type: stopover}
+  - {from: LAX, to: JFK, carrier: AA, date: "2027-04-19", type: transit}
+  - {from: JFK, to: LHR, carrier: BA, date: "2027-04-19", type: final}

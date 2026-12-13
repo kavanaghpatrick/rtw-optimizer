@@ -1,12 +1,23 @@
-# oneworld alliance carrier reference data
+# oneworld carrier reference data
 # YQ tiers: very_low < low < medium < high < very_high
 #
-# rtw_booking_classes: Rule 3015 §5(b) booking codes (27 FEB 2026 filing) by fare
-#   cabin -- first (AONE*), business (DONE*), ione3 (IONE3), economy (LONE*).
+# Rule 3015 = the oneworld Explorer RWR2 Rule 3015 filing dated 27 FEB 2026.
+#
+# eligible: true only for the 16 carriers named in Rule 3015 0 and 4(j)
+#   ("Fares only apply on any AA/AS/AT/AY/BA/CX/FJ/IB/JL/MH/NU/QF/QR/RJ/UL/WY
+#   flights"). Ticket stock (Rule 3015 15) is a separate list; see
+#   rtw/rules/sales.py (NU may be flown but is not ticket stock).
+# rtw_affiliates: the Rule 3015 4(j) affiliated-airline table, as printed.
+#   code = the operator's own IATA designator; null when the affiliate flies
+#   under its parent's designator (enter the parent as operating_carrier).
+# rtw_booking_classes: Rule 3015 5(b) booking codes by fare -- first (AONE*),
+#   business (DONE*), ione3 (IONE3), economy (LONE*).
 # rtw_booking_classes_domestic: override used when both airports are in the
 #   same country (AY domestic, JL/NU domestic). Absent = same as international.
-# rtw_fallback_class: business (DONE*) class when the primary is sold out
-#   (B, or H on AA). First fares fall back to Y for every carrier (rtw/carriers.py).
+# rtw_fallback_class: 5(b) NOTE -- the class DONE* business passengers may book
+#   when the lower class's own booking code is also unavailable (B, or H on AA).
+#   First fares fall back to Y for every carrier (rtw/carriers.py).
+# rtw_premium_economy_class: 5(b) / 12 premium economy booking code.
 
 AA:
   name: American Airlines
@@ -16,8 +27,15 @@ AA:
   yq_tier: low
   yq_estimate_per_segment: 50
   rtw_booking_classes: {first: A, business: D, ione3: I, economy: L}
-  rtw_fallback_class: H   # AA falls back to H (NOT B) when D sold out — Rule 3015
-  notes: "Revenue-based NTP. Business books D (primary); H only as fallback when D is sold out."
+  rtw_fallback_class: H   # 5(b) NOTE: "B Class (except AA) or H Class on AA"
+  rtw_premium_economy_class: P
+  rtw_affiliates:   # 4(j): American Eagle (Operated by Envoy Air, Piedmont Airlines, PSA Airlines, Republic Airways, Skywest Airlines)
+    - {name: "American Eagle operated by Envoy Air", code: MQ}
+    - {name: "American Eagle operated by Piedmont Airlines", code: PT}
+    - {name: "American Eagle operated by PSA Airlines", code: OH}
+    - {name: "American Eagle operated by Republic Airways", code: YX}
+    - {name: "American Eagle operated by Skywest Airlines", code: OO}
+  notes: "Revenue-based NTP. Business books D; H only when D and the lower class (L) are both unavailable (Rule 3015 5(b) NOTE)."
 
 BA:
   name: British Airways
@@ -28,7 +46,11 @@ BA:
   yq_estimate_per_segment: 321
   rtw_booking_classes: {first: A, business: D, ione3: I, economy: L}
   rtw_fallback_class: B
-  notes: "Highest surcharges. Revenue-based NTP + 400 bonus per Club World segment."
+  rtw_premium_economy_class: T   # World Traveller Plus
+  rtw_affiliates:   # 4(j): BA CityFlyer, BA Euroflyer
+    - {name: "BA CityFlyer", code: CJ}
+    - {name: "BA Euroflyer", code: null}   # flies BA flight numbers
+  notes: "Highest surcharges. Revenue-based NTP + bonus per BA-marketed segment: 500 Club World, 650 First from 1 Apr 2026 (lowest fare tier; see ntp_rates.yaml ba_bonus)."
 
 CX:
   name: Cathay Pacific
@@ -39,6 +61,7 @@ CX:
   yq_estimate_per_segment: 200
   rtw_booking_classes: {first: A, business: D, ione3: I, economy: L}
   rtw_fallback_class: B
+  rtw_premium_economy_class: R
   notes: "D class = 25% of distance for NTP."
 
 FJ:
@@ -50,20 +73,21 @@ FJ:
   yq_estimate_per_segment: 20
   rtw_booking_classes: {first: D, business: D, ione3: I, economy: L}
   rtw_fallback_class: B
-  notes: "Joined oneworld April 2025. ATR-72 routes are single class."
+  rtw_affiliates:   # 4(j): Fiji Link
+    - {name: "Fiji Link", code: null}   # flies FJ flight numbers
+  notes: "Joined oneworld April 2025."
 
 HA:
   name: Hawaiian Airlines
   alliance: oneworld
-  eligible: true
+  eligible: false   # not named in Rule 3015 (27 FEB 2026) 0, 4(j) or 15
   ntp_method: distance
   yq_tier: low
   yq_estimate_per_segment: 30
-  rtw_booking_classes: {first: D, business: D, ione3: I, economy: L}   # Not in the 27 FEB 2026 filing; HA flights now AS-marketed, so mirrors AS
-  rtw_fallback_class: B
+  rtw_booking_classes: null
   retired_code: true   # HA designator retired; Hawaiian flights are sold as AS
   successor: AS
-  notes: "Joined oneworld 2026-04-22 as 16th full member. HA IATA code retired same day; Hawaiian-operated flights now marketed under AS on single Alaska Air Group operating certificate. Booking class and YQ provisional until partner inventory stabilizes."
+  notes: "Not one of the carriers named in the 27 FEB 2026 Rule 3015 filing, which predates Hawaiian joining oneworld (22 Apr 2026). The HA code is retired; Hawaiian flights are sold under AS flight numbers. Until a newer filing names Hawaiian, confirm any Hawaiian-operated flight with the ticketing agent."
 
 QR:
   name: Qatar Airways
@@ -73,8 +97,11 @@ QR:
   yq_tier: medium
   yq_estimate_per_segment: 150
   rtw_booking_classes: {first: A, business: D, ione3: I, economy: L}
-  rtw_fallback_class: B   # B fallback; intra-Middle-East no-business services may book A
-  notes: "Cannot be first carrier. D class = 50% of distance for NTP. Non-linear YQ structure."
+  rtw_fallback_class: B
+  # 5(b) EXCEPTION: within the Middle East, where no Business Class is offered,
+  # business passengers may book A on QR (not where Business exists but is sold out).
+  rtw_middle_east_no_business_class: A
+  notes: "oneworld.com Round the World FAQ: an itinerary cannot currently begin through Doha on Qatar Airways. D class = 50% of distance for NTP. Non-linear YQ structure."
 
 RJ:
   name: Royal Jordanian
@@ -85,6 +112,7 @@ RJ:
   yq_estimate_per_segment: 170
   rtw_booking_classes: {first: D, business: D, ione3: I, economy: L}
   rtw_fallback_class: B
+  rtw_premium_economy_class: W
   notes: "D class = 25% of distance for NTP."
 
 JL:
@@ -94,8 +122,13 @@ JL:
   ntp_method: distance
   yq_tier: very_low
   yq_estimate_per_segment: 12
-  rtw_booking_classes: {first: A, business: D, ione3: I, economy: L}
+  rtw_booking_classes: {first: A, business: D, ione3: I, economy: L}   # international and domestic rows are the same
   rtw_fallback_class: B
+  rtw_premium_economy_class: E
+  rtw_affiliates:   # 4(j): J-Air, Hokkaido Air System, Japan Air Commuter
+    - {name: "J-Air", code: XM}
+    - {name: "Hokkaido Air System", code: null}   # flies JL flight numbers
+    - {name: "Japan Air Commuter", code: JC}
   notes: "Lowest surcharges. D class = 50% of distance for NTP."
 
 IB:
@@ -107,7 +140,11 @@ IB:
   yq_estimate_per_segment: 220
   rtw_booking_classes: {first: D, business: D, ione3: I, economy: L}
   rtw_fallback_class: B
-  notes: "Revenue-based NTP. Includes Iberia Express (I2) flights."
+  rtw_premium_economy_class: T
+  rtw_affiliates:   # 4(j): Air Nostrum, Iberia Express
+    - {name: "Air Nostrum", code: YW}
+    - {name: "Iberia Express", code: I2}
+  notes: "Revenue-based NTP."
 
 AY:
   name: Finnair
@@ -119,6 +156,8 @@ AY:
   rtw_booking_classes: {first: D, business: D, ione3: I, economy: L}   # AY international; domestic overrides below
   rtw_booking_classes_domestic: {first: Y, business: Y, ione3: Y, economy: L}   # AY domestic flights
   rtw_fallback_class: B
+  rtw_affiliates:   # 4(j): Nordic Regional Airlines
+    - {name: "Nordic Regional Airlines", code: N7}
   notes: "D class = 50% of distance for NTP. Very low surcharges."
 
 QF:
@@ -130,6 +169,13 @@ QF:
   yq_estimate_per_segment: 334
   rtw_booking_classes: {first: A, business: D, ione3: I, economy: L}
   rtw_fallback_class: B
+  rtw_premium_economy_class: R
+  rtw_affiliates:   # 4(j): Qantaslink operated by Airlink, Eastern Australia, National Jet Systems, Network Aviation, Sunstate Airlines
+    - {name: "Qantaslink operated by Airlink", code: null}   # QantasLink flies QF flight numbers
+    - {name: "Qantaslink operated by Eastern Australia", code: null}
+    - {name: "Qantaslink operated by National Jet Systems", code: null}
+    - {name: "Qantaslink operated by Network Aviation", code: null}
+    - {name: "Qantaslink operated by Sunstate Airlines", code: null}
   notes: "D class = 25% of distance for NTP. Notoriously stingy with D-class availability."
 
 MH:
@@ -152,7 +198,10 @@ AS:
   yq_estimate_per_segment: 40
   rtw_booking_classes: {first: D, business: D, ione3: I, economy: L}
   rtw_fallback_class: B
-  notes: "Affiliate/partner. D class = 25% of distance for NTP. Erratic availability."
+  rtw_affiliates:   # 4(j): Horizon Air, SkyWest Airlines
+    - {name: "Horizon Air", code: QX}
+    - {name: "SkyWest Airlines", code: OO}
+  notes: "D class = 25% of distance for NTP. Erratic availability."
 
 AT:
   name: Royal Air Maroc
@@ -163,6 +212,8 @@ AT:
   yq_estimate_per_segment: 100
   rtw_booking_classes: {first: D, business: D, ione3: I, economy: L}
   rtw_fallback_class: B
+  rtw_affiliates:   # 4(j): Royal Air Maroc Express
+    - {name: "Royal Air Maroc Express", code: null}   # flies AT flight numbers
   notes: "D class = 25% of distance for NTP."
 
 UL:
@@ -197,36 +248,37 @@ NU:
   rtw_booking_classes: {first: E, business: E, ione3: E, economy: L}   # NU international flights
   rtw_booking_classes_domestic: {first: A, business: D, ione3: I, economy: L}   # JL/NU domestic flights
   rtw_fallback_class: B
-  notes: "JAL group affiliate (Okinawa). Listed as an eligible carrier in Rule 3015 (27 FEB 2026). International flights book E on every RTW fare; domestic flights book like JL. Tier-point rate not yet confirmed (no ntp_rates.yaml entry)."
+  rtw_premium_economy_class: E
+  notes: "JAL group airline (Okinawa). Named in Rule 3015 (27 FEB 2026) 0 and 4(j) as a carrier you may fly, but not in the 15 ticket-stock list. International flights book E on every RTW fare; domestic flights book like JL. Tier-point rate not yet confirmed (no ntp_rates.yaml entry)."
 
 S7:
   name: S7 Airlines
-  alliance: oneworld
-  eligible: false
+  alliance: null
+  eligible: false   # not named in Rule 3015 (27 FEB 2026)
   ntp_method: distance
   yq_tier: low
   yq_estimate_per_segment: 40
   rtw_booking_classes: null
-  notes: "Russian carrier. Suspended from oneworld Explorer due to EU/US/UK sanctions on Russian aviation. Technically still a oneworld member but flights cannot be ticketed on RTW itineraries."
+  notes: "Not one of the carriers named in Rule 3015 (27 FEB 2026). oneworld suspended S7's membership in 2022 after sanctions on Russian aviation."
 
 JQ:
   name: Jetstar Airways
-  alliance: oneworld
-  eligible: false
+  alliance: null
+  eligible: false   # only QF-marketed Jetstar-operated flights are allowed (Rule 3015 4(j))
   codeshare_parent: QF
   ntp_method: null
   yq_tier: null
   yq_estimate_per_segment: null
   rtw_booking_classes: null
-  notes: "QF codeshare on Jetstar. QF-marketed JQ-operated flights permitted on oneworld Explorer. When JQ included, AS/IB ticket stock cannot be used."
+  notes: "Rule 3015 4(j): QF codeshare services operated by Jetstar are permitted; JQ flight numbers are not. Rule 3015 15: when a JQ-operated QF-marketed flight is on the ticket, IB/WY ticket stock cannot be used."
 
-# Ineligible carriers (for reference)
+# Not eligible (for reference)
 LA:
   name: LATAM Airlines
-  alliance: skyteam
-  eligible: false
+  alliance: null
+  eligible: false   # not named in Rule 3015 (27 FEB 2026)
   ntp_method: null
   yq_tier: null
   yq_estimate_per_segment: null
   rtw_booking_classes: null
-  notes: "Left oneworld 2020, joined SkyTeam. NOT eligible for oneworld Explorer."
+  notes: "Left oneworld in 2020. Not one of the carriers named in Rule 3015 (27 FEB 2026)."

@@ -1,0 +1,9 @@
+# Rule 3015 4(a) and 4(b): London - Doha - Singapore - Sydney and back the same
+# way never crosses the Atlantic or Pacific, and turns back from TC3 to TC2.
+ticket: {type: DONE3, cabin: business, origin: LHR, departure: "2027-05-01", plating_carrier: BA}
+segments:
+  - {from: LHR, to: DOH, carrier: BA, date: "2027-05-01", type: transit}
+  - {from: DOH, to: SIN, carrier: QR, date: "2027-05-02", type: stopover}
+  - {from: SIN, to: SYD, carrier: QF, date: "2027-05-06", type: stopover}
+  - {from: SYD, to: DOH, carrier: QR, date: "2027-05-12", type: transit}
+  - {from: DOH, to: LHR, carrier: QR, date: "2027-05-13", type: final}

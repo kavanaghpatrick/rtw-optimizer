@@ -1,84 +1,36 @@
-"""Surface sector rules. Rule 3015 §7."""
+"""Surface sector rules. Rule 3015 4(g) and 4(h).
+
+Surface written before the first flight or after the last flight is the
+origin-destination surface sector of 4(c) (see ``rtw.rules.origin``), checked
+by the return-to-origin rule. The rules here cover intermediate surface
+sectors only.
+"""
 
 from rtw.rules.base import register_rule
 from rtw.models import RuleResult, Severity, Continent, TariffConference, CONTINENT_TO_TC
 from rtw.continents import get_continent
-
-
-@register_rule
-class FirstSegmentNotSurfaceRule:
-    """First segment of the itinerary must be a flown segment, not surface."""
-
-    rule_id = "first_segment_not_surface"
-    rule_name = "First Segment Not Surface"
-    rule_reference = "Rule 3015 §7"
-
-    def check(self, itinerary, context) -> list[RuleResult]:
-        if not itinerary.segments:
-            return [
-                RuleResult(
-                    rule_id=self.rule_id,
-                    rule_name=self.rule_name,
-                    rule_reference=self.rule_reference,
-                    passed=True,
-                    message="No segments to check.",
-                )
-            ]
-
-        first = itinerary.segments[0]
-        if first.is_surface:
-            return [
-                RuleResult(
-                    rule_id=self.rule_id,
-                    rule_name=self.rule_name,
-                    rule_reference=self.rule_reference,
-                    passed=False,
-                    severity=Severity.VIOLATION,
-                    message=(
-                        f"First segment {first.from_airport}->{first.to_airport} "
-                        f"is a surface sector. The first segment must be a flown segment."
-                    ),
-                    fix_suggestion=(
-                        "Replace the opening surface sector with a flown segment "
-                        "on a oneworld carrier. The ticket origin is defined by "
-                        "the departure point of the first flight."
-                    ),
-                    segments_involved=[0],
-                )
-            ]
-
-        return [
-            RuleResult(
-                rule_id=self.rule_id,
-                rule_name=self.rule_name,
-                rule_reference=self.rule_reference,
-                passed=True,
-                message="First segment is a flown segment.",
-            )
-        ]
+from rtw.rules.origin import journey_ends
 
 
 @register_rule
 class SameCityResolutionRule:
     """Same-city airport changes (NRT->HND, TSA->TPE) are implicit surface sectors.
 
-    Rule 3015 §4: landing at one airport and departing from a different airport
-    by ground transport is a surface segment, and surface segments count toward
-    the 16-segment limit and per-continent limits. §7 "Avoiding Wasted
-    Segments": such surface segments waste a segment.
+    Rule 3015 4(h) counts "surface segments between any 2 airports" toward the
+    16 segments for the journey, so arriving at one airport and leaving from
+    another uses a segment. The per-continent limits of 4(h) cover free flight
+    segments only, so the change does not count toward them.
     """
 
     rule_id = "same_city_resolution"
     rule_name = "Same-City Resolution"
-    rule_reference = "Rule 3015 §4/§7"
+    rule_reference = "Rule 3015 4(h)"
 
     def check(self, itinerary, context) -> list[RuleResult]:
         results = []
         for seg_idx, next_idx in context.same_city_pairs:
             arr = itinerary.segments[seg_idx].to_airport
             dep = itinerary.segments[next_idx].from_airport
-            cont = get_continent(arr)
-            cont_name = cont.value if cont else "that continent"
             results.append(
                 RuleResult(
                     rule_id=self.rule_id,
@@ -88,8 +40,7 @@ class SameCityResolutionRule:
                     severity=Severity.WARNING,
                     message=(
                         f"Same-city airport change {arr}->{dep} is a surface sector: "
-                        f"it uses one of the 16 segments and counts toward the "
-                        f"{cont_name} segment limit."
+                        f"it uses one of the 16 segments."
                     ),
                     fix_suggestion=(
                         f"Fly into and out of the same airport ({arr} or {dep}) "
@@ -113,101 +64,94 @@ class SameCityResolutionRule:
 
 @register_rule
 class TransoceanicSurfaceRule:
-    """Transoceanic surface sectors are not permitted (with SWP exception)."""
+    """Rule 3015 4(g): intermediate surface sectors are permitted, but not
+    transoceanic ones between TC1-TC2 or TC1-TC3. EXCEPTION: travel
+    originating in the South West Pacific may include one such sector.
+
+    Origin-destination surface sectors (before the first flight or after the
+    last) are governed by 4(c), not here.
+
+    An unlisted change of airport between two flights (arrive JFK, next flight
+    leaves MAN) is a surface segment too (4(h)), so it is judged the same way
+    as the listed surface sector JFK->MAN: listed or not, same verdict.
+    """
 
     rule_id = "transoceanic_surface"
     rule_name = "Transoceanic Surface Sectors"
-    rule_reference = "Rule 3015 SS7"
+    rule_reference = "Rule 3015 4(g)"
+
+    def _result(self, passed: bool, message: str, **kw) -> RuleResult:
+        return RuleResult(
+            rule_id=self.rule_id,
+            rule_name=self.rule_name,
+            rule_reference=self.rule_reference,
+            passed=passed,
+            message=message,
+            **kw,
+        )
+
+    @staticmethod
+    def _is_transoceanic(from_airport: str, to_airport: str) -> bool:
+        from_continent = get_continent(from_airport)
+        to_continent = get_continent(to_airport)
+        if from_continent is None or to_continent is None:
+            return False
+        tcs = {CONTINENT_TO_TC[from_continent], CONTINENT_TO_TC[to_continent]}
+        # Only TC1-TC2 and TC1-TC3 are transoceanic; TC2-TC3 is not restricted.
+        return len(tcs) == 2 and TariffConference.TC1 in tcs
 
     def check(self, itinerary, context) -> list[RuleResult]:
-        transoceanic_indices: list[int] = []
-        last_from = ""
-        last_to = ""
-
-        for i, seg in enumerate(itinerary.segments):
-            if not seg.is_surface:
+        segs = itinerary.segments
+        core = journey_ends(segs).core()
+        # (label, segment indices) per intermediate transoceanic surface sector
+        sectors: list[tuple[str, list[int]]] = []
+        for i in core:
+            seg = segs[i]
+            if seg.is_surface and self._is_transoceanic(seg.from_airport, seg.to_airport):
+                sectors.append((f"{seg.from_airport}->{seg.to_airport}", [i]))
+        # Unlisted airport changes between two segments of the flown core.
+        for i in range(len(segs) - 1):
+            if i not in core or i + 1 not in core:
                 continue
+            arr, dep = segs[i].to_airport, segs[i + 1].from_airport
+            if arr != dep and self._is_transoceanic(arr, dep):
+                sectors.append((f"{arr}->{dep} (not listed)", [i, i + 1]))
 
-            from_continent = get_continent(seg.from_airport)
-            to_continent = get_continent(seg.to_airport)
+        if not sectors:
+            return [self._result(True, "No transoceanic surface sectors.")]
 
-            if from_continent is None or to_continent is None:
-                continue
-
-            from_tc = CONTINENT_TO_TC[from_continent]
-            to_tc = CONTINENT_TO_TC[to_continent]
-
-            if from_tc == to_tc:
-                continue
-
-            # TC2<->TC3 is NOT restricted
-            if {from_tc, to_tc} == {TariffConference.TC2, TariffConference.TC3}:
-                continue
-
-            # TC1<->TC2 or TC1<->TC3 = transoceanic
-            transoceanic_indices.append(i)
-            last_from = seg.from_airport
-            last_to = seg.to_airport
-
-        count = len(transoceanic_indices)
-
-        if count == 0:
+        sectors.sort(key=lambda s: s[1][0])
+        legs = ", ".join(label for label, _ in sectors)
+        found = sorted({i for _, idx in sectors for i in idx})
+        if context.origin_continent == Continent.SWP:
+            if len(sectors) == 1:
+                return [
+                    self._result(
+                        True,
+                        f"1 transoceanic surface sector ({legs}): permitted for travel "
+                        "originating in the South West Pacific.",
+                        severity=Severity.INFO,
+                        segments_involved=found,
+                    )
+                ]
             return [
-                RuleResult(
-                    rule_id=self.rule_id,
-                    rule_name=self.rule_name,
-                    rule_reference=self.rule_reference,
-                    passed=True,
-                    message="No transoceanic surface sectors.",
+                self._result(
+                    False,
+                    f"{len(sectors)} transoceanic surface sectors ({legs}); travel "
+                    "originating in the South West Pacific may include only 1.",
+                    severity=Severity.VIOLATION,
+                    fix_suggestion="Fly all but one of the ocean crossings.",
+                    segments_involved=found,
                 )
             ]
 
-        if context.origin_continent == Continent.SWP:
-            if count == 1:
-                return [
-                    RuleResult(
-                        rule_id=self.rule_id,
-                        rule_name=self.rule_name,
-                        rule_reference=self.rule_reference,
-                        passed=True,
-                        severity=Severity.WARNING,
-                        message=(
-                            f"1 transoceanic surface sector "
-                            f"({last_from}->{last_to}) — SWP-origin allowance."
-                        ),
-                        fix_suggestion="SWP-origin permits 1 transoceanic surface sector.",
-                        segments_involved=transoceanic_indices,
-                    )
-                ]
-            else:
-                return [
-                    RuleResult(
-                        rule_id=self.rule_id,
-                        rule_name=self.rule_name,
-                        rule_reference=self.rule_reference,
-                        passed=False,
-                        severity=Severity.VIOLATION,
-                        message=(
-                            f"{count} transoceanic surface sectors "
-                            f"— SWP-origin allows at most 1."
-                        ),
-                        segments_involved=transoceanic_indices,
-                    )
-                ]
-
-        # Non-SWP origin
         return [
-            RuleResult(
-                rule_id=self.rule_id,
-                rule_name=self.rule_name,
-                rule_reference=self.rule_reference,
-                passed=False,
+            self._result(
+                False,
+                f"{len(sectors)} transoceanic surface sector(s) ({legs}) between TC1 and "
+                "TC2/TC3: not permitted.",
                 severity=Severity.VIOLATION,
-                message=(
-                    f"{count} transoceanic surface sector(s) "
-                    f"({last_from}->{last_to}) — not permitted."
-                ),
                 fix_suggestion="Replace transoceanic surface sectors with flown segments.",
-                segments_involved=transoceanic_indices,
+                segments_involved=found,
             )
         ]

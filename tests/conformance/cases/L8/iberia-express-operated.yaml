@@ -1,0 +1,17 @@
+# L8: Iberia-marketed flights operated by Iberia Express (I2). Rule 3015 4(j)
+# lists Iberia Express as an Iberia affiliate, so they are allowed; the booking
+# script no longer warns against them.
+ticket:
+  type: DONE3
+  origin: LHR
+  passengers: 1
+  departure: "2027-04-01"
+  plating_carrier: IB
+segments:
+  - {from: LHR, to: MAD, carrier: IB, date: "2027-04-01", type: transit}
+  - {from: MAD, to: LPA, carrier: IB, operating_carrier: I2, date: "2027-04-01", type: stopover}
+  - {from: LPA, to: MAD, carrier: IB, operating_carrier: I2, date: "2027-04-06", type: transit}
+  - {from: MAD, to: JFK, carrier: IB, date: "2027-04-06", type: stopover}
+  - {from: JFK, to: LAX, carrier: AA, date: "2027-04-10", type: stopover}
+  - {from: LAX, to: HND, carrier: JL, date: "2027-04-14", type: stopover}
+  - {from: HND, to: LHR, carrier: JL, date: "2027-04-20", type: final}

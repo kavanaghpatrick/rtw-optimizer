@@ -83,18 +83,24 @@ class TestDistanceBased:
         assert est.rate == 25
         assert est.estimated_ntp == pytest.approx(73, abs=25)
 
-    def test_fj_atr72_earns_at_d_rate(self, calc):
-        """FJ ATR-72 segment (NAN-FUN, short-haul): D maps to Y but earns at D rate."""
+    def test_fj_short_haul_earns_the_class_actually_booked(self, calc):
+        """FJ NAN-FUN (short-haul). Rule 3015 5(b) NOTE: where business is not
+        offered or available the passenger travels in the lower class's code
+        (L). The estimate follows the class booked and makes no "D maps to Y"
+        claim, which is not in the filing."""
         itin = _make_itinerary(
             [
-                {"from": "NAN", "to": "FUN", "carrier": "FJ"},
+                {"from": "NAN", "to": "FUN", "carrier": "FJ", "booking_class": "L"},
+                {"from": "NAN", "to": "FUN", "carrier": "FJ", "booking_class": "D"},
             ]
         )
-        results = calc.calculate(itin, booking_class="D")
-        est = results[0]
-        assert est.rate == 25  # D-class rate, not Y-class
-        assert est.estimated_ntp == pytest.approx(162, abs=25)
-        assert "ATR-72" in est.notes
+        booked_l, booked_d = calc.calculate(itin)
+        assert booked_l.rate == 3.5
+        assert booked_d.rate == 25
+        assert booked_d.estimated_ntp == pytest.approx(162, abs=25)
+        for est in (booked_l, booked_d):
+            assert "ATR" not in est.notes
+            assert "maps to Y" not in est.notes
 
     def test_wy_ntp_positive_for_business(self, calc):
         """WY MCT-LHR in D class should earn positive NTP (12.5% of ~3260 miles)."""
@@ -175,7 +181,7 @@ class TestTicketCabinClass:
         assert calc.calculate(itin)[0].rate == 50
 
     def test_aone_on_fj_books_d_and_earns_d_rate(self, calc):
-        """Rule 3015 §5(b): AONE on FJ books D, so it earns the D rate (25%)
+        """Rule 3015 5(b): AONE on FJ books D, so it earns the D rate (25%)
         exactly, rather than an estimate from a non-existent A booking."""
         itin = _make_itinerary(
             [{"from": "NAN", "to": "SFO", "carrier": "FJ"}],
@@ -200,6 +206,54 @@ class TestTicketCabinClass:
             origin="LHR", ticket_type="LONE4", cabin="economy",
         )
         assert calc.calculate(itin)[0].rate == 15
+
+    def test_cabin_left_out_follows_the_fare(self, calc):
+        """Rule 3015 0 / 18(a): with no cabin line, LONE4 is economy and books L."""
+        itin = _make_itinerary(
+            [{"from": "LHR", "to": "DOH", "carrier": "QR"}],
+            origin="LHR", ticket_type="LONE4", cabin=None,
+        )
+        assert itin.ticket.cabin.value == "economy"
+        assert calc.calculate(itin)[0].rate == 7
+
+
+class TestIONE3:
+    """IONE3 is a business fare that books its own Rule 3015 5(b) column:
+    I on most carriers, Y on AY domestic, E on NU international."""
+
+    def test_ione3_qr_books_i_not_d(self, calc):
+        """QR I earns 25% of miles; the DONE3 class D would earn 50%."""
+        itin = _make_itinerary(
+            [{"from": "DEL", "to": "DOH", "carrier": "QR"}],
+            origin="DEL", ticket_type="IONE3", cabin=None,
+        )
+        est = calc.calculate(itin)[0]
+        assert itin.ticket.cabin.value == "business"
+        assert est.rate == 25
+        assert "booked I" in est.notes
+
+    def test_ione3_ay_domestic_books_y(self, calc):
+        """5(b): AY domestic flights book Y on IONE3 (15% on AY)."""
+        itin = _make_itinerary(
+            [{"from": "HEL", "to": "OUL", "carrier": "AY"}],
+            origin="HEL", ticket_type="IONE3", cabin="business",
+        )
+        assert calc.calculate(itin)[0].rate == 15
+
+    def test_ione3_ay_international_books_i(self, calc):
+        itin = _make_itinerary(
+            [{"from": "HEL", "to": "LHR", "carrier": "AY"}],
+            origin="HEL", ticket_type="IONE3",
+        )
+        assert calc.calculate(itin)[0].rate == 25
+
+    def test_ione3_ba_gets_business_bonus(self, calc):
+        """Spend-based BA earning treats IONE3 as business (Club World bonus)."""
+        itin = _make_itinerary(
+            [{"from": "LHR", "to": "JFK", "carrier": "BA"}],
+            origin="LHR", ticket_type="IONE3",
+        )
+        assert "+500 BA Club World bonus" in calc.calculate(itin, total_fare_usd=5000)[0].notes
 
 
 class TestSpendBased:

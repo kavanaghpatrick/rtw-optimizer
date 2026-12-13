@@ -1,0 +1,15 @@
+# Rule 3015 4(d) with 4(f): origin Dallas. HND-DFW connects without stopover to
+# DFW-MEX, so the USA exception allows 2 international departures and 2
+# arrivals (4(f) passes), but the connection is at Dallas itself: travel via
+# the point of origin. The 4(f) exception does not lift 4(d).
+ticket:
+  type: DONE3
+  cabin: business
+  origin: DFW
+  departure: "2027-06-01"
+segments:
+  - {from: DFW, to: LHR, carrier: AA, date: "2027-06-01", type: stopover}
+  - {from: LHR, to: HND, carrier: JL, date: "2027-06-06", type: stopover}
+  - {from: HND, to: DFW, carrier: JL, date: "2027-06-12", type: transit}
+  - {from: DFW, to: MEX, carrier: AA, date: "2027-06-12", type: stopover}
+  - {from: MEX, to: MIA, carrier: AA, date: "2027-06-18", type: final}

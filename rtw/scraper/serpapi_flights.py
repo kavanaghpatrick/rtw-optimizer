@@ -15,7 +15,7 @@ from typing import Optional
 
 import requests
 
-from rtw.scraper.google_flights import FlightPrice, _CARRIER_IATA, _rate_limit
+from rtw.scraper.google_flights import FlightPrice, _matched_carrier_codes, _rate_limit
 
 logger = logging.getLogger(__name__)
 
@@ -212,10 +212,9 @@ def _parse_serpapi_response(
 
 def _extract_carrier_iata_from_serpapi(airline_name: str) -> str:
     """Map airline name from SerpAPI to IATA code."""
-    text = airline_name.lower().strip()
-    for name, code in _CARRIER_IATA.items():
-        if name in text:
-            return code
+    codes = _matched_carrier_codes(airline_name)
+    if codes:
+        return codes[0]
     return airline_name[:2].upper() if len(airline_name) >= 2 else "??"
 
 

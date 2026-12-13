@@ -24,6 +24,15 @@ from rtw.models import (
 
 runner = CliRunner()
 
+
+@pytest.fixture(autouse=True)
+def _isolated_search_state(tmp_path, monkeypatch):
+    """Keep `rtw search` from overwriting the real ~/.rtw/last_search.json."""
+    monkeypatch.setattr(
+        "rtw.verify.state._DEFAULT_STATE_PATH", tmp_path / "last_search.json"
+    )
+
+
 FUTURE = (date.today() + timedelta(days=60)).isoformat()
 FUTURE_END = (date.today() + timedelta(days=120)).isoformat()
 
@@ -286,3 +295,55 @@ class TestBackendFlag:
         ])
         assert result.exit_code == 2
         assert "Invalid backend" in result.output
+
+
+class TestSearchFareDrivesClasses:
+    """F01/F04: the fare basis, not a separate --cabin, drives the classes."""
+
+    def _query(self, tt):
+        from rtw.search.models import SearchQuery
+
+        return SearchQuery(
+            cities=["LHR", "NRT", "JFK"], origin="SYD",
+            date_from=date.today() + timedelta(days=60),
+            date_to=date.today() + timedelta(days=120),
+            ticket_type=TicketType(tt),
+        )
+
+    @patch("rtw.search.generator.generate_candidates")
+    @patch("rtw.search.query.parse_search_query")
+    def test_verify_dclass_uses_searched_fare(self, mock_parse, mock_gen):
+        from rtw.verify.models import VerifyResult
+
+        mock_parse.return_value = self._query("AONE3")
+        mock_gen.return_value = _mock_candidates(1)
+        captured = {}
+
+        class _Verifier:
+            def __init__(self, **kwargs):
+                captured.update(kwargs)
+
+            def verify_option(self, option, **kwargs):
+                return VerifyResult(option_id=option.option_id, segments=[])
+
+        scraper = MagicMock()
+        scraper.__enter__.return_value = scraper
+        with patch("rtw.scraper.expertflyer._get_credentials", return_value=("u", "p")), \
+                patch("rtw.scraper.expertflyer.ExpertFlyerScraper", return_value=scraper), \
+                patch("rtw.verify.verifier.DClassVerifier", _Verifier):
+            result = runner.invoke(app, [
+                "search", "--cities", "LHR,NRT,JFK", "--from", FUTURE,
+                "--to", FUTURE_END, "--origin", "SYD", "--type", "AONE3",
+                "--skip-availability", "--verify-dclass", "--quiet",
+            ])
+        assert result.exit_code == 0, result.output
+        assert captured["fare"] == TicketType.AONE3
+
+    def test_cabin_conflicting_with_type_rejected(self):
+        result = runner.invoke(app, [
+            "search", "--cities", "LHR,NRT,JFK", "--from", FUTURE,
+            "--to", FUTURE_END, "--origin", "SYD", "--type", "LONE4",
+            "--cabin", "business", "--skip-availability",
+        ])
+        assert result.exit_code == 2
+        assert "conflicts with fare basis LONE4" in " ".join(result.output.split())

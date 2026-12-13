@@ -1,0 +1,13 @@
+# Rule 3015 4(e)3: "If travel is to/from Europe in both directions, itinerary
+# may not include Mauritius/South Africa." LHR-JNB-LHR uses the Europe zone
+# both ways and includes Johannesburg.
+ticket: {type: DONE5, cabin: business, origin: MAD, departure: "2027-10-01", plating_carrier: IB}
+segments:
+  - {from: MAD, to: LHR, carrier: IB, date: "2027-10-01", type: transit}
+  - {from: LHR, to: JNB, carrier: BA, date: "2027-10-01", type: stopover}
+  - {from: JNB, to: LHR, carrier: BA, date: "2027-10-08", type: transit}
+  - {from: LHR, to: HKG, carrier: CX, date: "2027-10-09", type: stopover}
+  - {from: HKG, to: SYD, carrier: CX, date: "2027-10-14", type: stopover}
+  - {from: SYD, to: LAX, carrier: QF, date: "2027-10-20", type: stopover}
+  - {from: LAX, to: JFK, carrier: AA, date: "2027-10-25", type: transit}
+  - {from: JFK, to: MAD, carrier: IB, date: "2027-10-25", type: final}

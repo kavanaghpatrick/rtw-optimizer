@@ -22,12 +22,13 @@ from rtw.models import (
     NTPEstimate,
     NTPMethod,
     Segment,
+    Ticket,
 )
 
 _DATA_DIR = Path(__file__).parent / "data"
 
 # First-cabin RBDs. AONE on AS AT FJ IB RJ UL / AY intl already resolves to D
-# (rtw.carriers, Rule 3015 §5(b)); an A booking with no verified first rate
+# (rtw.carriers, Rule 3015 5(b)); an A booking with no verified first rate
 # falls back to the D rate.
 _FIRST_CLASSES = {"A", "F"}
 
@@ -111,8 +112,8 @@ class NTPCalculator:
             and booking_class not in carrier_rates
             and d_rate
         ):
-            # First ticket on a carrier with no first cabin (Rule 3015 books
-            # business D there) or no verified first rate in BA's table:
+            # First ticket on a carrier with no first cabin (Rule 3015 5(b)
+            # books D there) or no verified first rate in BA's table:
             # earn at D rather than silently returning 0%.
             rate = d_rate
             confidence = "estimated"
@@ -127,10 +128,6 @@ class NTPCalculator:
         ntp = distance_miles * (rate / 100)
 
         route = f"{segment.from_airport}-{segment.to_airport}"
-
-        # FJ ATR-72 segments: D maps to Y cabin but still earns at D-class rate
-        if carrier == "FJ" and distance_miles < 700 and booking_class == "D":
-            note_parts.append("ATR-72 segment: D maps to Y cabin, earns at D-class rate")
 
         # Plain-language earning explanation (band vs 50% partners, or fallback drop)
         explanation = self._earning_note(carrier, booking_class, rate, d_rate)
@@ -158,7 +155,7 @@ class NTPCalculator:
         - The business-primary (D) bucket on a sub-50% carrier — e.g. CX/QF/MH
           earn 25% (half) and WY earns 12.5% (a quarter) of a 50%-band partner
           (QR/JL/AY).
-        - A non-D bucket (e.g. a Rule 3015 B/H business fallback) that earns far
+        - A non-D bucket (e.g. a Rule 3015 5(b) B/H business fallback) that earns far
           less than D on the same carrier.
         """
         if booking_class == "D":
@@ -200,7 +197,7 @@ class NTPCalculator:
 
         Uses distance-weighted allocation: each segment's share of the
         eligible spend (fare + YQ) is proportional to its share of total
-        flown distance. ``cabin_prefix`` is the ticket's fare prefix (A/D/L)
+        flown distance. ``cabin_prefix`` is the ticket's fare prefix (A/D/I/L)
         and, with the haul, picks the BA bonus. ``carrier`` is the marketing
         carrier (defaults to ``segment.carrier``).
         """
@@ -261,7 +258,8 @@ class NTPCalculator:
     ) -> tuple[str, str]:
         """Pick the ba_bonus key and its display label from cabin and haul.
 
-        BA's terms treat First on a short-haul flight as Club Europe.
+        ``cabin_prefix`` is the fare basis letter: L economy, A first, D or I
+        business. BA's terms treat First on a short-haul flight as Club Europe.
         """
         short = self._is_ba_short_haul(segment, distance_miles)
         if cabin_prefix == "L":
@@ -288,8 +286,9 @@ class NTPCalculator:
             booking_class: Optional itinerary-wide RBD override for
                 distance-based earning. Each segment resolves its class as
                 ``Segment.booking_class``, then this override, then the
-                ticket cabin's primary class for that carrier (D business,
-                L economy, A first).
+                fare's primary Rule 3015 5(b) class for that carrier (D on
+                DONE, I on IONE3, L on LONE, A on AONE, with the table's
+                carrier exceptions).
             total_fare_usd: Base fare in USD. If None, looked up through
                 FareSource (fares.db). If no fare is filed for the origin,
                 spend-based segments are labelled "fare unknown" with 0 NTP
@@ -309,7 +308,6 @@ class NTPCalculator:
         if total_fare_usd is not None:
             total_spend_usd = total_fare_usd + self._cost.estimate_surcharges(itinerary)
 
-        cabin = itinerary.ticket.cabin
         cabin_prefix = itinerary.ticket.fare_prefix
 
         # Pre-compute all distances
@@ -356,13 +354,13 @@ class NTPCalculator:
                     f"{seg.carrier}; earning follows the flight number ({prefix})"
                 )
 
-            # Per-segment RBD wins, then the explicit override, then the ticket
-            # cabin's primary class (D/L/A). A segment booked in a Rule 3015
+            # Per-segment RBD wins, then the explicit override, then the fare's
+            # primary Rule 3015 5(b) class (D/I/L/A). A segment booked in a 5(b)
             # fallback (e.g. B) earns at that class's rate, not D's.
             seg_class = (
                 seg.booking_class
                 or booking_class
-                or get_booking_class(carrier, cabin, seg.from_airport, seg.to_airport)
+                or self._primary_class(carrier, itinerary.ticket, seg)
             )
 
             # One source of truth for the earning method (shared with
@@ -400,6 +398,18 @@ class NTPCalculator:
             results.append(est)
 
         return results
+
+    @staticmethod
+    def _primary_class(carrier: str, ticket: Ticket, segment: Segment) -> str:
+        """Primary Rule 3015 5(b) booking code for this ticket's fare on a segment.
+
+        The fare basis picks the 5(b) column, so IONE3 books I (Y on AY
+        domestic, E on NU international) rather than DONE's D.
+        """
+        return get_booking_class(
+            carrier, ticket.cabin, segment.from_airport, segment.to_airport,
+            fare_basis=ticket.type.value,
+        )
 
     def _default_fare(self, itinerary: Itinerary) -> Optional[float]:
         """Look up the itinerary's base fare through FareSource, or None if not filed."""

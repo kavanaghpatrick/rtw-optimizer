@@ -1,8 +1,8 @@
-# Rule §4(l): Australia transcontinental limit — FAIL case
-# SYD->PER (group 1 count 1) + PER->MEL (group 1 count 2) = VIOLATION
-# East coast-Perth pair group allows only 1 nonstop
-# PER-origin with JNB connection would be exempt, but SYD origin = no exemption
-# Tests: TranscontinentalAURule VIOLATION
+# Rule 3015 4(l): Australia transcontinental limit — FAIL case
+# SYD->PER (flight 1) + PER->MEL (flight 2) in the set PER - BNE/CBR/CNS/SYD/MEL = VIOLATION
+# Each 4(l) set allows only 1 nonstop/single plane flight
+# The 2023 Perth/NZ via-JNB exemption is not in the 2026 filing
+# Tests: transcontinental_au VIOLATION
 
 ticket:
   type: DONE4
@@ -12,21 +12,21 @@ ticket:
   departure: "2026-06-01"
 
 segments:
-  # AU transcon group 1: east coast-Perth count 1
+  # 4(l) Perth set: flight 1
   - from: SYD
     to: PER
     carrier: QF
     date: "2026-06-01"
     type: stopover
-    notes: "AU transcon east coast-Perth #1"
+    notes: "4(l) Perth set flight 1"
 
-  # AU transcon group 1: Perth-east coast count 2! -> VIOLATION
+  # 4(l) Perth set: flight 2 -> VIOLATION
   - from: PER
     to: MEL
     carrier: QF
     date: "2026-06-04"
     type: transit
-    notes: "AU transcon east coast-Perth #2 -> VIOLATION"
+    notes: "4(l) Perth set flight 2 -> VIOLATION"
 
   # Leave AU (SWP -> EU_ME, triggers implicit Asia)
   - from: MEL

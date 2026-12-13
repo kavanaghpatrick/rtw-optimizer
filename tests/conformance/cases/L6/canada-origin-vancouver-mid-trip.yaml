@@ -1,0 +1,17 @@
+# Rule 3015 4(f) NOTE: travel between USA and Canada is not counted as
+# international. Origin Toronto: one international departure (YYZ-LHR) and one
+# international arrival (HKG-YVR); YVR-SEA and ORD-YYZ do not count. A
+# mid-trip stopover in Vancouver is legal: no paragraph bans returning to the
+# country of origin, and Vancouver is not the point of origin (4(d)).
+ticket:
+  type: DONE3
+  cabin: business
+  origin: YYZ
+  departure: "2027-06-01"
+segments:
+  - {from: YYZ, to: LHR, carrier: BA, date: "2027-06-01", type: stopover}
+  - {from: LHR, to: HKG, carrier: CX, date: "2027-06-06", type: stopover}
+  - {from: HKG, to: YVR, carrier: CX, date: "2027-06-12", type: stopover}
+  - {from: YVR, to: SEA, carrier: AS, date: "2027-06-18", type: transit}
+  - {from: SEA, to: ORD, carrier: AS, date: "2027-06-18", type: transit}
+  - {from: ORD, to: YYZ, carrier: AA, date: "2027-06-19", type: final}

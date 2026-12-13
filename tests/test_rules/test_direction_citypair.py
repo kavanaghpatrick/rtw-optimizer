@@ -1,6 +1,6 @@
 """Tests for CityPairDirectionRule."""
 
-from rtw.models import Itinerary, Ticket, Segment, Severity
+from rtw.models import Itinerary, Segment, Severity, Ticket
 from rtw.rules.direction import CityPairDirectionRule
 from rtw.validator import build_context
 

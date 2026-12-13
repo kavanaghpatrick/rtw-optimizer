@@ -45,7 +45,7 @@ segments:
     carrier: AA
     date: "2026-05-16"
     type: stopover
-    notes: "VIOLATION: backtracking to Hawaii after leaving"
+    notes: "VIOLATION: HNL-SFO-HNL goes back and forth between Hawaii and the mainland (Rule 3015 4(b))"
 
   - from: HNL
     to: JFK

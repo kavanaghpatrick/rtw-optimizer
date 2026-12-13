@@ -1,7 +1,7 @@
 # JQ codeshare fixture: QF-marketed JQ-operated domestic AU flight
 # DONE4 ticket, SYD origin, SYD-MEL on QF with operating_carrier JQ
 # Plating carrier: BA (not restricted)
-# Expected: QFJQCodeshareRule PASS, EligibleCarrierRule PASS (QF is eligible)
+# Expected: qf_jq_codeshare PASS (BA stock is allowed with Jetstar, Rule 3015 15), eligible_carriers PASS (4(j))
 
 ticket:
   type: DONE4
@@ -27,7 +27,7 @@ segments:
     carrier: QF
     date: "2026-06-02"
     type: transit
-    notes: "Qantas to Doha (QF first carrier to avoid QR-first rule)"
+    notes: "Qantas to Doha (QF first carrier to avoid the oneworld.com QR-first booking limit)"
 
   # EU_ME internal
   - from: DOH

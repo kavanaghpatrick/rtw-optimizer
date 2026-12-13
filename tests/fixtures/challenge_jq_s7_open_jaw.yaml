@@ -1,13 +1,13 @@
 # Challenge 4: "JQ + S7 + Open Jaw Cocktail"
-# Tests: EligibleCarrierRule (JQ codeshare + S7 ineligible), QFJQCodeshareRule (IB plating),
-#        OpenJawPairsRule (Africa pair NBO->JNB), ImplicitAsiaRule
+# Tests: eligible_carriers (JQ codeshare + S7 ineligible), qf_jq_codeshare (IB plating),
+#        return_to_origin (Africa open jaw NBO->JNB, Rule 3015 4(c)), implicit_asia
 # NBO origin, DONE4, plating_carrier=IB
-# JQ recognized as QF codeshare -> PASS+INFO
+# QF-marketed, JQ-operated -> permitted codeshare (Rule 3015 4(j))
 # S7 = ineligible (sanctions) -> VIOLATION
-# IB plating + JQ present -> QFJQCodeshare WARNING
+# IB plating + JQ-operated QF -> qf_jq_codeshare VIOLATION (Rule 3015 15)
 # Open jaw NBO->JNB = both Africa -> permitted
 # MEL->DOH triggers implicit Asia (SWP->EU_ME)
-# Overall: FAIL (S7 violation)
+# Overall: FAIL (S7, IB stock with Jetstar, 5 continents on a DONE4, JNB with Europe both ways)
 
 ticket:
   type: DONE4

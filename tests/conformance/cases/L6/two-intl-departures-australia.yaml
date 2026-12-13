@@ -1,0 +1,17 @@
+# Rule 3015 4(f): origin Sydney. SYD-AKL and MEL-LAX are two international
+# departures from Australia, and AKL-MEL and SIN-SYD two international
+# arrivals; only one of each is permitted (the USA exception is for USA
+# origins only). Melbourne is not the point of origin, so 4(d) is not engaged.
+ticket:
+  type: DONE4
+  cabin: business
+  origin: SYD
+  departure: "2027-03-01"
+segments:
+  - {from: SYD, to: AKL, carrier: QF, date: "2027-03-01", type: stopover}
+  - {from: AKL, to: MEL, carrier: QF, date: "2027-03-05", type: transit}
+  - {from: MEL, to: LAX, carrier: QF, date: "2027-03-05", type: stopover}
+  - {from: LAX, to: JFK, carrier: AA, date: "2027-03-10", type: stopover}
+  - {from: JFK, to: LHR, carrier: BA, date: "2027-03-15", type: stopover}
+  - {from: LHR, to: SIN, carrier: BA, date: "2027-03-20", type: transit}
+  - {from: SIN, to: SYD, carrier: QF, date: "2027-03-21", type: final}

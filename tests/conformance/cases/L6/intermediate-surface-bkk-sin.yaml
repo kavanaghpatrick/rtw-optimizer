@@ -1,0 +1,14 @@
+# Rule 3015 4(g): "Intermediate surface sectors are permitted at the
+# passenger's expense." Bangkok to Singapore by train inside Asia.
+ticket:
+  type: DONE3
+  cabin: business
+  origin: LHR
+  departure: "2027-04-01"
+segments:
+  - {from: LHR, to: HKG, carrier: CX, date: "2027-04-01", type: stopover}
+  - {from: HKG, to: BKK, carrier: CX, date: "2027-04-05", type: stopover}
+  - {from: BKK, to: SIN, date: "2027-04-09", type: surface, notes: "train"}
+  - {from: SIN, to: NRT, carrier: JL, date: "2027-04-12", type: stopover}
+  - {from: NRT, to: JFK, carrier: JL, date: "2027-04-17", type: stopover}
+  - {from: JFK, to: LHR, carrier: BA, date: "2027-04-22", type: final}

@@ -1,0 +1,15 @@
+# Rule 3015 15: a ticket via Cuba may not also include American Airlines / American Eagle
+# or Alaska Airlines / Horizon Air flights.
+ticket:
+  type: DONE3
+  cabin: business
+  origin: LHR
+  departure: "2027-04-01"
+  plating_carrier: IB
+segments:
+  - {from: LHR, to: MAD, carrier: IB, date: "2027-04-01", type: transit}
+  - {from: MAD, to: HAV, carrier: IB, date: "2027-04-01", type: stopover}
+  - {from: HAV, to: MIA, carrier: AA, date: "2027-04-06", type: transit}
+  - {from: MIA, to: LAX, carrier: AA, date: "2027-04-06", type: stopover}
+  - {from: LAX, to: HKG, carrier: CX, date: "2027-04-10", type: stopover}
+  - {from: HKG, to: LHR, carrier: CX, date: "2027-04-15", type: final}

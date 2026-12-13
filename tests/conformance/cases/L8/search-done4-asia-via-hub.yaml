@@ -1,0 +1,19 @@
+# L8: a route of the kind `rtw search --cities SYD,JFK,MAD --origin LHR
+# --type DONE4` returns. The must-visit cities are on 3 continents; the
+# Asian hub (HKG) makes the 4th. The search no longer pre-rejects this
+# query with its own continent count; the Validator decides (Rule 3015 0).
+ticket:
+  type: DONE4
+  origin: LHR
+  passengers: 1
+  departure: "2027-03-01"
+  plating_carrier: BA
+segments:
+  - {from: LHR, to: MAD, carrier: BA, date: "2027-03-01", type: stopover}
+  - {from: MAD, to: DOH, carrier: QR, date: "2027-03-04", type: stopover}
+  - {from: DOH, to: HKG, carrier: QR, date: "2027-03-07", type: stopover}
+  - {from: HKG, to: SYD, carrier: CX, date: "2027-03-10", type: stopover}
+  - {from: SYD, to: HND, carrier: JL, date: "2027-03-13", type: stopover}
+  - {from: HND, to: LAX, carrier: JL, date: "2027-03-16", type: stopover}
+  - {from: LAX, to: JFK, carrier: AA, date: "2027-03-19", type: stopover}
+  - {from: JFK, to: LHR, carrier: BA, date: "2027-03-22", type: final}

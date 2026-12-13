@@ -28,13 +28,13 @@ class AlternateDateResult(BaseModel):
 class FlightAvailability(BaseModel):
     """D-class availability for a single flight."""
 
-    carrier: Optional[str] = None
-    flight_number: Optional[str] = None
-    origin: Optional[str] = None
-    destination: Optional[str] = None
-    depart_time: Optional[str] = None
-    arrive_time: Optional[str] = None
-    aircraft: Optional[str] = None
+    carrier: str | None = None
+    flight_number: str | None = None
+    origin: str | None = None
+    destination: str | None = None
+    depart_time: str | None = None
+    arrive_time: str | None = None
+    aircraft: str | None = None
     seats: int = Field(default=0, ge=0, le=9)
     booking_class: str = "D"
     stops: int = Field(default=0, ge=0)
@@ -45,19 +45,19 @@ class DClassResult(BaseModel):
 
     status: DClassStatus
     seats: int = Field(default=0, ge=0, le=9)
-    flight_number: Optional[str] = None
+    flight_number: str | None = None
     carrier: str
     origin: str = Field(min_length=3, max_length=3)
     destination: str = Field(min_length=3, max_length=3)
     # Optional so an error/unknown result can be built for a segment that has
     # no date assigned (e.g. a dateless saved search) without raising.
-    target_date: Optional[datetime.date] = None
+    target_date: datetime.date | None = None
     booking_class: str = "D"
     checked_at: datetime.datetime = Field(
         default_factory=lambda: datetime.datetime.now(datetime.timezone.utc)
     )
     from_cache: bool = False
-    error_message: Optional[str] = None
+    error_message: str | None = None
     alternate_dates: list[AlternateDateResult] = Field(default_factory=list)
     flights: list[FlightAvailability] = Field(default_factory=list)
 
@@ -173,7 +173,7 @@ class DClassResult(BaseModel):
         return f"{bc}{self.seats}"
 
     @property
-    def best_alternate(self) -> Optional[AlternateDateResult]:
+    def best_alternate(self) -> AlternateDateResult | None:
         """Best alternate date with highest seat count, or None."""
         available = [a for a in self.alternate_dates if a.seats > 0]
         if not available:
@@ -188,14 +188,17 @@ class SegmentVerification(BaseModel):
     segment_type: str  # FLOWN, SURFACE, TRANSIT
     origin: str = Field(min_length=3, max_length=3)
     destination: str = Field(min_length=3, max_length=3)
-    carrier: Optional[str] = None
-    flight_number: Optional[str] = None
-    target_date: Optional[datetime.date] = None
-    dclass: Optional[DClassResult] = None
-    # Fallback-class result, populated only when the primary (D) check found no
-    # nonstop seats and the carrier has a fallback class (H on AA, B otherwise).
-    fallback: Optional[DClassResult] = None
-    married_segment_note: Optional[str] = None
+    carrier: str | None = None
+    flight_number: str | None = None
+    target_date: datetime.date | None = None
+    dclass: DClassResult | None = None
+    # Lower-class result (Rule 3015 5(b) downgrade), populated only when the
+    # fare's own class had no nonstop seats: the first lower class scanned
+    # that has seats, else the last one scanned.
+    fallback: DClassResult | None = None
+    # Cabin of the fallback class, e.g. "economy cabin" or "business cabin".
+    fallback_cabin: str | None = None
+    married_segment_note: str | None = None
 
 
 class VerifyOption(BaseModel):
@@ -258,10 +261,10 @@ class VerifyResult(BaseModel):
 
     @property
     def fallback_segments(self) -> list[SegmentVerification]:
-        """Segments where primary (D) is sold out but the fallback class is available.
+        """Segments where the fare's class is sold out but a lower class has seats.
 
-        These are bookable on the rule-mandated fallback (H on AA, B otherwise)
-        even though a D-only scan would mark them unbookable.
+        Rule 3015 5(b) lets the passenger travel in that lower class; the
+        fare for the highest class used applies, without refund.
         """
         return [
             s for s in self.flown_segments
@@ -273,7 +276,7 @@ class VerifyResult(BaseModel):
 
     @property
     def fallback_bookable(self) -> int:
-        """Count of flown segments rescued by fallback-class availability."""
+        """Count of flown segments bookable only as a downgrade (Rule 3015 5(b))."""
         return len(self.fallback_segments)
 
 

@@ -10,7 +10,6 @@ from hypothesis import given, settings, HealthCheck
 import hypothesis.strategies as st
 
 from rtw.models import (
-    CabinClass,
     Itinerary,
     RuleResult,
     Segment,
@@ -146,15 +145,17 @@ def random_segment(draw):
 
 @st.composite
 def random_itinerary(draw):
-    """Generate a random Itinerary with a random ticket and 1-20 segments."""
+    """Generate a random Itinerary with a random ticket and 1-20 segments.
+
+    The cabin is left out: the ticket derives it from the fare basis, and a
+    cabin that conflicts with the fare is rejected at load (Rule 3015 0, 18(a)).
+    """
     ticket_type = draw(st.sampled_from(list(TicketType)))
-    cabin = draw(st.sampled_from(list(CabinClass)))
     origin = draw(random_airport_code())
     passengers = draw(st.integers(min_value=1, max_value=9))
 
     ticket = Ticket(
         type=ticket_type,
-        cabin=cabin,
         origin=origin,
         passengers=passengers,
     )

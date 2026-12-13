@@ -1,0 +1,14 @@
+# Rule 3015 8 note 1: "Minimum 2 stopovers required". Origin London. Only one
+# real stopover (HND); the untyped last leg (model default: stopover) is the
+# arrival home and must not count as the second. Expect: minimum_stopovers.
+ticket:
+  type: DONE3
+  origin: LHR
+  passengers: 1
+  departure: "2027-05-01"
+  plating_carrier: BA
+segments:
+  - {from: LHR, to: HND, carrier: JL, date: "2027-05-01", type: stopover}
+  - {from: HND, to: LAX, carrier: JL, date: "2027-05-15", type: transit}
+  - {from: LAX, to: JFK, carrier: AA, date: "2027-05-15", type: transit}
+  - {from: JFK, to: LHR, carrier: BA, date: "2027-05-16"}

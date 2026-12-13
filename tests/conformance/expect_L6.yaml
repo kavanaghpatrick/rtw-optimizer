@@ -1,0 +1,127 @@
+# L6: origin and destination, surface sectors, country of origin, minimum and
+# maximum stay (Rule 3015 4(c), 4(d), 4(f), 4(g), 6, 7).
+
+# --- 4(c): origin-destination surface sectors, however they are written ---
+- case: cases/L6/od-open-jaw-within-uk.yaml
+  clause: "4(c)"
+  expect: valid
+  note: open jaw London-Manchester, within the country of origin (4(c)a)
+
+- case: cases/L6/od-trailing-surface-within-uk.yaml
+  clause: "4(c)"
+  expect: valid
+  note: same trip with the train home written after the last flight; same verdict
+
+- case: cases/L6/od-leading-surface-within-uk.yaml
+  clause: "4(c)"
+  expect: valid
+  note: leading surface sector inside the country of origin; the first segment need not be flown
+
+- case: cases/L6/od-open-jaw-uk-france.yaml
+  clause: "4(c)"
+  expect: violation
+  rule_ids: [return_to_origin]
+  note: UK-France is not on the 4(c) list
+
+- case: cases/L6/od-trailing-surface-uk-france.yaml
+  clause: "4(c)"
+  expect: violation
+  rule_ids: [return_to_origin]
+  note: writing the Eurostar home as a final surface sector does not make it permitted
+
+- case: cases/L6/od-leading-surface-france-uk.yaml
+  clause: "4(c)"
+  expect: violation
+  rule_ids: [return_to_origin]
+  note: leading surface Paris-London; the fare runs London to Paris, not a permitted pair
+
+# --- 4(d): not via the point of origin ---
+- case: cases/L6/not-via-origin-other-uk-city.yaml
+  clause: "4(d)"
+  expect: valid
+  note: another city in the country of origin is not the point of origin
+
+- case: cases/L6/via-origin-domestic-side-trip.yaml
+  clause: "4(d)"
+  expect: violation
+  rule_ids: [via_origin]
+  note: London-Edinburgh-London-New York passes back through London
+
+- case: cases/L6/via-origin-us-transfer.yaml
+  clause: "4(d)"
+  expect: violation
+  rule_ids: [via_origin]
+  note: the USA exception of 4(f) does not lift 4(d)
+
+# --- 4(f): international departures/arrivals from/to the country of origin ---
+- case: cases/L6/us-exception-transfer-other-city.yaml
+  clause: "4(f)"
+  expect: valid
+  note: USA origin, 2 and 2 with a transfer without stopover at LAX
+
+- case: cases/L6/canada-origin-vancouver-mid-trip.yaml
+  clause: "4(f)"
+  expect: valid
+  note: USA-Canada travel is not international; no ban on returning to the country of origin
+
+- case: cases/L6/two-intl-departures-australia.yaml
+  clause: "4(f)"
+  expect: violation
+  rule_ids: [origin_country_intl_limit]
+  note: two international departures and arrivals for an Australian origin
+
+# --- 4(g): intermediate surface sectors ---
+- case: cases/L6/intermediate-surface-bkk-sin.yaml
+  clause: "4(g)"
+  expect: valid
+  note: intermediate surface sector within Asia
+
+- case: cases/L6/transatlantic-surface-sydney-origin.yaml
+  clause: "4(g)"
+  expect: valid
+  note: one transoceanic surface sector permitted for South West Pacific origins
+
+- case: cases/L6/transatlantic-surface-london-origin.yaml
+  clause: "4(g)"
+  expect: violation
+  rule_ids: [transoceanic_surface]
+  note: transoceanic surface sector not permitted for a London origin
+
+# --- 6: minimum stay (TC1 origins only) ---
+- case: cases/L6/min-stay-tc1-ten-days.yaml
+  clause: "6"
+  expect: valid
+  note: exactly 10 days between first and last international sectors
+
+- case: cases/L6/min-stay-london-origin-eight-days.yaml
+  clause: "6"
+  expect: valid
+  note: no minimum stay outside TC1
+
+- case: cases/L6/min-stay-tc1-open-dated.yaml
+  clause: "6"
+  expect: valid
+  note: open-dated last international sector (5(a)) cannot fail paragraph 6
+
+- case: cases/L6/min-stay-tc1-domestic-first-nine-days.yaml
+  clause: "6"
+  expect: violation
+  rule_ids: [minimum_stay]
+  note: measured between international sectors, not from the first domestic flight
+
+# --- 7: maximum stay (12 calendar months) ---
+- case: cases/L6/max-stay-twelve-months-leap-year.yaml
+  clause: "7"
+  expect: valid
+  note: exactly 12 calendar months across 29 Feb 2028 (366 days)
+
+- case: cases/L6/max-stay-connection-after-limit.yaml
+  clause: "7"
+  expect: valid
+  note: return travel from the last stopover commences on the 12-month date
+
+- case: cases/L6/max-stay-one-day-over.yaml
+  clause: "7"
+  expect: violation
+  rule_ids: [ticket_validity]
+  note: return travel from the last stopover starts one day after 12 months

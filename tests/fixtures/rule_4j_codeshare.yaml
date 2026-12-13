@@ -1,8 +1,8 @@
-# Rule §4(j): Codeshare validation — FAIL + WARNING case
-# JQ (Jetstar) as operating_carrier with QF marketing -> recognized as QF codeshare (INFO)
-# IB as plating_carrier + JQ present -> QFJQCodeshare WARNING (IB stock restricts JQ)
-# S7 carrier -> EligibleCarrier VIOLATION (sanctions, ineligible)
-# Tests: EligibleCarrierRule, QFJQCodeshareRule
+# Rule 3015 4(j) and 15: Codeshare and ticket-stock validation — FAIL case
+# JQ (Jetstar) as operating_carrier with QF marketing -> permitted QF codeshare (4(j))
+# IB as plating_carrier + JQ-operated QF -> qf_jq_codeshare VIOLATION (Rule 3015 15: IB/WY stock cannot be utilized)
+# S7 carrier -> eligible_carriers VIOLATION (not a Rule 3015 carrier)
+# Tests: eligible_carriers, qf_jq_codeshare
 
 ticket:
   type: DONE4
@@ -20,7 +20,7 @@ segments:
     operating_carrier: JQ
     date: "2026-06-01"
     type: transit
-    notes: "QF-marketed, JQ-operated -> codeshare INFO + IB plating WARNING"
+    notes: "QF-marketed, JQ-operated -> permitted codeshare, but not on IB stock (Rule 3015 15)"
 
   # SWP -> EU_ME
   - from: MEL

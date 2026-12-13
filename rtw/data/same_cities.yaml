@@ -1,6 +1,16 @@
-# Same-city airport groups for oneworld Explorer
-# Transfers between airports in the same group are NOT surface sectors
-# Rule 3015: "same city pair" applies to these groups
+# Airports that share one IATA city (metropolitan area) code, e.g. LON = LHR,
+# LGW, STN, LCY, LTN. Source: IATA city codes.
+#
+# What a group decides (Rule 3015, 27 FEB 2026):
+# - The point of origin is a city: ending at LGW on a ticket from LHR
+#   terminates "at the same point" (4(c)), so no origin-destination surface
+#   segment is needed.
+# - "The same city pairs/sectors cannot be flown more than once in the same
+#   direction" (4(i)) compares cities.
+# What it does NOT decide: a change of airport mid-journey (arrive NRT, leave
+# HND) is still a surface segment and uses one of the 16, because 4(h) counts
+# "surface segments between any 2 airports". It is not a flight, so it does
+# not count toward the per-continent flight limits.
 
 TYO:
   - NRT

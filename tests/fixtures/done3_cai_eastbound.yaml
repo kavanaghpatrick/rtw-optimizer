@@ -1,5 +1,8 @@
 # DONE3 - Business Class, 3 continents ex-Cairo (Eastbound)
-# Covers: EU/ME, Asia, SWP — minimum continent count
+# Covers: EU/ME, Asia, North America — minimum continent count.
+# A legal ticket: one Pacific crossing (NRT-ORD) and one Atlantic crossing
+# (ORD-LHR), Rule 3015 4(a); continuous TC2-TC3-TC1-TC2 direction, 4(b);
+# at least 2 stopovers (NRT, ORD), 8.
 # Tests: DONE3 fare, 3-continent routing, business class
 ticket:
   type: DONE3
@@ -11,7 +14,7 @@ segments:
   - from: CAI
     to: AMM
     carrier: RJ
-    type: stopover
+    type: transit
   - from: AMM
     to: DOH
     carrier: QR
@@ -21,18 +24,14 @@ segments:
     carrier: QR
     type: stopover
   - from: NRT
-    to: SYD
+    to: ORD
     carrier: JL
     type: stopover
-  - from: SYD
-    to: SIN
-    carrier: QF
-    type: stopover
-  - from: SIN
-    to: DOH
-    carrier: QR
+  - from: ORD
+    to: LHR
+    carrier: BA
     type: transit
-  - from: DOH
+  - from: LHR
     to: CAI
-    carrier: QR
+    carrier: BA
     type: final

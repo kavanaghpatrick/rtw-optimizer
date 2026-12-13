@@ -137,14 +137,15 @@ def check_itinerary_availability(
     Args:
         itinerary: The RTW itinerary to check.
         booking_class: Override booking class for all segments. When None
-            (default), resolves per carrier from carriers.yaml (D for business
-            on all carriers).
+            (default), uses the ticket's fare basis per carrier (Rule 3015
+            5(b): e.g. D for DONE*, I for IONE3, A or D for First, L for
+            economy).
 
     Returns:
         List of availability dicts (or None) for each segment.
         Surface segments and segments without carriers get None. Never raises.
     """
-    from rtw.carriers import get_booking_class
+    from rtw.booking import fare_booking_class
 
     scraper = ExpertFlyerScraper()
 
@@ -152,7 +153,7 @@ def check_itinerary_availability(
         logger.info("ExpertFlyer credentials not available - returning empty results")
         return [None] * len(itinerary.segments)
 
-    cabin = itinerary.ticket.cabin
+    fare = itinerary.ticket.type
 
     results: list[Optional[dict]] = []
 
@@ -164,8 +165,8 @@ def check_itinerary_availability(
         seg_bc = (
             booking_class
             if booking_class is not None
-            else get_booking_class(
-                seg.carrier, cabin, seg.from_airport, seg.to_airport
+            else fare_booking_class(
+                seg.carrier, fare, seg.from_airport, seg.to_airport
             )
         )
 

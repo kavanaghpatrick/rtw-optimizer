@@ -1,0 +1,14 @@
+# Rule 3015 15: "When JQ operated QF marketed is included in an itinerary IB/WY stock cannot be utilized."
+ticket:
+  type: DONE4
+  cabin: business
+  origin: LHR
+  departure: "2027-04-01"
+  plating_carrier: AS
+segments:
+  - {from: LHR, to: NRT, carrier: JL, date: "2027-04-01", type: stopover}
+  - {from: NRT, to: SYD, carrier: QF, date: "2027-04-05", type: stopover}
+  - {from: SYD, to: MEL, carrier: QF, operating_carrier: JQ, date: "2027-04-09", type: transit}
+  - {from: MEL, to: LAX, carrier: QF, date: "2027-04-09", type: stopover}
+  - {from: LAX, to: JFK, carrier: AA, date: "2027-04-13", type: stopover}
+  - {from: JFK, to: LHR, carrier: BA, date: "2027-04-17", type: final}

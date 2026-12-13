@@ -1,8 +1,8 @@
-# Rule §4(f): Country-of-origin international departure limit — FAIL case
+# Rule 3015 4(f): Country-of-origin international departure limit — FAIL case
 # LHR origin: 2 intl departures from UK (LHR->JFK + MAN->CDG) — limit is 1
 # Also: 2 intl arrivals into UK (DOH->MAN + CDG->LHR) — limit is 1
 # US exception (2 deps if 1 transit) does NOT apply to UK origin
-# Tests: OriginCountryIntlLimitRule VIOLATION (both departures and arrivals)
+# Tests: origin_country_intl_limit VIOLATION (both departures and arrivals)
 
 ticket:
   type: DONE4

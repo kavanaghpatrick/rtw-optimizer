@@ -1,7 +1,7 @@
 # Regression fixture: Caribbean stopover on a DONE3 from London.
 # Antigua (ANU) used to have no continent mapping, so LHR-ANU was treated as a
 # domestic Europe flight: "No Atlantic ocean crossing" and ANU counted as a
-# Europe/Middle East stopover. 01-fare-rules.md §3: North America includes the
+# Europe/Middle East stopover. Rule 3015 0: North America includes the
 # Caribbean. The identical trip via JFK instead of ANU always passed.
 #
 # Route: LHR -> ANU -> MIA -> LAX -> HKG -> LHR (westbound)

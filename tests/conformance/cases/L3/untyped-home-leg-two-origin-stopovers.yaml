@@ -1,0 +1,17 @@
+# Rule 3015 8 note 2: "Maximum 2 stopovers permitted in the continent of origin".
+# Origin London. Stopovers MAD and DOH (Europe/Middle East) plus HND. The last
+# leg has no type (model default: stopover); the arrival home ends the journey
+# and is not a third origin-continent stopover. Expect: legal.
+ticket:
+  type: DONE3
+  origin: LHR
+  passengers: 1
+  departure: "2027-05-01"
+  plating_carrier: BA
+segments:
+  - {from: LHR, to: MAD, carrier: IB, date: "2027-05-01", type: stopover}
+  - {from: MAD, to: DOH, carrier: QR, date: "2027-05-04", type: stopover}
+  - {from: DOH, to: HND, carrier: QR, date: "2027-05-07", type: stopover}
+  - {from: HND, to: LAX, carrier: JL, date: "2027-05-12", type: transit}
+  - {from: LAX, to: JFK, carrier: AA, date: "2027-05-12", type: transit}
+  - {from: JFK, to: LHR, carrier: BA, date: "2027-05-13"}

@@ -1,0 +1,17 @@
+# Rule 3015 0: "The fare to be charged is determined by the highest class
+# travelled and the number of geographic continents"; IONE3 exists for 3
+# continents only. This routing visits Asia, Europe/Middle East, North America
+# and South West Pacific, so it needs DONE4. Expect: continent_count.
+ticket:
+  type: IONE3
+  origin: DEL
+  passengers: 1
+  departure: "2027-04-01"
+  plating_carrier: BA
+segments:
+  - {from: DEL, to: LHR, carrier: BA, date: "2027-04-01", type: stopover}
+  - {from: LHR, to: JFK, carrier: BA, date: "2027-04-05", type: stopover}
+  - {from: JFK, to: LAX, carrier: AA, date: "2027-04-09", type: transit}
+  - {from: LAX, to: SYD, carrier: QF, date: "2027-04-10", type: stopover}
+  - {from: SYD, to: HKG, carrier: CX, date: "2027-04-16", type: stopover}
+  - {from: HKG, to: DEL, carrier: CX, date: "2027-04-20", type: final}

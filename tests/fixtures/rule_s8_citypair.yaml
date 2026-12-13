@@ -1,8 +1,8 @@
-# Rule §8: City-pair direction — FAIL case
+# Rule 3015 4(i): City-pair direction — FAIL case
 # DOH->LHR flown TWICE in same direction = VIOLATION
 # First: DOH->LHR (outbound via EU_ME)
 # Second: DOH->LHR (return leg, same pair same direction)
-# Tests: CityPairDirectionRule VIOLATION
+# Tests: city_pair_direction VIOLATION
 
 ticket:
   type: DONE4

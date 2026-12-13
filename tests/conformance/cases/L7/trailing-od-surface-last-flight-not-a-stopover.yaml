@@ -1,0 +1,20 @@
+# Rule 3015 8 note 2 with a written-out origin-destination surface sector
+# (Rule 3015 4(c)a, within the country of origin). Origin Sydney; Canberra and
+# Melbourne are the 2 stopovers in the continent of origin. The trip ends with
+# CX into Brisbane and a surface sector home. Brisbane is the destination, just
+# as in the open-jaw form, so its "stopover" type must not make the count 3.
+ticket:
+  type: DONE4
+  cabin: business
+  origin: SYD
+  passengers: 1
+  departure: "2027-03-01"
+segments:
+  - {from: SYD, to: CBR, carrier: QF, date: "2027-03-01", type: stopover}
+  - {from: CBR, to: MEL, carrier: QF, date: "2027-03-04", type: stopover}
+  - {from: MEL, to: LAX, carrier: QF, date: "2027-03-08", type: stopover}
+  - {from: LAX, to: JFK, carrier: AA, date: "2027-03-13", type: stopover}
+  - {from: JFK, to: LHR, carrier: BA, date: "2027-03-18", type: stopover}
+  - {from: LHR, to: HKG, carrier: CX, date: "2027-03-23", type: stopover}
+  - {from: HKG, to: BNE, carrier: CX, date: "2027-03-28", type: stopover}
+  - {from: BNE, to: SYD, date: "2027-03-31", type: surface}

@@ -1,12 +1,25 @@
-"""Country-of-origin rules. Rule 3015 §4(f), §6."""
+"""Point and country of origin. Rule 3015 4(d) and 4(f).
+
+4(d) Travel may not be via the point of origin.
+4(f) Only one international departure and one international arrival from/to
+     the country of origin permitted.
+     EXCEPTION: Two permitted for origin USA when one arrival-departure is a
+     transfer without stopover.
+     NOTE: travel between USA and Canada is not counted as international.
+     No more than 4 international transfers from the one country permitted.
+
+There is no ban on visiting another city in the country of origin mid-journey;
+only the 4(f) counts and the 4(d) point-of-origin ban apply.
+"""
 
 from rtw.models import RuleResult, SegmentType, Severity
 from rtw.rules.base import register_rule
-from rtw.continents import get_country, get_country_name
+from rtw.continents import are_same_city, get_country, get_country_name
+from rtw.rules.origin import journey_ends
 
 
 def _is_international(from_country: str, to_country: str) -> bool:
-    """Check if a movement is international (excluding US<->CA exemption)."""
+    """International for 4(f): a border crossing, except USA-Canada (4(f) NOTE)."""
     if from_country == to_country:
         return False
     # US<->CA exemption: movements between US and CA are NOT international
@@ -17,7 +30,7 @@ def _is_international(from_country: str, to_country: str) -> bool:
 
 def _has_us_transfer_without_stopover(segments) -> bool:
     """True if an international arrival into the US connects, without a
-    stopover, to an international departure from the US. Rule 3015 §4(f).
+    stopover, to an international departure from the US. Rule 3015 4(f).
 
     A segment's ``type`` describes the stop at its destination, so the
     arrival leg must be TRANSIT. Domestic US connections in between are
@@ -50,11 +63,18 @@ def _has_us_transfer_without_stopover(segments) -> bool:
 
 @register_rule
 class OriginCountryIntlLimitRule:
-    """Origin country international departure/arrival limit. Rule 3015 §4(f)."""
+    """Rule 3015 4(f): international departures/arrivals from/to the country
+    of origin, and international transfers from any one country.
+
+    A "transfer" is any change of flight at a point, stopover or not (the
+    filing's own phrase "a transfer without stopover" implies transfers can
+    include stopovers), so every international departure from a country is
+    counted toward its limit of 4. Surface sectors are not counted.
+    """
 
     rule_id = "origin_country_intl_limit"
     rule_name = "Origin Country Intl Flights"
-    rule_reference = "Rule 3015 SS4(f)"
+    rule_reference = "Rule 3015 4(f)"
 
     def check(self, itinerary, context) -> list[RuleResult]:
         origin_country = get_country(itinerary.ticket.origin)
@@ -155,7 +175,11 @@ class OriginCountryIntlLimitRule:
                         rule_reference=self.rule_reference,
                         passed=False,
                         severity=Severity.VIOLATION,
-                        message=f"{count} international transfers from {c_name} — limit is 4.",
+                        message=(
+                            f"{count} international transfers from {c_name} — limit is 4 "
+                            "(every international departure from a country counts, "
+                            "stopover or not)."
+                        ),
                         fix_suggestion=f"Reduce international departures from {c_name}.",
                     )
                 )
@@ -178,135 +202,64 @@ class OriginCountryIntlLimitRule:
 
 
 @register_rule
-class OriginCountryReturnRule:
-    """No mid-journey return to origin country. Rule 3015 §6."""
+class ViaPointOfOriginRule:
+    """Rule 3015 4(d): travel may not be via the point of origin.
 
-    rule_id = "origin_country_return"
-    rule_name = "Origin Country Return Ban"
-    rule_reference = "Rule 3015 SS6"
+    The point of origin is the city (same-city airport group) where the first
+    flight departs. Any later point on the journey in that city is a
+    violation: an intermediate arrival or departure, an intermediate surface
+    sector's end, or a stop on a through flight. The journey's final arrival
+    there is the termination, not "via". The USA exception in 4(f) changes
+    only the 4(f) counts and does not lift 4(d).
+    """
+
+    rule_id = "via_origin"
+    rule_name = "Not Via Point of Origin"
+    rule_reference = "Rule 3015 4(d)"
 
     def check(self, itinerary, context) -> list[RuleResult]:
-        origin_country = get_country(itinerary.ticket.origin)
-        if not origin_country:
+        segs = itinerary.segments
+        ends = journey_ends(segs)
+        if not ends.has_flights:
             return [
                 RuleResult(
                     rule_id=self.rule_id,
                     rule_name=self.rule_name,
                     rule_reference=self.rule_reference,
                     passed=True,
-                    severity=Severity.INFO,
-                    message="Origin airport country unknown — skipping return ban check.",
+                    message="No flights to check.",
                 )
             ]
 
-        origin_name = get_country_name(origin_country)
-        segments = itinerary.segments
+        origin = segs[ends.first_flown].from_airport
+        core = list(ends.core())
+        hits: list[tuple[int, str]] = []
+        for i in core:
+            seg = segs[i]
+            points = list(seg.via_airports)
+            if i != core[0]:
+                points.append(seg.from_airport)
+            if i != core[-1]:
+                points.append(seg.to_airport)
+            for point in points:
+                if are_same_city(origin, point):
+                    hits.append((i, point))
 
-        if not segments:
+        if not hits:
             return [
                 RuleResult(
                     rule_id=self.rule_id,
                     rule_name=self.rule_name,
                     rule_reference=self.rule_reference,
                     passed=True,
-                    message="No segments to check.",
+                    message=f"Journey does not pass back through the point of origin ({origin}).",
                 )
             ]
 
-        # Identify "start of journey": walk forward from first segment
-        # while segments stay within origin country (initial departure chain, exempt)
-        initial_departure_end = 0
-        for j in range(len(segments)):
-            seg = segments[j]
-            from_country = get_country(seg.from_airport)
-            to_country = get_country(seg.to_airport)
-            if from_country == origin_country and to_country == origin_country:
-                initial_departure_end = j + 1
-            else:
-                break
-
-        # Identify "end of journey": walk backwards from last segment
-        # while segments touch origin country, mark as final return (exempt)
-        final_return_start = len(segments)
-        for j in range(len(segments) - 1, -1, -1):
-            seg = segments[j]
-            to_country = get_country(seg.to_airport)
-            from_country = get_country(seg.from_airport)
-            if to_country == origin_country or from_country == origin_country:
-                final_return_start = j
-            else:
-                break
-
-        # Check mid-journey segments for returns to origin country
-        # (skip initial departure chain and final return)
-        mid_journey_returns = []
-        transit_returns = 0  # US exception: transit through origin country
-        for i in range(initial_departure_end, final_return_start):
-            seg = segments[i]
-            if seg.is_surface:
-                continue
-            to_country = get_country(seg.to_airport)
-            if to_country == origin_country:
-                mid_journey_returns.append(i)
-                if seg.type == SegmentType.TRANSIT:
-                    transit_returns += 1
-
-        if not mid_journey_returns:
-            return [
-                RuleResult(
-                    rule_id=self.rule_id,
-                    rule_name=self.rule_name,
-                    rule_reference=self.rule_reference,
-                    passed=True,
-                    message=f"No mid-journey return to {origin_name}.",
-                )
-            ]
-
-        # US exception: 1 transit (not stopover) permitted
-        if origin_country == "US" and len(mid_journey_returns) == 1 and transit_returns == 1:
-            return [
-                RuleResult(
-                    rule_id=self.rule_id,
-                    rule_name=self.rule_name,
-                    rule_reference=self.rule_reference,
-                    passed=True,
-                    severity=Severity.INFO,
-                    message=f"1 mid-journey transit through {origin_name} — US exception permits this.",
-                )
-            ]
-
-        # For non-US, or US with multiple returns, or US with stopover
-        if origin_country == "US" and transit_returns < len(mid_journey_returns):
-            # Some are stopovers, not just transits
-            return [
-                RuleResult(
-                    rule_id=self.rule_id,
-                    rule_name=self.rule_name,
-                    rule_reference=self.rule_reference,
-                    passed=False,
-                    severity=Severity.VIOLATION,
-                    message=f"{len(mid_journey_returns)} mid-journey return(s) to {origin_name}. "
-                    f"US allows 1 transit only (not stopovers).",
-                    fix_suggestion=f"Remove mid-journey stopovers in {origin_name}. Only 1 transit permitted for US origin.",
-                    segments_involved=mid_journey_returns,
-                )
-            ]
-
-        if origin_country == "US" and len(mid_journey_returns) > 1:
-            return [
-                RuleResult(
-                    rule_id=self.rule_id,
-                    rule_name=self.rule_name,
-                    rule_reference=self.rule_reference,
-                    passed=False,
-                    severity=Severity.VIOLATION,
-                    message=f"{len(mid_journey_returns)} mid-journey returns to {origin_name} — US allows at most 1 transit.",
-                    fix_suggestion=f"Reduce mid-journey returns to {origin_name} to at most 1 transit.",
-                    segments_involved=mid_journey_returns,
-                )
-            ]
-
-        # Non-US: any mid-journey return is violation
+        involved = sorted({i for i, _ in hits})
+        where = ", ".join(
+            f"segment {i + 1} {segs[i].from_airport}->{segs[i].to_airport}" for i in involved
+        )
         return [
             RuleResult(
                 rule_id=self.rule_id,
@@ -314,9 +267,15 @@ class OriginCountryReturnRule:
                 rule_reference=self.rule_reference,
                 passed=False,
                 severity=Severity.VIOLATION,
-                message=f"Mid-journey return to {origin_name} not permitted.",
-                fix_suggestion=f"Remove segments returning to {origin_name} mid-journey. "
-                f"Final return at end of journey is exempt.",
-                segments_involved=mid_journey_returns,
+                message=(
+                    f"Travel passes back through the point of origin ({origin}) mid-journey "
+                    f"({where}); travel may not be via the point of origin."
+                ),
+                fix_suggestion=(
+                    f"Route the journey so it touches {origin} (or any airport in the same "
+                    "city) only at the start and the end, e.g. connect elsewhere or start "
+                    "from the other city instead."
+                ),
+                segments_involved=involved,
             )
         ]

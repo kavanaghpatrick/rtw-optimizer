@@ -324,13 +324,6 @@ class TestV3RuleDetails:
         assert all(r.passed for r in results)
         assert "No same-city airport changes" in results[0].message
 
-    def test_hemisphere_revisit_passes(self):
-        """hemisphere_revisit: no backtracking detected."""
-        results = self._get_results("hemisphere_revisit")
-        assert all(r.passed for r in results), (
-            f"hemisphere_revisit should pass: {[r.message for r in results if not r.passed]}"
-        )
-
     def test_eligible_carriers_passes(self):
         """eligible_carriers: all carriers (RJ, QR, JL, CX, FJ, AA, IB) are oneworld."""
         results = self._get_results("eligible_carriers")
@@ -364,7 +357,7 @@ class TestV3RuleDetails:
         assert any("4" in r.message for r in results)
 
     def test_ticket_validity_passes(self):
-        """ticket_validity: trip duration is within 10-365 days."""
+        """ticket_validity: return travel from the last stopover starts within 12 months (Rule 3015 7)."""
         results = self._get_results("ticket_validity")
         assert all(r.passed for r in results), (
             f"ticket_validity should pass: {[r.message for r in results if not r.passed]}"
@@ -527,10 +520,12 @@ class TestV3Geography:
 
 
 class TestV3SameCityGaps:
-    """Original V3 with NRT->HND and TSA->TPE airport changes (Rule 3015 §4).
+    """Original V3 with NRT->HND and TSA->TPE airport changes (Rule 3015 4(h)).
 
-    Each airport change is an implicit surface sector: 16 listed + 2 = 18
-    segments, and Asia = 3 listed + 2 implicit = 5 (limit 4).
+    Each airport change is an unlisted surface segment: 16 listed + 2 = 18
+    segments, over the 16. Surface segments count toward the 16 only; the
+    per-continent limits count free flights within the continent, so Asia
+    stays at 3 flights (limit 4).
     """
 
     @pytest.fixture(autouse=True)
@@ -560,11 +555,13 @@ class TestV3SameCityGaps:
         assert len(results) == 1 and not results[0].passed
         assert "= 18 segments" in results[0].message
 
-    def test_asia_limit_exceeded_by_gaps(self):
-        assert self.ctx.segments_per_continent[Continent.ASIA] == 5
+    def test_airport_changes_do_not_count_toward_asia_limit(self):
+        """Rule 3015 4(h): "Free flight segments within each continent are
+        limited"; the two airport changes count toward the 16 only."""
+        assert self.ctx.segments_per_continent[Continent.ASIA] == 3
         asia = [r for r in self._results("per_continent_limit") if r.message.startswith("Asia")]
-        assert len(asia) == 1 and not asia[0].passed
-        assert "2 implicit airport-change surface sectors" in asia[0].message
+        assert len(asia) == 1 and asia[0].passed
+        assert asia[0].message == "Asia: 3/4 flights within the continent."
 
     def test_same_city_resolution_warns(self):
         results = self._results("same_city_resolution")

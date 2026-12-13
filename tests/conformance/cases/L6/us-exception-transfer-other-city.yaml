@@ -1,0 +1,14 @@
+# Rule 3015 4(f) EXCEPTION: origin USA, two international departures and two
+# international arrivals, because HND-LAX connects without stopover to LAX-MEX.
+# Los Angeles is not the point of origin, so 4(d) is not engaged.
+ticket:
+  type: DONE3
+  cabin: business
+  origin: DFW
+  departure: "2027-06-01"
+segments:
+  - {from: DFW, to: LHR, carrier: AA, date: "2027-06-01", type: stopover}
+  - {from: LHR, to: HND, carrier: JL, date: "2027-06-06", type: stopover}
+  - {from: HND, to: LAX, carrier: JL, date: "2027-06-12", type: transit}
+  - {from: LAX, to: MEX, carrier: AA, date: "2027-06-12", type: stopover}
+  - {from: MEX, to: DFW, carrier: AA, date: "2027-06-18", type: final}

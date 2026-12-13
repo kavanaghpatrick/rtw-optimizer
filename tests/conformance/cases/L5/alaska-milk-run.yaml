@@ -1,0 +1,12 @@
+# Rule 3015 4(k): Alaska Airlines' Southeast Alaska "milk run" SEA-KTN-WRG-PSG-JNU,
+# then JNU-SEA. One flight into Alaska and one out; the rest are inside it.
+ticket: {type: DONE3, cabin: business, origin: LHR, departure: "2027-07-01", plating_carrier: BA}
+segments:
+  - {from: LHR, to: SEA, carrier: BA, date: "2027-07-01", type: stopover}
+  - {from: SEA, to: KTN, carrier: AS, date: "2027-07-04", type: transit}
+  - {from: KTN, to: WRG, carrier: AS, date: "2027-07-04", type: transit}
+  - {from: WRG, to: PSG, carrier: AS, date: "2027-07-04", type: transit}
+  - {from: PSG, to: JNU, carrier: AS, date: "2027-07-04", type: stopover}
+  - {from: JNU, to: SEA, carrier: AS, date: "2027-07-09", type: transit}
+  - {from: SEA, to: NRT, carrier: JL, date: "2027-07-09", type: stopover}
+  - {from: NRT, to: LHR, carrier: JL, date: "2027-07-15", type: final}

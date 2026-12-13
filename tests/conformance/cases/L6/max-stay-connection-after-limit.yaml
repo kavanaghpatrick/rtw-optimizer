@@ -1,0 +1,13 @@
+# Rule 3015 7: return travel from the last stopover point (Los Angeles) starts
+# on 10 Jan 2028, the 12-month date; the overnight connection home on 11 Jan
+# is part of return travel that commenced in time: permitted.
+ticket:
+  type: DONE3
+  cabin: business
+  origin: LHR
+  departure: "2027-01-10"
+segments:
+  - {from: LHR, to: HKG, carrier: CX, date: "2027-01-10", type: stopover}
+  - {from: HKG, to: LAX, carrier: CX, date: "2027-06-01", type: stopover}
+  - {from: LAX, to: JFK, carrier: AA, date: "2028-01-10", type: transit}
+  - {from: JFK, to: LHR, carrier: BA, date: "2028-01-11", type: final}

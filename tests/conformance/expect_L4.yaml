@@ -1,0 +1,82 @@
+# Lane L4: segment counting and continent counting (rtw/validator.py,
+# rtw/rules/segments.py). Format: see test_conformance.py.
+
+# --- 4(h): per-continent limits count free FLIGHT segments only ---
+- case: cases/L4/asia-four-flights-plus-surface.yaml
+  clause: "4(h)"
+  expect: valid
+  note: a train within Asia counts toward the 16, not toward Asia's 4 flights
+  continent_count: 3
+
+- case: cases/L4/asia-four-flights-plus-airport-change.yaml
+  clause: "4(h)"
+  expect: valid
+  note: an unlisted NRT->HND airport change is a surface segment, not a flight
+
+- case: cases/L4/asia-five-flights.yaml
+  clause: "4(h)"
+  expect: violation
+  rule_ids: [per_continent_limit]
+
+# --- 4(h): the 16 counts surface segments between any 2 airports, listed or not ---
+- case: cases/L4/v3-surface-unlisted.yaml
+  clause: "4(h)"
+  expect: valid
+  warnings: [segment_connectivity]
+  note: 15 flights + unlisted JFK->MCO surface = 16, same as when it is listed
+
+- case: cases/L4/v3-extra-unlisted-gap.yaml
+  clause: "4(h)"
+  expect: violation
+  rule_ids: [segment_count]
+  warnings: [segment_connectivity]
+  note: 16 listed + unlisted PHL->JFK ground move = 17
+
+- case: cases/L4/gap-before-surface.yaml
+  clause: "4(h)"
+  expect: valid
+  warnings: [segment_connectivity]
+  note: an unlisted move just before a listed surface sector is counted and pointed out
+
+# --- 4(c) with 4(h): the origin-destination surface segment counts toward the 16,
+#     whether it is listed or the trip is written as an open jaw ---
+- case: cases/L4/od-open-jaw-16.yaml
+  clause: "4(c)"
+  expect: valid
+  note: 15 listed + unlisted AMM->CAI origin-destination surface = 16
+
+- case: cases/L4/od-listed-surface-16.yaml
+  clause: "4(c)"
+  expect: valid
+  note: same trip with the AMM->CAI surface listed = 16
+
+- case: cases/L4/od-open-jaw-17.yaml
+  clause: "4(h)"
+  expect: violation
+  rule_ids: [segment_count]
+  note: 16 listed + unlisted AMM->CAI origin-destination surface = 17
+
+- case: cases/L4/od-listed-surface-17.yaml
+  clause: "4(h)"
+  expect: violation
+  rule_ids: [segment_count]
+  note: same trip with the AMM->CAI surface listed = 17
+
+# --- 0: travel between SWP and Europe/Middle East by surface counts Asia ---
+- case: cases/L4/implied-asia-surface-done4.yaml
+  clause: "0"
+  expect: valid
+  continent_count: 4
+
+- case: cases/L4/implied-asia-surface-done3.yaml
+  clause: "0"
+  expect: violation
+  rule_ids: [continent_count]
+  continent_count: 4
+
+- case: cases/L4/implied-asia-unlisted-gap-done3.yaml
+  clause: "0"
+  expect: violation
+  rule_ids: [continent_count]
+  warnings: [segment_connectivity]
+  continent_count: 4

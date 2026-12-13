@@ -5,7 +5,7 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 
-from rtw.models import CabinClass
+from rtw.models import TicketType
 from rtw.scraper.expertflyer import SessionExpiredError
 from rtw.verify.models import (
     DClassResult,
@@ -382,12 +382,13 @@ class TestFallbackScan:
         assert result.segments[0].fallback.booking_class == "B"
 
     def test_first_on_ib_scans_d_then_y(self):
-        """AONE on IB books D (Rule 3015 §5(b)), and First falls back to Y."""
+        """AONE on IB books D (Rule 3015 5(b)); with no separate business
+        code the next check is the last economy step, Y."""
         results = [
             _make_dclass(DClassStatus.NOT_AVAILABLE, 0, carrier="IB", origin="MAD", dest="JFK"),
             _make_dclass(DClassStatus.AVAILABLE, 3, carrier="IB", origin="MAD", dest="JFK"),
         ]
-        verifier, scraper = self._verifier(results, cabin=CabinClass.FIRST)
+        verifier, scraper = self._verifier(results, fare=TicketType.AONE4)
         option = VerifyOption(
             option_id=1, segments=[_make_segment("MAD", "JFK", carrier="IB")]
         )
@@ -395,20 +396,86 @@ class TestFallbackScan:
         calls = scraper.check_availability.call_args_list
         assert [c[1]["booking_class"] for c in calls] == ["D", "Y"]
         assert result.segments[0].fallback.booking_class == "Y"
+        assert result.segments[0].fallback_cabin == "economy cabin"
 
-    def test_first_on_ay_domestic_scans_y_without_fallback(self):
-        """AY domestic First books Y, so a Y0 has no further fallback to scan."""
+    def test_first_on_ay_domestic_scans_y_then_economy_l(self):
+        """AY domestic First books Y; the lower class's own code is L (5(b))."""
         results = [
             _make_dclass(DClassStatus.NOT_AVAILABLE, 0, carrier="AY", origin="HEL", dest="OUL"),
+            _make_dclass(DClassStatus.NOT_AVAILABLE, 0, carrier="AY", origin="HEL", dest="OUL"),
         ]
-        verifier, scraper = self._verifier(results, cabin=CabinClass.FIRST)
+        verifier, scraper = self._verifier(results, fare=TicketType.AONE3)
         option = VerifyOption(
             option_id=1, segments=[_make_segment("HEL", "OUL", carrier="AY")]
         )
         result = verifier.verify_option(option)
-        assert scraper.check_availability.call_count == 1
-        assert scraper.check_availability.call_args_list[0][1]["booking_class"] == "Y"
+        calls = scraper.check_availability.call_args_list
+        assert [c[1]["booking_class"] for c in calls] == ["Y", "L"]
+        assert result.segments[0].fallback.booking_class == "L"
+        assert result.fallback_bookable == 0
+
+    def test_first_on_ba_checks_business_before_y(self):
+        """5(b) NOTE: a First passenger drops to business D before economy Y."""
+        results = [
+            _make_dclass(DClassStatus.NOT_AVAILABLE, 0, carrier="BA", origin="LHR", dest="JFK"),
+            _make_dclass(DClassStatus.AVAILABLE, 4, carrier="BA", origin="LHR", dest="JFK"),
+        ]
+        verifier, scraper = self._verifier(results, fare=TicketType.AONE4)
+        option = VerifyOption(
+            option_id=1, segments=[_make_segment("LHR", "JFK", carrier="BA")]
+        )
+        result = verifier.verify_option(option)
+        calls = scraper.check_availability.call_args_list
+        assert [c[1]["booking_class"] for c in calls] == ["A", "D"]
+        seg = result.segments[0]
+        assert seg.fallback.booking_class == "D"
+        assert seg.fallback_cabin == "business cabin"
+        assert result.fallback_bookable == 1
+
+    def test_first_on_ba_falls_through_to_y(self):
+        results = [
+            _make_dclass(DClassStatus.NOT_AVAILABLE, 0, carrier="BA", origin="LHR", dest="JFK"),
+            _make_dclass(DClassStatus.NOT_AVAILABLE, 0, carrier="BA", origin="LHR", dest="JFK"),
+            _make_dclass(DClassStatus.AVAILABLE, 9, carrier="BA", origin="LHR", dest="JFK"),
+        ]
+        verifier, scraper = self._verifier(results, fare=TicketType.AONE4)
+        option = VerifyOption(
+            option_id=1, segments=[_make_segment("LHR", "JFK", carrier="BA")]
+        )
+        result = verifier.verify_option(option)
+        calls = scraper.check_availability.call_args_list
+        assert [c[1]["booking_class"] for c in calls] == ["A", "D", "Y"]
+        assert result.segments[0].fallback.booking_class == "Y"
+        assert result.segments[0].fallback_cabin == "economy cabin"
+
+    def test_economy_fare_checks_l_and_nothing_lower(self):
+        """F04: a LONE search checks L, not D, and has no lower class."""
+        results = [
+            _make_dclass(DClassStatus.NOT_AVAILABLE, 0, carrier="BA", origin="LHR", dest="JFK"),
+        ]
+        verifier, scraper = self._verifier(results, fare=TicketType.LONE4)
+        option = VerifyOption(
+            option_id=1, segments=[_make_segment("LHR", "JFK", carrier="BA")]
+        )
+        result = verifier.verify_option(option)
+        calls = scraper.check_availability.call_args_list
+        assert [c[1]["booking_class"] for c in calls] == ["L"]
         assert result.segments[0].fallback is None
+
+    def test_ione3_checks_i_then_economy_l_never_b(self):
+        """IONE3 books I; the B/H step is for DONE* fares only (5(b))."""
+        results = [
+            _make_dclass(DClassStatus.NOT_AVAILABLE, 0, carrier="AA", origin="JFK", dest="LAX"),
+            _make_dclass(DClassStatus.AVAILABLE, 5, carrier="AA", origin="JFK", dest="LAX"),
+        ]
+        verifier, scraper = self._verifier(results, fare=TicketType.IONE3)
+        option = VerifyOption(
+            option_id=1, segments=[_make_segment("JFK", "LAX", carrier="AA")]
+        )
+        result = verifier.verify_option(option)
+        calls = scraper.check_availability.call_args_list
+        assert [c[1]["booking_class"] for c in calls] == ["I", "L"]
+        assert result.segments[0].fallback_cabin == "economy cabin"
 
     def test_no_fallback_when_primary_available(self):
         """No second scan when the primary class already has seats."""

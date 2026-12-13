@@ -1,0 +1,14 @@
+# Rule 3015 4(g): transoceanic surface sectors between TC1 and TC2 are not
+# permitted for travel originating outside the South West Pacific. New York to
+# Madrid by sea, then home to London.
+ticket:
+  type: DONE3
+  cabin: business
+  origin: LHR
+  departure: "2027-04-01"
+segments:
+  - {from: LHR, to: HKG, carrier: CX, date: "2027-04-01", type: stopover}
+  - {from: HKG, to: LAX, carrier: CX, date: "2027-04-06", type: stopover}
+  - {from: LAX, to: JFK, carrier: AA, date: "2027-04-11", type: stopover}
+  - {from: JFK, to: MAD, date: "2027-04-14", type: surface, notes: "ship"}
+  - {from: MAD, to: LHR, carrier: IB, date: "2027-04-22", type: final}

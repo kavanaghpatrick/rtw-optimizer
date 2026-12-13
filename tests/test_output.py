@@ -62,6 +62,7 @@ def validation_report(v3) -> ValidationReport:
             rule_name="Backtracking",
             passed=False,
             severity=Severity.WARNING,
+            rule_reference="Rule 3015 4(b)",
             message="NAN-FUN-NAN appears to backtrack within SWP.",
             fix_suggestion="Acceptable for island hopping; verify with agent.",
             segments_involved=[7, 8],
@@ -169,7 +170,7 @@ def segment_values() -> list[SegmentValue]:
             carrier="FJ",
             estimated_j_cost_usd=300,
             verdict="Low",
-            suggestion="ATR-72 single class — no J product",
+            suggestion="Short hop on an ATR-72",
             source="reference",
         ),
         SegmentValue(
@@ -350,6 +351,41 @@ class TestPlainFormatter:
         out = fmt.format_validation(validation_report)
         assert "island hopping" in out
 
+    def test_validation_cites_2026_paragraph(self, fmt, validation_report):
+        """Issues show the rule's paragraph id in the 2026 filing's format."""
+        out = fmt.format_validation(validation_report)
+        assert "[WARNING] Backtracking  (Rule 3015 4(b))" in out
+        assert "§" not in out
+
+    def test_validation_counts_checks_not_rules(self, fmt, validation_report):
+        """One rule can report several results, so the summary counts checks
+        and names the number of distinct rules separately."""
+        report = validation_report.model_copy(
+            update={"results": validation_report.results + [validation_report.results[0]]}
+        )
+        out = fmt.format_validation(report)
+        assert "Checks:     5/7 passed (6 rules)" in out
+        assert "Rules:" not in out
+
+    def test_validation_segments_include_unlisted(self, fmt):
+        """An open jaw's origin-destination surface segment is shown in the
+        summary total, as the 4(h) check counts it."""
+        from pathlib import Path
+
+        import yaml
+
+        from rtw.validator import Validator
+
+        path = Path(__file__).parent / "conformance" / "cases" / "L4" / "od-open-jaw-17.yaml"
+        itin = Itinerary(**yaml.safe_load(path.read_text()))
+        out = fmt.format_validation(Validator().validate(itin))
+        assert "15 flown, 1 surface + 1 unlisted surface = 17 total (max 16)" in out
+
+    def test_cost_plating_not_set(self, fmt, cost_estimate):
+        """An estimate with no plating carrier says so instead of inventing one."""
+        out = fmt.format_cost(cost_estimate.model_copy(update={"plating_carrier": ""}))
+        assert "Plating Carrier: not set" in out
+
     def test_ntp_non_empty(self, fmt, ntp_estimates):
         out = fmt.format_ntp(ntp_estimates)
         assert len(out) > 0
@@ -431,6 +467,15 @@ class TestJsonFormatter:
         data = json.loads(out)
         assert "results" in data
         assert len(data["results"]) == 6
+
+    def test_validation_counts_checks_and_rules(self, fmt, validation_report):
+        """total_checks is the number of results; total_rules the distinct rule ids."""
+        report = validation_report.model_copy(
+            update={"results": validation_report.results + [validation_report.results[0]]}
+        )
+        data = json.loads(fmt.format_validation(report))
+        assert data["summary"]["total_checks"] == 7
+        assert data["summary"]["total_rules"] == 6
 
     def test_validation_result_fields(self, fmt, validation_report):
         out = fmt.format_validation(validation_report)

@@ -29,6 +29,39 @@ class TestQRNotFirst:
         results = QRNotFirstRule().check(itin, ctx)
         assert any(not r.passed for r in results)
 
+    def test_qr_first_is_a_practice_warning(self):
+        """Not in Rule 3015: a WARNING citing the oneworld.com FAQ, never a VIOLATION."""
+        from rtw.models import Severity
+
+        segs = [
+            {"from": "LHR", "to": "DOH", "carrier": "QR"},
+            {"from": "DOH", "to": "LHR", "carrier": "QR"},
+        ]
+        itin = _make_itinerary(segs, origin="LHR")
+        results = QRNotFirstRule().check(itin, build_context(itin))
+        assert len(results) == 1
+        assert results[0].severity == Severity.WARNING
+        assert results[0].rule_reference == "Practice: oneworld.com Round the World FAQ"
+        assert "Doha" in results[0].message
+
+    def test_qr_operated_first_flight_warns(self):
+        segs = [
+            {"from": "LHR", "to": "DOH", "carrier": "BA", "operating_carrier": "QR"},
+            {"from": "DOH", "to": "LHR", "carrier": "BA"},
+        ]
+        itin = _make_itinerary(segs, origin="LHR")
+        results = QRNotFirstRule().check(itin, build_context(itin))
+        assert not results[0].passed
+
+    def test_qr_later_in_trip_passes(self):
+        segs = [
+            {"from": "LHR", "to": "AMM", "carrier": "RJ"},
+            {"from": "AMM", "to": "DOH", "carrier": "QR"},
+        ]
+        itin = _make_itinerary(segs, origin="LHR")
+        results = QRNotFirstRule().check(itin, build_context(itin))
+        assert all(r.passed for r in results)
+
 
 class TestEligibleCarriers:
     def test_v3_all_eligible(self, v3_itinerary):
@@ -182,47 +215,48 @@ class TestWYCarrier:
 
 
 class TestHACarrier:
-    """Hawaiian Airlines (HA) joined oneworld 2026-04-22 as 16th full member."""
+    """Hawaiian (HA) is not named in the 27 FEB 2026 Rule 3015 filing (0, 4, 4(j))."""
 
-    def test_ha_is_eligible(self):
-        """HA should be eligible for oneworld Explorer post-2026-04-22."""
+    def test_ha_marketed_is_violation(self):
+        from rtw.models import Severity
+
         segs = [
             {"from": "HNL", "to": "NRT", "carrier": "HA"},
             {"from": "NRT", "to": "HNL", "carrier": "HA"},
         ]
         itin = _make_itinerary(segs, origin="HNL")
-        ctx = build_context(itin)
-        results = EligibleCarrierRule().check(itin, ctx)
-        assert all(r.passed for r in results), "HA should be eligible"
+        results = EligibleCarrierRule().check(itin, build_context(itin))
+        bad = [r for r in results if not r.passed and r.severity == Severity.VIOLATION]
+        assert len(bad) == 2
+        # The fix must not tell the user to relabel the flight as AS: an AS
+        # flight operated by Hawaiian is also a violation (4(j)).
+        assert all("operated by AS" in r.fix_suggestion for r in bad)
+        assert not any("Use carrier: AS" in r.fix_suggestion for r in bad)
 
-    def test_ha_carrier_data_complete(self):
-        """HA should have all required carrier fields."""
+    def test_ha_carrier_data(self):
         import yaml
         from pathlib import Path
 
         carriers_path = Path(__file__).parent.parent.parent / "rtw" / "data" / "carriers.yaml"
         with open(carriers_path) as f:
             carriers = yaml.safe_load(f)
-        ha = carriers.get("HA", {})
-        assert ha.get("name") == "Hawaiian Airlines"
-        assert ha.get("alliance") == "oneworld"
-        assert ha.get("eligible") is True
-        assert ha.get("ntp_method") in ("distance", "revenue")
-        assert ha.get("rtw_booking_classes") is not None
-        assert ha.get("yq_tier") is not None
-        assert ha.get("yq_estimate_per_segment") is not None
+        ha = carriers["HA"]
+        assert ha["eligible"] is False
+        assert ha["retired_code"] is True
+        assert ha["successor"] == "AS"
 
-    def test_ha_segment_in_mixed_itinerary_passes(self):
-        """Full oneworld itinerary that includes an HA-operated Pacific leg validates."""
-        segs = [
-            {"from": "LAX", "to": "HNL", "carrier": "HA"},
-            {"from": "HNL", "to": "SYD", "carrier": "HA"},
-            {"from": "SYD", "to": "LAX", "carrier": "QF"},
-        ]
-        itin = _make_itinerary(segs, origin="LAX", ticket_type="DONE3")
-        ctx = build_context(itin)
-        results = EligibleCarrierRule().check(itin, ctx)
-        assert all(r.passed for r in results), "HA mixed itinerary should pass eligibility"
+    def test_as_marketed_ha_operated_is_violation(self):
+        """4(j): an AS codeshare operated by a carrier the filing does not name."""
+        segs = [{"from": "HNL", "to": "NRT", "carrier": "AS", "operating_carrier": "HA"}]
+        itin = _make_itinerary(segs, origin="HNL")
+        results = EligibleCarrierRule().check(itin, build_context(itin))
+        assert any(not r.passed and "HA" in r.message for r in results)
+
+    def test_as_marketed_without_operator_passes(self):
+        segs = [{"from": "HNL", "to": "NRT", "carrier": "AS"}]
+        itin = _make_itinerary(segs, origin="HNL")
+        results = EligibleCarrierRule().check(itin, build_context(itin))
+        assert all(r.passed for r in results)
 
 
 class TestS7Carrier:
@@ -263,7 +297,7 @@ class TestTicketValidity:
 
 
 class TestFallbackClassSchema:
-    """Every eligible carrier must define a business fallback class (Rule 3015)."""
+    """Every eligible carrier must define a business fallback class (Rule 3015 5(b) NOTE)."""
 
     @staticmethod
     def _carriers():

@@ -4,8 +4,10 @@ Generates phone scripts (natural-language instructions for calling the airline)
 and Amadeus GDS commands for booking an RTW itinerary.
 
 Data loaded from:
-- rtw/data/carriers.yaml (booking classes per carrier)
+- rtw/data/carriers.yaml (booking classes per carrier, via rtw.carriers)
 - rtw/data/same_cities.yaml (same-city airport groups for warnings)
+
+Rule 3015 references are to the 27 FEB 2026 filing (paragraph ids as printed).
 """
 
 from pathlib import Path
@@ -14,16 +16,115 @@ from typing import Optional
 import yaml
 from pydantic import BaseModel, Field
 
-from rtw.models import CabinClass, Itinerary, SegmentType
+from rtw.models import CabinClass, Itinerary, SegmentType, TicketType
+from rtw.validator import build_legs
 
 _DATA_DIR = Path(__file__).parent / "data"
 
 # Round-the-world global indicator and the mandatory ticket endorsement are
 # first-party facts, quoted verbatim from carrier/alliance agent references
-# (Qantas oneworld clue card; oneworld alliance Rule 3015 §18). See
-# docs/kb-owe-rtw-gds-firstparty.md.
+# (Qantas oneworld clue card; Rule 3015 18(b): "Valid on oneworld only / non
+# ref in the endorsement box"). See docs/kb-owe-rtw-gds-firstparty.md.
 _RTW_GLOBAL_INDICATOR = "RW"
 _RTW_ENDORSEMENT = "VALID ON ONEWORLD ONLY / NON REF"
+
+# Married segments are a GDS feature, not part of Rule 3015. First-party
+# source: Amadeus Service Hub, "Understanding married segments (Cryptic)"
+# (https://servicehub.amadeus.com/c/portal/view-solution/897686): "Some
+# airlines offer more availability on flight segments if they are sold as part
+# of a connecting flight ... If segments are married, you cannot cancel,
+# price, rebook or issue a segment individually."
+_MARRIED_SEGMENTS_SOURCE = "Practice: Amadeus Service Hub, married segments"
+
+# Shown when the itinerary names no plating carrier. Rule 3015 15 limits the
+# ticket stock, so the script does not pick one.
+_PLATING_NOT_SET = "not set (agent to choose; see Rule 3015 15)"
+
+ECONOMY_CABIN = "economy cabin"
+BUSINESS_CABIN = "business cabin"
+
+
+# --- Booking codes (Rule 3015 5(b)) ---
+
+
+def fare_booking_class(
+    carrier: str | None,
+    fare: TicketType,
+    from_airport: str | None = None,
+    to_airport: str | None = None,
+) -> str | None:
+    """The fare's own booking code on one flight (Rule 3015 5(b) table).
+
+    The code follows the fare basis, never a separately entered cabin: the
+    column comes from ``TicketType`` (first / DONE* business / IONE3 /
+    economy) and the letter from carriers.yaml via rtw.carriers. Returns None
+    for a surface sector (no carrier).
+    """
+    if carrier is None:
+        return None
+    from rtw.carriers import get_booking_class
+
+    return get_booking_class(
+        carrier, fare.cabin, from_airport, to_airport, fare_basis=fare.value
+    )
+
+
+def downgrade_classes(
+    carrier: str | None,
+    fare: TicketType,
+    from_airport: str | None = None,
+    to_airport: str | None = None,
+) -> list[tuple[str, str]]:
+    """Lower booking codes the fare may use when its own code is unavailable.
+
+    Rule 3015 5(b) NOTE: "For flights where First or Business Class is not
+    offered or available, passengers may travel in a lower class, in the
+    applicable booking code for that lower class. Where the applicable
+    booking class for the lower class is not available, passengers travelling
+    on First Class fares may book Y Class. Passengers travelling on DONE*
+    Business Class fares may book B Class (except AA) or H Class on AA. The
+    fare for the highest class used applies, without compensation."
+
+    So, in order:
+    - First (AONE*): the business code, then the economy code, then Y.
+    - Business (DONE*): the economy code, then B (H on AA).
+    - Business (IONE3): the economy code only (the B/H step is for DONE*).
+    - Economy (LONE*): nothing lower.
+
+    Each entry is ``(booking code, cabin label)``. Codes equal to the fare's
+    own code, or repeated, are dropped (e.g. FJ First already books D, so its
+    first step down is economy).
+    """
+    if carrier is None or fare.cabin == CabinClass.ECONOMY:
+        return []
+    from rtw.carriers import get_booking_class, get_fallback_class
+
+    steps: list[tuple[str | None, str]] = []
+    if fare.cabin == CabinClass.FIRST:
+        # The business code a business (DONE*) passenger would book.
+        steps.append(
+            (get_booking_class(carrier, CabinClass.BUSINESS, from_airport, to_airport),
+             BUSINESS_CABIN)
+        )
+    steps.append(
+        (get_booking_class(carrier, CabinClass.ECONOMY, from_airport, to_airport),
+         ECONOMY_CABIN)
+    )
+    # Last resort: Y for First, B (H on AA) for DONE*, none for IONE3.
+    steps.append(
+        (get_fallback_class(
+            carrier, fare.cabin, from_airport, to_airport, fare_basis=fare.value
+        ), ECONOMY_CABIN)
+    )
+
+    primary = fare_booking_class(carrier, fare, from_airport, to_airport)
+    seen = {primary}
+    chain: list[tuple[str, str]] = []
+    for code, cabin in steps:
+        if code and code not in seen:
+            chain.append((code, cabin))
+            seen.add(code)
+    return chain
 
 
 # --- Data Models ---
@@ -34,9 +135,9 @@ class SegmentScript(BaseModel):
 
     segment_index: int
     route: str
-    carrier: Optional[str] = None
-    booking_class: Optional[str] = None
-    fallback_class: Optional[str] = None
+    carrier: str | None = None
+    booking_class: str | None = None
+    fallback_class: str | None = None
     phone_instruction: str
     gds_command: str = ""
     warnings: list[str] = Field(default_factory=list)
@@ -75,43 +176,32 @@ class BookingGenerator:
 
     def _get_booking_class(
         self,
-        carrier: Optional[str],
-        cabin: CabinClass,
-        from_airport: Optional[str] = None,
-        to_airport: Optional[str] = None,
-    ) -> Optional[str]:
-        """Determine the booking class for a carrier/cabin combination.
+        carrier: str | None,
+        fare: TicketType,
+        from_airport: str | None = None,
+        to_airport: str | None = None,
+    ) -> str | None:
+        """The fare's booking code on this carrier (Rule 3015 5(b)).
 
-        Delegates to shared utility in rtw.carriers. The airports let
-        carriers with a domestic row (AY, NU) resolve correctly. Returns
-        None for surface segments (carrier=None).
+        The airports let carriers with a domestic row (AY, NU) resolve
+        correctly. Returns None for surface segments (carrier=None).
         """
-        if carrier is None:
-            return None
-
-        from rtw.carriers import get_booking_class
-
-        return get_booking_class(carrier, cabin, from_airport, to_airport)
+        return fare_booking_class(carrier, fare, from_airport, to_airport)
 
     def _get_fallback_class(
         self,
-        carrier: Optional[str],
-        cabin: CabinClass,
-        from_airport: Optional[str] = None,
-        to_airport: Optional[str] = None,
-    ) -> Optional[str]:
-        """Determine the fallback booking class (business: H on AA, B
-        otherwise; first: Y).
+        carrier: str | None,
+        fare: TicketType,
+        from_airport: str | None = None,
+        to_airport: str | None = None,
+    ) -> str | None:
+        """The last class the fare may drop to under Rule 3015 5(b).
 
-        Delegates to shared utility in rtw.carriers. Returns None when no
-        fallback applies (surface segment or economy cabin).
+        Y for First, B (H on AA) for DONE*, the economy code for IONE3, and
+        None for economy fares and surface segments.
         """
-        if carrier is None:
-            return None
-
-        from rtw.carriers import get_fallback_class
-
-        return get_fallback_class(carrier, cabin, from_airport, to_airport)
+        chain = downgrade_classes(carrier, fare, from_airport, to_airport)
+        return chain[-1][0] if chain else None
 
     def _is_same_city(self, airport1: str, airport2: str) -> bool:
         """Check if two airports are in the same city group."""
@@ -121,7 +211,7 @@ class BookingGenerator:
             return airport1.upper() == airport2.upper()
         return g1 == g2
 
-    def _get_city_group_name(self, airport: str) -> Optional[str]:
+    def _get_city_group_name(self, airport: str) -> str | None:
         """Get the city group name for an airport, or None."""
         return self._airport_to_city.get(airport.upper())
 
@@ -133,25 +223,26 @@ class BookingGenerator:
         cabin = t.cabin.value.title()
         pax = t.passengers
         origin = t.origin
-        plating = t.plating_carrier or "AA"
+        plating = t.plating_carrier or _PLATING_NOT_SET
         num_continents = t.num_continents
         departure = t.departure.strftime("%d %B %Y") if t.departure else "TBD"
         num_segments = len(itinerary.flown_segments)
         num_surface = len(itinerary.surface_segments)
-        # Same-city airport changes (NRT -> HND) are unlisted surface sectors
-        # that still use a segment (Rule 3015 §4).
-        num_airport_changes = sum(
-            1
-            for prev, nxt in zip(itinerary.segments, itinerary.segments[1:])
-            if prev.to_airport != nxt.from_airport
-            and self._is_same_city(prev.to_airport, nxt.from_airport)
-        )
+        # Count exactly as the validator does (Rule 3015 4(h), 4(c)): every
+        # change of airport between listed segments and an open jaw's
+        # origin-destination surface segment are unlisted surface segments
+        # that still use one of the 16.
+        legs = build_legs(itinerary)
+        unlisted = [leg for leg in legs if not leg.is_listed]
+        num_od = sum(1 for leg in unlisted if leg.origin_destination)
+        num_airport_changes = len(unlisted) - num_od
         surface_line = f"{num_segments} flown + {num_surface} surface"
         if num_airport_changes:
-            surface_line += (
-                f" + {num_airport_changes} airport-change surface"
-                f" = {num_segments + num_surface + num_airport_changes} total"
-            )
+            surface_line += f" + {num_airport_changes} airport-change surface"
+        if num_od:
+            surface_line += f" + {num_od} origin-destination surface"
+        if unlisted:
+            surface_line += f" = {len(legs)} total (Rule 3015 4(h))"
 
         lines = [
             "Hello, I'd like to book a oneworld Explorer Round-the-World ticket.",
@@ -170,18 +261,19 @@ class BookingGenerator:
 
     def _segment_scripts(self, itinerary: Itinerary) -> list[SegmentScript]:
         """Generate per-segment phone instructions and warnings."""
-        cabin = itinerary.ticket.cabin
+        fare = itinerary.ticket.type
         segments = itinerary.segments
         scripts: list[SegmentScript] = []
 
         for i, seg in enumerate(segments):
             warnings: list[str] = []
             booking_class = self._get_booking_class(
-                seg.carrier, cabin, seg.from_airport, seg.to_airport
+                seg.carrier, fare, seg.from_airport, seg.to_airport
             )
-            fallback_class = self._get_fallback_class(
-                seg.carrier, cabin, seg.from_airport, seg.to_airport
+            lower = downgrade_classes(
+                seg.carrier, fare, seg.from_airport, seg.to_airport
             )
+            fallback_class = lower[-1][0] if lower else None
             route = f"{seg.from_airport}-{seg.to_airport}"
 
             # --- Same-city transition warning ---
@@ -197,7 +289,7 @@ class BookingGenerator:
                         f"Same-city transition: {prev.to_airport} -> {seg.from_airport} "
                         f"({city}). Passenger must transfer between airports. "
                         f"This airport change is a surface sector and uses one of "
-                        f"the 16 segments (Rule 3015 §4)."
+                        f"the 16 segments (Rule 3015 4(h))."
                     )
 
             # --- Surface segment ---
@@ -223,23 +315,15 @@ class BookingGenerator:
                 )
                 continue
 
-            # --- FJ ATR-72 note ---
-            fj_atr_note = ""
-            if seg.carrier == "FJ" and booking_class == "D":
-                # Check notes for ATR-72 indicator
-                # Rule 3015 §5(b): no business cabin -> book the lower
-                # (economy) cabin's code L, then B; never Y.
-                if seg.notes and "ATR" in seg.notes.upper():
-                    fj_atr_note = (
-                        " (Note: ATR-72 is a single-class aircraft: book L; "
-                        "if L is unavailable, book B; no refund for the "
-                        "downgrade.)"
-                    )
+            # No aircraft-specific notes: a flight with no business or first
+            # cabin is covered by the class line's 5(b) order below. (An
+            # earlier "FJ ATR-72 is single class" note was dropped: Fiji
+            # Airways' own fleet page and seat map show a 2-class ATR 72-600.)
 
-            # --- Married segment warning (short connection) ---
-            # If this segment is a transit and connects to the next segment
-            # on the same day, warn about married segment risk (airline may
-            # link both flights so changing one cancels the other)
+            # --- Married segment note (same-day connection) ---
+            # A same-day connection may be sold as a married pair. That is a
+            # GDS practice, not a Rule 3015 term: married segments cannot be
+            # rebooked or cancelled one at a time.
             if seg.type == SegmentType.TRANSIT and i + 1 < len(segments):
                 nxt = segments[i + 1]
                 if (
@@ -249,97 +333,86 @@ class BookingGenerator:
                     and seg.date == nxt.date
                 ):
                     warnings.append(
-                        f"Married segment risk: {seg.from_airport}-{seg.to_airport} "
-                        f"connects to {nxt.from_airport}-{nxt.to_airport} same day. "
-                        f"If booked as married segment, changes to one flight may "
-                        f"cancel both. Request separate PNRs if possible."
-                    )
-
-            # --- Mainline IB verification ---
-            if seg.carrier == "IB":
-                flight_num = seg.flight or ""
-                # Iberia Express is I2, but flights may show as IB operationally
-                # Flag MAD-CAI or any IB segment for verification
-                if "MAD" in (seg.from_airport, seg.to_airport):
-                    warnings.append(
-                        f"Verify this is mainline Iberia (IB), not Iberia Express (I2). "
-                        f"Flight {flight_num}: check operating carrier is IB."
+                        f"Same-day connection: {seg.from_airport}-{seg.to_airport} "
+                        f"connects to {nxt.from_airport}-{nxt.to_airport}. If the "
+                        f"airline sells them as married segments, one cannot be "
+                        f"rebooked or cancelled without the other "
+                        f"({_MARRIED_SEGMENTS_SOURCE})."
                     )
 
             # --- Through-flight via-stop annotation ---
+            # Facts only: the tool counts one flight number as one of the 16
+            # segments (Rule 3015 4(h); spec interpretation
+            # single-plane-service), so booking the stop as two flights adds a
+            # segment and a ticketed point, and changing ticketed points after
+            # ticketing is USD 125 per transaction (Rule 3015 16(a)).
             via_info = ""
             if seg.has_via:
                 via_str = ", ".join(seg.via_airports)
-                via_info = f"\n  Through-flight via: {via_str} (book as single segment)"
+                via_info = f"\n  Through-flight via: {via_str} (one flight number, one segment)"
                 warnings.append(
-                    f"Through-flight {route} via {via_str}: must be booked as a "
-                    f"single segment. Splitting into separate segments requires "
-                    f"reissue and may incur fees."
+                    f"Through-flight {route} via {via_str}: one flight number is "
+                    f"one segment of the 16 (Rule 3015 4(h)). Booking it as "
+                    f"two flights at {via_str} adds a segment and a ticketed point; "
+                    f"changing ticketed points after ticketing costs USD 125 per "
+                    f"transaction (Rule 3015 16(a))."
                 )
 
-            # --- Hub O&D control warnings ---
-            # Carriers using O&D revenue management at their hub may block
-            # standalone D-class on RTW fares. Present to agent as connected
-            # routing through the hub rather than standalone segments.
-            _OD_HUB_CARRIERS = {
+            # --- Hub connection notes (CX at HKG, QR at DOH) ---
+            # Airlines may offer more seats on a flight sold as part of a
+            # connection than on its own (Amadeus Service Hub, married
+            # segments). Which hubs to flag is our choice, not a rule.
+            _HUB_CARRIERS = {
                 "CX": "HKG",
                 "QR": "DOH",
             }
-            if seg.carrier in _OD_HUB_CARRIERS:
-                hub = _OD_HUB_CARRIERS[seg.carrier]
+            if seg.carrier in _HUB_CARRIERS and booking_class:
+                hub = _HUB_CARRIERS[seg.carrier]
                 from_apt = seg.from_airport
                 to_apt = seg.to_airport
                 if from_apt != hub and to_apt != hub:
-                    # Segment doesn't touch hub — married through hub
+                    # A single segment that does not touch the hub
                     warnings.append(
-                        f"{seg.carrier} {from_apt}-{to_apt}: D-class may be married "
-                        f"through {hub}. Check standalone availability via ExpertFlyer."
+                        f"{seg.carrier} {from_apt}-{to_apt} does not touch {hub}. "
+                        f"If it is sold as a connection via {hub}, the flights may "
+                        f"be married segments that cannot be rebooked or cancelled "
+                        f"one at a time; check {booking_class} is open on each "
+                        f"flight ({_MARRIED_SEGMENTS_SOURCE})."
                     )
                 elif to_apt == hub:
-                    # Segment terminates at hub — O&D control risk
-                    # Find the next flown segment to suggest connected routing
                     next_city = None
                     for j in range(i + 1, len(segments)):
                         if not segments[j].is_surface:
                             next_city = segments[j].to_airport
                             break
-                    if next_city:
-                        warnings.append(
-                            f"O&D CONTROL: {seg.carrier} uses origin-destination revenue "
-                            f"management at {hub}. D-class on {from_apt}-{hub} may be "
-                            f"unbookable standalone on RTW fares. Present to agent as "
-                            f"connected routing: \"{from_apt} to {next_city} via {hub}\" "
-                            f"rather than standalone {from_apt}-{hub}."
-                        )
-                    else:
-                        warnings.append(
-                            f"O&D CONTROL: {seg.carrier} uses origin-destination revenue "
-                            f"management at {hub}. D-class on {from_apt}-{hub} may be "
-                            f"unbookable standalone on RTW fares. If possible, book with "
-                            f"an onward connection from {hub}."
-                        )
+                    onward = (
+                        f"together with the onward flight, as "
+                        f"\"{from_apt} to {next_city} via {hub}\""
+                        if next_city
+                        else f"together with an onward flight from {hub}"
+                    )
+                    warnings.append(
+                        f"{seg.carrier} {from_apt}-{hub}: if {booking_class} will not "
+                        f"sell on this flight alone, ask the agent to sell it "
+                        f"{onward}. Airlines may offer more seats on a flight sold "
+                        f"as part of a connection ({_MARRIED_SEGMENTS_SOURCE})."
+                    )
 
             # --- Build phone instruction ---
             date_str = seg.date.strftime("%d %b %Y") if seg.date else "date TBD"
             flight_info = f" flight {seg.flight}" if seg.flight else ""
 
-            # Rule 3015 §5(b) NOTE: when the cabin's code is unavailable, book
-            # the lower cabin's own code first, and only then the last-resort
-            # class (B, or H on AA, for DONE*; Y for First). Display text only:
-            # fallback_class stays the last-resort class the verify scanner uses.
+            # Rule 3015 5(b) NOTE: when the fare's code is unavailable, book
+            # the lower class's own code, and only then the last resort (Y for
+            # First, B or H on AA for DONE*). fallback_class is the last step.
             class_line = f"  Booking class: {booking_class}"
-            if fallback_class:
-                if cabin == CabinClass.FIRST:
-                    class_line += (
-                        f" (if {booking_class} unavailable: the lower-cabin code"
-                        f" (D or I), then {fallback_class}; no refund for the"
-                        f" downgrade; Rule 3015 §5(b))"
-                    )
-                else:
-                    class_line += (
-                        f" (if {booking_class} unavailable: L, economy cabin;"
-                        f" then {fallback_class}; no refund for the downgrade; Rule 3015 §5(b))"
-                    )
+            if lower:
+                steps = "; then ".join(f"{code}, {cab}" for code, cab in lower)
+                class_line += (
+                    f" (if {booking_class} unavailable: {steps}; the fare for the"
+                    f" highest class used applies, no refund; Rule 3015 5(b))"
+                )
+            qr_note = self._qr_middle_east_note(seg, fare)
 
             instruction = (
                 f"Segment {i + 1}: {seg.carrier}{flight_info} — {route} — {date_str}\n"
@@ -347,8 +420,8 @@ class BookingGenerator:
             )
             if via_info:
                 instruction += via_info
-            if fj_atr_note:
-                instruction += fj_atr_note
+            if qr_note:
+                instruction += qr_note
             if seg.notes:
                 instruction += f"\n  Note: {seg.notes}"
 
@@ -366,30 +439,73 @@ class BookingGenerator:
 
         return scripts
 
+    @staticmethod
+    def _qr_middle_east_note(seg, fare: TicketType) -> str:
+        """Rule 3015 5(b) EXCEPTION for business fares on QR within the Middle East.
+
+        "For services within the Middle East, where no Business Class is
+        offered, Business Class passengers may book and travel in A Class on
+        QR, subject to availability. This provision does not apply on any
+        flight where Business Class exists but is unavailable for booking."
+        We cannot know the aircraft, so this is a hint, not a class change.
+        """
+        if seg.carrier != "QR" or fare.cabin != CabinClass.BUSINESS:
+            return ""
+        from rtw.continents import MIDDLE_EAST_COUNTRIES, get_country
+
+        if (
+            get_country(seg.from_airport) in MIDDLE_EAST_COUNTRIES
+            and get_country(seg.to_airport) in MIDDLE_EAST_COUNTRIES
+        ):
+            return (
+                "\n  Note: if this QR flight within the Middle East has no business "
+                "cabin, a business-fare passenger may book A, subject to "
+                "availability. Not when business exists but is sold out "
+                "(Rule 3015 5(b) EXCEPTION)."
+            )
+        return ""
+
     def _closing_checklist(self, itinerary: Itinerary) -> str:
         """Generate the closing checklist after all segments are booked."""
         t = itinerary.ticket
-        plating = t.plating_carrier or "AA"
+        plating = t.plating_carrier
         pax = t.passengers
+        plating_line = (
+            f"  2. Verify plating carrier is {plating}"
+            if plating
+            else "  2. Agree the plating carrier with the agent (ticket stock rules:"
+            " Rule 3015 15)"
+        )
 
         lines = [
             "CLOSING CHECKLIST:",
             "",
             f"  1. Confirm all {len(itinerary.flown_segments)} flown segments are ticketed",
-            f"  2. Verify plating carrier is {plating}",
+            plating_line,
             f"  3. Confirm {pax} passenger(s) on all segments",
             f"  4. Request fare quote — ticket type {t.type.value}",
             "  5. Verify total matches expected fare + YQ surcharges",
             "  6. Ask about change/cancellation flexibility",
-            "  7. Ask the agent to insert OSI YY OW RTW in the PNR (Rule 3015 §5(a));"
-            " without it the reservation may be auto-cancelled.",
+            (
+                "  7. Ask the agent to insert OSI YY OW RTW in the PNR (Rule 3015 5(a));"
+                " without it the reservation may be auto-cancelled."
+            ),
+            (
+                "  8. Ticketing deadline (Rule 3015 5(a)): booked 29+ days before"
+                " departure, ticket by 25 days before; booked 28-8 days before, within"
+                " 3 days of booking or 7 days before departure, whichever is first;"
+                " booked 7 days or less before, within 24 hours of booking and no"
+                " later than 1 hour before departure."
+            ),
+            (
+                "  9. Changes before departure (Rule 3015 16(a)): dates and flights can"
+                " change while the ticketed points stay the same. Changing the first"
+                " flight costs the fare difference if the fare has gone up since"
+                " ticketing (no refund if it has gone down). Changing a ticketed point"
+                " costs USD 125 per transaction plus any fare increase. Local service"
+                " fees may apply."
+            ),
         ]
-
-        if t.departure:
-            lines.append(
-                f"  8. Confirm first segment date lock: {t.departure.strftime('%d %b %Y')}"
-            )
-            lines.append("     (First segment date is fixed; other dates can change)")
 
         lines.extend(
             [
@@ -480,16 +596,17 @@ class BookingGenerator:
         for ss in segment_scripts:
             all_warnings.extend(ss.warnings)
 
-        # Global warning: first segment date lock
+        # Changing the first flight after ticketing (Rule 3015 16(a)1a)
         if itinerary.ticket.departure:
             all_warnings.append(
-                f"First segment date ({itinerary.ticket.departure.strftime('%d %b %Y')}) "
-                f"is locked after ticketing. Other dates remain flexible."
+                f"First flight ({itinerary.ticket.departure.strftime('%d %b %Y')}): "
+                f"its date can still be changed before departure; you pay the fare "
+                f"difference if the fare has gone up since ticketing (Rule 3015 16(a))."
             )
 
         # RTW ticketing notes (first-party: docs/kb-owe-rtw-gds-firstparty.md)
         all_warnings.append(
-            f"Endorsement required (Rule 3015 §18): {_RTW_ENDORSEMENT}."
+            f"Endorsement required (Rule 3015 18(b)): {_RTW_ENDORSEMENT}."
         )
         first_flown = self._first_flown_line(itinerary)
         all_warnings.append(
@@ -502,7 +619,7 @@ class BookingGenerator:
             "GDS list shows only the first-party-verified RTW entries (FQD fare "
             "display + FXP RTW pricing). Segment sells (SS/ARNK) are given "
             "per-segment in the phone script above; the OSI YY OW RTW element "
-            "(Rule 3015 §5(a)) is a closing-checklist item for the agent to "
+            "(Rule 3015 5(a)) is a closing-checklist item for the agent to "
             "insert. The validating-carrier element (FV) is omitted pending "
             "live-terminal confirmation (docs/kb-owe-rtw-gds-firstparty.md)."
         )

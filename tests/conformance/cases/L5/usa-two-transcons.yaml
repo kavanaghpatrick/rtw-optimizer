@@ -1,0 +1,9 @@
+# Rule 3015 4(k): SFO-BOS (California - Massachusetts) and BOS-SEA
+# (Massachusetts - Washington) are two transcontinental flights; one is allowed.
+ticket: {type: DONE3, cabin: business, origin: LHR, departure: "2027-08-01", plating_carrier: BA}
+segments:
+  - {from: LHR, to: NRT, carrier: JL, date: "2027-08-01", type: stopover}
+  - {from: NRT, to: SFO, carrier: JL, date: "2027-08-06", type: stopover}
+  - {from: SFO, to: BOS, carrier: AS, date: "2027-08-10", type: stopover}
+  - {from: BOS, to: SEA, carrier: AS, date: "2027-08-14", type: transit}
+  - {from: SEA, to: LHR, carrier: BA, date: "2027-08-14", type: final}

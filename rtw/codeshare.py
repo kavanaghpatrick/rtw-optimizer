@@ -10,11 +10,11 @@ Tier Points on the *same seat*.
 This module maps a marketing carrier to its earning band and ranks codeshare
 options for a leg. What it deliberately does NOT do:
 
-- It applies the Rule 3015 §4(j) codeshare test (eligible marketing carrier on
-  a flight operated by an eligible carrier or listed affiliate, or QF on
-  Jetstar) and drops options that fail it, but it cannot confirm the fare
-  permits re-marketing a particular coupon -- that stays a question for the
-  ticketing agent.
+- It applies the Rule 3015 4(j) codeshare test (a Rule 3015 marketing carrier
+  on a flight operated by a Rule 3015 carrier or listed affiliated airline, or
+  QF on Jetstar or Alliance Airlines) and drops options that fail it, but it
+  cannot confirm the fare permits re-marketing a particular coupon -- that
+  stays a question for the ticketing agent.
 - Codeshare booking-class inventory is a separate, often thinner bucket, so D
   availability must be checked per marketing code (ExpertFlyer, codeshares
   shown) and finally confirmed in the GDS.
@@ -79,7 +79,7 @@ class CodeshareOption(BaseModel):
     earning: EarningBand
     estimated_tp: Optional[float] = None  # distance method + known distance only
     is_current: bool = False
-    eligible: bool = True  # False when Rule 3015 §4(j) forbids this marketing/operating pair
+    eligible: bool = True  # False when Rule 3015 4(j) forbids this marketing/operating pair
     note: str = ""
 
 
@@ -175,7 +175,7 @@ _STANDARD_CAVEATS = [
 
 
 def _ineligible_note(reason: str) -> str:
-    return f"not permitted on oneworld Explorer (Rule 3015 §4(j)): {reason}"
+    return f"not permitted on oneworld Explorer (Rule 3015 4(j)): {reason}"
 
 
 def analyze_codeshares(
@@ -200,7 +200,7 @@ def analyze_codeshares(
             None,
         )
 
-    # Rule 3015 §4(j): an option the fare does not permit cannot be a swap.
+    # Rule 3015 4(j): an option the fare does not permit cannot be a swap.
     for o in options:
         ok, reason = codeshare_permitted(o.marketing_carrier, o.operating_carrier)
         if not ok and o.eligible:

@@ -6,6 +6,10 @@ Generates valid oneworld Explorer itinerary skeletons by:
 3. Permuting cities within TC slots
 4. Inserting hub connections between TCs
 5. Validating each candidate through the rule engine
+
+Steps 1-4 only propose routes. Whether a route is a legal Rule 3015 ticket is
+decided by rtw.validator.Validator alone, so the search keeps no copy of any
+rule that could drift from it.
 """
 
 from __future__ import annotations
@@ -17,7 +21,6 @@ from typing import Callable, Optional
 from rtw.continents import get_continent
 from rtw.models import (
     CONTINENT_TO_TC,
-    CabinClass,
     Continent,
     Itinerary,
     Segment,
@@ -224,8 +227,7 @@ def _route_to_itinerary(
                 carrier = "AA"
 
         # The last segment returns to origin: that arrival ends the journey and
-        # is not a stopover, so it must not count toward the Rule 3015 §6
-        # origin-continent stopover limit.
+        # is not a stopover (Rule 3015 8 counts stopovers only).
         is_last = i == len(route) - 2
         seg_type = SegmentType.FINAL if is_last else SegmentType.STOPOVER
         segments.append(
@@ -241,7 +243,6 @@ def _route_to_itinerary(
 
     ticket = Ticket(
         type=query.ticket_type,
-        cabin=query.cabin,
         origin=query.origin,
         passengers=1,
     )
@@ -357,9 +358,9 @@ def generate_candidates(
                 if not report.passed:
                     continue
 
-                # Ticket type must match continents actually visited (priced per
-                # continent, Rule 3015 §16). Fewer continents = mislabelled/overpaid.
-                # Under-visiting is only a WARNING, so check the rule explicitly:
+                # The fare basis must match the continents the route visits
+                # (Rule 3015 0). The Validator reports fewer continents than the
+                # fare as a WARNING, so read its continent_count result here:
                 # every candidate is promised to be issuable as labelled.
                 if not all(
                     r.passed for r in report.results if r.rule_id == "continent_count"

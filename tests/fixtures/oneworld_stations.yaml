@@ -1,5 +1,5 @@
 # oneworld-served stations, grouped by the oneworld Explorer continent each one
-# must resolve to (01-fare-rules.md §3). Used by tests/test_continents_coverage.py
+# must resolve to (Rule 3015 0). Used by tests/test_continents_coverage.py
 # to check that every station resolves, and to the right continent.
 #
 # This is a representative network sample (hubs, gateways, and the island and

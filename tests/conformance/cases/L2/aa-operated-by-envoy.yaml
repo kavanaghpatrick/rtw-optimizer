@@ -1,0 +1,14 @@
+# Rule 3015 4(j) affiliated airlines: American Eagle operated by Envoy Air (MQ) is permitted.
+ticket:
+  type: DONE4
+  cabin: business
+  origin: LHR
+  departure: "2027-04-01"
+  plating_carrier: BA
+segments:
+  - {from: LHR, to: NRT, carrier: JL, date: "2027-04-01", type: stopover}
+  - {from: NRT, to: SYD, carrier: QF, date: "2027-04-05", type: stopover}
+  - {from: SYD, to: LAX, carrier: QF, date: "2027-04-09", type: stopover}
+  - {from: LAX, to: DFW, carrier: AA, date: "2027-04-13", type: transit}
+  - {from: DFW, to: AUS, carrier: AA, operating_carrier: MQ, date: "2027-04-13", type: stopover}
+  - {from: AUS, to: LHR, carrier: BA, date: "2027-04-17", type: final}

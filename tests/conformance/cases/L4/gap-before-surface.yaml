@@ -1,0 +1,13 @@
+# Rule 3015 4(h): arrive JFK, then a listed BOS->PHL train. The JFK->BOS move
+# is an unlisted surface segment: counted (6 in all) and pointed out.
+ticket:
+  type: DONE3
+  cabin: business
+  origin: LHR
+  departure: "2027-03-01"
+segments:
+  - {from: LHR, to: HKG, carrier: CX, date: "2027-03-01", type: stopover}
+  - {from: HKG, to: NRT, carrier: CX, date: "2027-03-06", type: stopover}
+  - {from: NRT, to: JFK, carrier: JL, date: "2027-03-12", type: stopover}
+  - {from: BOS, to: PHL, date: "2027-03-15", type: surface, notes: "train"}
+  - {from: PHL, to: LHR, carrier: AA, date: "2027-03-18", type: final}

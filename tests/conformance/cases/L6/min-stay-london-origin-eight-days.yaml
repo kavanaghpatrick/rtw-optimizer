@@ -1,0 +1,12 @@
+# Rule 3015 6: "No minimum stay except: All fares originating in TC1". An
+# 8-day trip from London (TC2) has no minimum stay.
+ticket:
+  type: DONE3
+  cabin: business
+  origin: LHR
+  departure: "2027-04-01"
+segments:
+  - {from: LHR, to: JFK, carrier: BA, date: "2027-04-01", type: stopover}
+  - {from: JFK, to: LAX, carrier: AA, date: "2027-04-03", type: stopover}
+  - {from: LAX, to: HND, carrier: JL, date: "2027-04-05", type: stopover}
+  - {from: HND, to: LHR, carrier: JL, date: "2027-04-09", type: final}

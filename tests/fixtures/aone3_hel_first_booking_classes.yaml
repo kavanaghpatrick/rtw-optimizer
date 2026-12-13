@@ -1,5 +1,5 @@
 # AONE3 First ex-Helsinki mixing carriers whose First booking code differs.
-# Rule 3015 §5(b) (27 FEB 2026): First books A on AA/BA/CX/MH/QF/QR/JL/WY,
+# Rule 3015 5(b) (27 FEB 2026): First books A on AA/BA/CX/MH/QF/QR/JL/WY,
 # D on AS/AT/FJ/IB/RJ/UL and AY international, Y on AY domestic.
 # Expected First classes in segment order: Y, D, D, D, A, D.
 ticket:

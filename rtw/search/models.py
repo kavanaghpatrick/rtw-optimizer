@@ -33,16 +33,33 @@ class AvailabilityStatus(str, Enum):
 
 
 class SearchQuery(BaseModel):
-    """User's search request."""
+    """User's search request.
+
+    ``cabin`` is the class purchased and always matches ``ticket_type``
+    (Rule 3015 0 and 18(a)); leave it out and it is taken from the fare.
+    """
 
     cities: list[str] = Field(min_length=3, max_length=8)
     origin: str = Field(min_length=3, max_length=3)
     date_from: datetime.date
     date_to: datetime.date
-    cabin: CabinClass
     ticket_type: TicketType
+    cabin: Optional[CabinClass] = None
     top_n: int = Field(default=10, ge=1)
     rank_by: str = "availability"
+
+    @model_validator(mode="after")
+    def cabin_follows_fare(self) -> "SearchQuery":
+        expected = self.ticket_type.cabin
+        if self.cabin is None:
+            self.cabin = expected
+        elif self.cabin != expected:
+            raise ValueError(
+                f"cabin '{self.cabin.value}' conflicts with fare basis "
+                f"{self.ticket_type.value}, which is a {expected.value} fare "
+                f"(Rule 3015 0, 18(a)). Leave the cabin out or change the type."
+            )
+        return self
 
     @field_validator("origin", mode="before")
     @classmethod
@@ -107,13 +124,12 @@ class CandidateItinerary(BaseModel):
 
     @property
     def segment_count(self) -> int:
-        """Segments counted toward the 16 limit: listed segments plus implicit
-        same-city airport-change surface sectors (Rule 3015 §4)."""
-        from rtw.validator import find_same_city_gaps
+        """Segments counted toward the 16 limit (Rule 3015 4(h)), exactly as
+        the validator counts them: listed segments, every unlisted change of
+        airport, and an open jaw's origin-destination surface segment (4(c))."""
+        from rtw.validator import segment_total
 
-        return len(self.itinerary.segments) + len(
-            find_same_city_gaps(self.itinerary.segments)
-        )
+        return segment_total(self.itinerary)
 
 
 class ScoredCandidate(BaseModel):

@@ -1,9 +1,9 @@
 # Challenge 5: "The UK Country Trap"
-# Tests: OriginCountryReturnRule (country-level detection), ReturnToOriginRule (same-city LHR/LGW=LON)
+# Tests: origin_country_intl_limit (Rule 3015 4(f)), return_to_origin (same-city LHR/LGW=LON)
 # LHR origin, DONE4
-# HKG->MAN mid-journey: MAN is in UK (GB) = same country as LHR -> VIOLATION
+# HKG->MAN and MAN->DOH are a second international arrival into and departure from the UK -> VIOLATION (4(f))
+# MAN is not the point of origin (London), so 4(d) is not broken
 # CDG->LGW final: LGW and LHR are same-city group (LON) -> returns to origin, not open jaw
-# The backward walk for final-return exemption stops at DOH->CDG (no GB), so MAN is mid-journey
 
 ticket:
   type: DONE4
@@ -44,13 +44,13 @@ segments:
     type: stopover
     notes: "SWP->Asia"
 
-  # Asia -> UK (mid-journey return to origin country!)
+  # Asia -> UK: second international arrival into the country of origin
   - from: HKG
     to: MAN
     carrier: CX
     date: "2026-10-15"
     type: stopover
-    notes: "Arrives MAN = UK = origin country mid-journey -> VIOLATION"
+    notes: "Arrives MAN: 2nd international arrival into the UK -> 4(f) VIOLATION"
 
   # Departs UK
   - from: MAN
@@ -58,9 +58,9 @@ segments:
     carrier: QR
     date: "2026-10-18"
     type: transit
-    notes: "Departs UK"
+    notes: "Departs UK: 2nd international departure -> 4(f) VIOLATION"
 
-  # EU_ME (no UK involvement - breaks backward walk)
+  # EU_ME internal
   - from: DOH
     to: CDG
     carrier: BA

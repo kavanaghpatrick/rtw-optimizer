@@ -6,29 +6,12 @@ NTP estimates, cost estimates, and segment value analysis.
 
 from datetime import date as Date
 from enum import Enum
-from typing import Optional
+from typing import Any, Optional
 
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, Field, field_validator, model_validator
 
 
 # --- Enums ---
-
-
-class TicketType(str, Enum):
-    """oneworld Explorer ticket types."""
-
-    DONE3 = "DONE3"
-    DONE4 = "DONE4"
-    DONE5 = "DONE5"
-    DONE6 = "DONE6"
-    LONE3 = "LONE3"
-    LONE4 = "LONE4"
-    LONE5 = "LONE5"
-    LONE6 = "LONE6"
-    AONE3 = "AONE3"
-    AONE4 = "AONE4"
-    AONE5 = "AONE5"
-    AONE6 = "AONE6"
 
 
 class CabinClass(str, Enum):
@@ -39,23 +22,96 @@ class CabinClass(str, Enum):
     FIRST = "first"
 
 
+class TicketType(str, Enum):
+    """oneworld Explorer fare basis codes (Rule 3015 0 fare basis table, 18(a)).
+
+    The first letter is the class purchased: A = First (AONE*), D = Business
+    (DONE*), I = Business (IONE3, "offered from select markets only"),
+    L = Economy (LONE*). The digit is the number of continents.
+    """
+
+    DONE3 = "DONE3"
+    DONE4 = "DONE4"
+    DONE5 = "DONE5"
+    DONE6 = "DONE6"
+    IONE3 = "IONE3"
+    LONE3 = "LONE3"
+    LONE4 = "LONE4"
+    LONE5 = "LONE5"
+    LONE6 = "LONE6"
+    AONE3 = "AONE3"
+    AONE4 = "AONE4"
+    AONE5 = "AONE5"
+    AONE6 = "AONE6"
+
+    @property
+    def cabin(self) -> CabinClass:
+        """Class purchased, from the fare basis letter (Rule 3015 0, 18(a))."""
+        return FARE_LETTER_CABIN[self.value[0]]
+
+    @property
+    def continents(self) -> int:
+        """Number of continents the fare covers (Rule 3015 0)."""
+        return int(self.value[-1])
+
+    @property
+    def booking_code_column(self) -> str:
+        """Column of the Rule 3015 5(b) booking-code table this fare books from.
+
+        One of ``first`` (AONE*), ``business`` (DONE*), ``ione3`` (IONE3) or
+        ``economy`` (LONE*): the keys of ``rtw_booking_classes`` in
+        rtw/data/carriers.yaml.
+        """
+        if self is TicketType.IONE3:
+            return "ione3"
+        return self.cabin.value
+
+    def with_continents(self, continents: int) -> Optional["TicketType"]:
+        """The fare of the same class for another number of continents.
+
+        AONE4 -> AONE5, LONE6 -> LONE3. IONE3 exists for 3 continents only
+        (Rule 3015 0), so business for any other count is DONE{n}. Returns
+        None outside the filed 3-6 range.
+        """
+        for letter in (self.value[0], "D"):
+            try:
+                return TicketType(f"{letter}ONE{continents}")
+            except ValueError:
+                continue
+        return None
+
+
+# Rule 3015 0 fare basis table and 18(a): "First AONE*, Business IONE3/DONE*,
+# Economy LONE*". The fare basis letter fixes the class purchased.
+FARE_LETTER_CABIN: dict[str, CabinClass] = {
+    "A": CabinClass.FIRST,
+    "D": CabinClass.BUSINESS,
+    "I": CabinClass.BUSINESS,
+    "L": CabinClass.ECONOMY,
+}
+
+
 class SegmentType(str, Enum):
-    """Segment classification for stopover/transit/surface."""
+    """What happens at a segment's arrival point.
+
+    Rule 3015 does not define a stopover; the labels follow the usual industry
+    meaning (a stay of more than 24 hours) and are taken from the itinerary.
+    """
 
     STOPOVER = "stopover"  # >24h between arrival and departure
     TRANSIT = "transit"  # <=24h between flights
     SURFACE = "surface"  # Ground transport between airports
-    FINAL = "final"  # Last segment returning to origin
+    FINAL = "final"  # Arrival at the end of the journey (never a stopover)
 
 
 class Continent(str, Enum):
-    """oneworld Explorer continent definitions."""
+    """oneworld Explorer continents (Rule 3015 0)."""
 
-    EU_ME = "EU_ME"  # Europe / Middle East (TC2)
-    AFRICA = "Africa"  # Sub-Saharan Africa (TC2)
-    ASIA = "Asia"  # Asia (TC3)
+    EU_ME = "EU_ME"  # Europe-Middle East (TC2), incl. Algeria, Morocco, Tunisia, Egypt, Libya, Sudan
+    AFRICA = "Africa"  # Africa (TC2), excluding the six countries listed for EU_ME
+    ASIA = "Asia"  # Asia (TC3), incl. Central Asia and Russia east of the Urals
     SWP = "SWP"  # South West Pacific (TC3)
-    N_AMERICA = "N_America"  # North America (TC1)
+    N_AMERICA = "N_America"  # North America (TC1), incl. Caribbean, Central America, Panama
     S_AMERICA = "S_America"  # South America (TC1)
 
 
@@ -98,7 +154,14 @@ CONTINENT_TO_TC: dict[Continent, TariffConference] = {
 
 
 class Ticket(BaseModel):
-    """RTW ticket metadata."""
+    """RTW ticket metadata.
+
+    ``cabin`` is the class purchased and follows from the fare basis (Rule 3015
+    0 and 18(a): A = first, D and I = business, L = economy). Leave it out and
+    it is filled in from ``type``; give a cabin that disagrees with the fare
+    and the ticket is rejected, so an economy fare can never be booked as
+    business (or a first fare as business).
+    """
 
     type: TicketType
     cabin: CabinClass
@@ -106,6 +169,30 @@ class Ticket(BaseModel):
     passengers: int = Field(ge=1, le=9, default=1)
     departure: Optional[Date] = None
     plating_carrier: Optional[str] = Field(default=None, min_length=2, max_length=2)
+
+    @model_validator(mode="before")
+    @classmethod
+    def _cabin_from_fare(cls, data: Any) -> Any:
+        """Fill in a missing cabin from the fare basis letter."""
+        if not isinstance(data, dict) or data.get("cabin") not in (None, ""):
+            return data
+        raw = data.get("type")
+        raw = raw.value if isinstance(raw, Enum) else raw
+        try:
+            fare = TicketType(str(raw).strip().upper())
+        except ValueError:
+            return data  # the type field reports the bad value
+        return {**data, "cabin": fare.cabin}
+
+    @field_validator("type", mode="before")
+    @classmethod
+    def uppercase_type(cls, v: Any) -> Any:
+        return v.strip().upper() if isinstance(v, str) else v
+
+    @field_validator("cabin", mode="before")
+    @classmethod
+    def lowercase_cabin(cls, v: Any) -> Any:
+        return v.strip().lower() if isinstance(v, str) else v
 
     @field_validator("origin", mode="before")
     @classmethod
@@ -117,26 +204,40 @@ class Ticket(BaseModel):
     def uppercase_plating(cls, v: Optional[str]) -> Optional[str]:
         return v.upper() if isinstance(v, str) else v
 
+    @model_validator(mode="after")
+    def _cabin_matches_fare(self) -> "Ticket":
+        expected = self.type.cabin
+        if self.cabin != expected:
+            article = "an" if expected.value[0] in "aeiou" else "a"
+            raise ValueError(
+                f"cabin '{self.cabin.value}' conflicts with fare basis "
+                f"{self.type.value}. Rule 3015 0 and 18(a) tie the fare basis to the "
+                f"class purchased (A = first, D or I = business, L = economy), so "
+                f"{self.type.value} is {article} {expected.value} fare. Set cabin: "
+                f"{expected.value} (or leave cabin out), or change the ticket type "
+                f"to the fare for the cabin you want."
+            )
+        return self
+
     @property
     def num_continents(self) -> int:
         """Number of continents from ticket type."""
-        return int(self.type.value[-1])
+        return self.type.continents
 
     @property
     def fare_prefix(self) -> str:
-        """Fare prefix letter (D=business, L=economy, A=first)."""
+        """Fare basis letter: A = first, D or I = business, L = economy."""
         return self.type.value[0]
 
     @property
     def fare_basis(self) -> str:
         """Filed oneworld Explorer fare basis (== the ticket type, e.g. 'DONE4').
 
-        The TicketType value is the filed fare basis: confirmed first-party by
-        the oneworld alliance Rule 3015 fare-basis table and by fares.db, which
-        files DONE4/AONE3/LONE5... as ``fare_basis`` across every eligible
-        carrier. Used to force pricing (``FXP/S{N}RW/A-{fare_basis}``) since
-        these fares cannot be auto-priced. See
-        docs/kb-owe-rtw-gds-firstparty.md.
+        The TicketType value is the filed fare basis: the Rule 3015 0 fare
+        basis table and 18(a) list AONE*/DONE*/IONE3/LONE*, and fares.db files
+        the same codes as ``fare_basis`` across every eligible carrier. Used to
+        force pricing (``FXP/S{N}RW/A-{fare_basis}``) since these fares cannot
+        be auto-priced. See docs/kb-owe-rtw-gds-firstparty.md.
         """
         return self.type.value
 
@@ -155,7 +256,7 @@ class Segment(BaseModel):
     notes: Optional[str] = None
     booking_class: Optional[str] = Field(default=None, min_length=1, max_length=2)
     """Actual RBD the segment is/was booked in (e.g. D, or B as a Rule 3015
-    business fallback). Drives per-segment earning; if unset, earning assumes
+    5(b) business fallback). Drives per-segment earning; if unset, earning assumes
     the cabin's primary class. A fallback bucket earns far less than D — see
     docs earning rules (rtw/data/ntp_rates.yaml)."""
 
@@ -220,6 +321,20 @@ class Itinerary(BaseModel):
     segments: list[Segment] = Field(min_length=1)
 
     @property
+    def journey_end_index(self) -> int:
+        """Index of the segment whose arrival ends the journey.
+
+        Normally the last segment. Trailing surface sectors (an
+        origin-destination surface sector written out as a segment, Rule 3015
+        4(c)) are skipped, so the journey ends where the last flight lands,
+        exactly as in the open-jaw form of the same trip.
+        """
+        end = len(self.segments) - 1
+        while end > 0 and self.segments[end].is_surface:
+            end -= 1
+        return end
+
+    @property
     def flown_segments(self) -> list[Segment]:
         """Segments that are actually flown (excludes surface)."""
         return [s for s in self.segments if s.is_flown]
@@ -231,8 +346,14 @@ class Itinerary(BaseModel):
 
     @property
     def stopovers(self) -> list[Segment]:
-        """Stopover segments only."""
-        return [s for s in self.segments if s.is_stopover]
+        """Segments arriving at a stopover (Rule 3015 8).
+
+        The arrival that ends the journey (``journey_end_index``) is never a
+        stopover, whatever its ``type`` says; Segment.type defaults to
+        ``stopover``, so an untyped last leg would otherwise be counted.
+        """
+        end = self.journey_end_index
+        return [s for i, s in enumerate(self.segments) if s.is_stopover and i != end]
 
 
 # --- Reference Data Models ---
@@ -287,7 +408,7 @@ class RuleResult(BaseModel):
 
     rule_id: str
     rule_name: str
-    rule_reference: str = ""  # e.g. "Rule 3015 §4"
+    rule_reference: str = ""  # e.g. "Rule 3015 4(h)" or "Rule 3015 4(c), 4(d)"
     passed: bool
     severity: Severity = Severity.VIOLATION
     message: str

@@ -1,0 +1,13 @@
+# Rule 3015 0 and 4(h): arrive Sydney, next flight leaves Dubai. The unlisted
+# SYD->DXB move is a surface segment, so it adds Asia exactly like a listed
+# one: 4 continents, and a DONE3 ticket is under-priced.
+ticket:
+  type: DONE3
+  cabin: business
+  origin: JFK
+  departure: "2027-03-01"
+segments:
+  - {from: JFK, to: LAX, carrier: AA, date: "2027-03-01", type: stopover}
+  - {from: LAX, to: SYD, carrier: QF, date: "2027-03-05", type: stopover}
+  - {from: DXB, to: LHR, carrier: BA, date: "2027-03-16", type: stopover}
+  - {from: LHR, to: JFK, carrier: BA, date: "2027-03-22", type: final}

@@ -1,8 +1,8 @@
 # Challenge 7: "The Maldives Edge Case"
-# Tests: OpenJawPairsRule (MV<->LK bilateral), OriginCountryIntlLimitRule (small island),
+# Tests: return_to_origin (Rule 3015 4(c)g Maldives - Sri Lanka), origin_country_intl_limit (small island),
 #        NO implicit Asia (DOH->CMB is EU_ME->Asia, NOT EU_ME->SWP)
 # MLE origin, DONE4
-# Open jaw MLE->CMB = Maldives<->Sri Lanka bilateral pair -> PASS
+# Open jaw MLE->CMB = Maldives - Sri Lanka, a permitted origin-destination surface segment (4(c)g) -> PASS
 # Only 1 intl departure from Maldives -> within limit
 # DOH->CMB is EU_ME->Asia transition, NOT EU_ME->SWP, so no implicit Asia trigger
 

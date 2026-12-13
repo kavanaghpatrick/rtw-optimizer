@@ -1,14 +1,20 @@
-"""Tests for stopover and surface rules."""
+"""Tests for the stopover rules, Rule 3015 8 (27 FEB 2026 filing).
 
-from rtw.models import Itinerary, Ticket, Segment, Severity
+Paragraph 8: "Permitted. NOTE: 1. Minimum 2 stopovers required 2. Maximum 2
+stopovers permitted in the continent of origin". Nothing else limits
+stopovers, and the arrival that ends the journey is never a stopover.
+"""
+
+from rtw.models import Itinerary, Segment, Severity, Ticket
+from rtw.rules.base import get_registered_rules
 from rtw.rules.stopovers import (
     MinimumStopoverRule,
     OriginContinentStopoverRule,
-    OriginCountryStopoverPerDirectionRule,
-    SameCityVisitLimitRule,
+    journey_end_index,
+    stopover_indices,
 )
 from rtw.rules.surface import SameCityResolutionRule
-from rtw.validator import build_context
+from rtw.validator import Validator, build_context
 
 
 def _make_itinerary(segments_data, origin="CAI"):
@@ -46,7 +52,7 @@ class TestOriginContinentStopovers:
         assert any("2/2" in r.message for r in results)
 
     def test_v3_with_mad_stopover_violates(self, v3_itinerary):
-        """Making MAD a stopover gives 3 EU/ME stopovers — Rule 3015 §6 hard limit."""
+        """Making MAD a stopover gives 3 EU/ME stopovers — Rule 3015 8 note 2."""
         itin = Itinerary(**v3_itinerary)
         mad_idx = next(i for i, s in enumerate(itin.segments) if s.to_airport == "MAD")
         itin.segments[mad_idx].type = "stopover"
@@ -67,13 +73,12 @@ class TestSameCityResolution:
         flagged = [r for r in results if "airport change" in r.message]
         assert len(flagged) == 2  # NRT->HND and TSA->TPE
         for r in flagged:
-            # §4: the airport change is a surface sector using one of the 16
+            # Rule 3015 4(h): the airport change is a surface sector using one of
+            # the 16 segments (but not a free flight segment of any continent)
             assert not r.passed
             assert r.severity == Severity.WARNING
             assert "surface sector" in r.message
             assert "16 segments" in r.message
-            assert "Asia" in r.message
-            # §7 "Avoiding Wasted Segments"
             assert "same airport" in r.fix_suggestion
         msgs = " ".join(r.message for r in flagged)
         assert "NRT->HND" in msgs and "TSA->TPE" in msgs
@@ -97,7 +102,7 @@ class TestMinimumStopoverBoundary:
         ctx = build_context(itin)
         results = MinimumStopoverRule().check(itin, ctx)
         assert any(not r.passed for r in results)
-        assert any("Only 1" in r.message for r in results)
+        assert any("Only 1 stopover " in r.message for r in results)
 
     def test_exactly_two_stopovers_passes(self):
         segs = [
@@ -202,171 +207,169 @@ class TestOriginContinentStopoverExpanded:
         assert any("Cannot determine" in r.message for r in results)
 
 
-class TestOriginCountryStopoverPerDirection:
-    def test_one_outbound_one_return_passes(self):
-        """One stopover leaving Egypt, one returning -- within 1/direction limit."""
+class TestRuleReferences:
+    def test_both_rules_cite_paragraph_8(self):
+        assert MinimumStopoverRule.rule_reference == "Rule 3015 8"
+        assert OriginContinentStopoverRule.rule_reference == "Rule 3015 8"
+
+    def test_invented_stopover_caps_are_gone(self):
+        """Paragraph 8 has no per-direction origin-country limit and no
+        same-city visit cap, so neither rule may be registered."""
+        Validator()  # imports every rule module
+        ids = {cls.rule_id for cls in get_registered_rules()}
+        assert "origin_country_stopover_direction" not in ids
+        assert "same_city_visit_limit" not in ids
+        assert {"minimum_stopovers", "origin_continent_stopovers"} <= ids
+
+
+class TestOriginCountryStopoversAreLegal:
+    """Two stopovers in the origin country on the same leg are legal: the only
+    origin limit in paragraph 8 is 2 stopovers in the continent of origin."""
+
+    def _validate(self, segs, origin, ticket_type):
+        itin = Itinerary(
+            ticket=Ticket(type=ticket_type, cabin="business", origin=origin),
+            segments=[Segment(**s) for s in segs],
+        )
+        return Validator().validate(itin)
+
+    def test_usa_origin_two_outbound_stopovers(self):
+        report = self._validate(
+            [
+                {"from": "JFK", "to": "ORD", "carrier": "AA", "date": "2027-03-01", "type": "stopover"},
+                {"from": "ORD", "to": "LAX", "carrier": "AA", "date": "2027-03-04", "type": "stopover"},
+                {"from": "LAX", "to": "HND", "carrier": "JL", "date": "2027-03-07", "type": "stopover"},
+                {"from": "HND", "to": "LHR", "carrier": "JL", "date": "2027-03-14", "type": "stopover"},
+                {"from": "LHR", "to": "JFK", "carrier": "BA", "date": "2027-03-20", "type": "final"},
+            ],
+            "JFK",
+            "DONE3",
+        )
+        stop_ids = {"minimum_stopovers", "origin_continent_stopovers"}
+        assert not [r for r in report.violations if r.rule_id in stop_ids]
+        origin = [r for r in report.results if r.rule_id == "origin_continent_stopovers"]
+        assert "2/2" in origin[0].message
+
+    def test_australia_origin_two_outbound_stopovers(self):
+        report = self._validate(
+            [
+                {"from": "SYD", "to": "MEL", "carrier": "QF", "date": "2027-03-01", "type": "stopover"},
+                {"from": "MEL", "to": "BNE", "carrier": "QF", "date": "2027-03-05", "type": "stopover"},
+                {"from": "BNE", "to": "LAX", "carrier": "QF", "date": "2027-03-09", "type": "stopover"},
+                {"from": "LAX", "to": "JFK", "carrier": "AA", "date": "2027-03-14", "type": "stopover"},
+                {"from": "JFK", "to": "LHR", "carrier": "BA", "date": "2027-03-19", "type": "stopover"},
+                {"from": "LHR", "to": "HKG", "carrier": "CX", "date": "2027-03-24", "type": "stopover"},
+                {"from": "HKG", "to": "SYD", "carrier": "CX", "date": "2027-03-29", "type": "final"},
+            ],
+            "SYD",
+            "DONE4",
+        )
+        stop_ids = {"minimum_stopovers", "origin_continent_stopovers"}
+        assert not [r for r in report.violations if r.rule_id in stop_ids]
+
+
+class TestJourneyEndIsNotAStopover:
+    """The arrival that ends the journey never counts toward either note of
+    paragraph 8, whatever the YAML ``type`` says (default type is stopover)."""
+
+    def test_rules_exclude_end_even_if_retyped_after_loading(self):
+        """The model re-types the last leg ``final`` on load; the rules must
+        still ignore it if it is set back to ``stopover`` afterwards."""
         segs = [
-            {"from": "CAI", "to": "LXR", "carrier": "MS", "type": "stopover"},  # outbound EG stopover
-            {"from": "LXR", "to": "DOH", "carrier": "QR", "type": "stopover"},  # leaves Egypt
-            {"from": "DOH", "to": "NRT", "carrier": "QR", "type": "stopover"},
-            {"from": "NRT", "to": "LAX", "carrier": "JL", "type": "stopover"},
-            {"from": "LAX", "to": "LHR", "carrier": "BA", "type": "transit"},
-            {"from": "LHR", "to": "SSH", "carrier": "BA", "type": "stopover"},  # return EG stopover
-            {"from": "SSH", "to": "CAI", "carrier": "MS", "type": "final"},
+            {"from": "LHR", "to": "HND", "carrier": "JL", "type": "stopover"},
+            {"from": "HND", "to": "LAX", "carrier": "JL", "type": "transit"},
+            {"from": "LAX", "to": "LHR", "carrier": "BA", "type": "final"},
         ]
-        itin = _make_itinerary(segs, origin="CAI")
-        ctx = build_context(itin)
-        results = OriginCountryStopoverPerDirectionRule().check(itin, ctx)
-        assert all(r.passed for r in results)
-        assert any("1 outbound, 1 return" in r.message for r in results)
+        itin = _make_itinerary(segs, origin="LHR")
+        itin.segments[2].type = "stopover"
+        assert stopover_indices(itin) == [0]
+        results = MinimumStopoverRule().check(itin, build_context(itin))
+        assert results[0].passed is False
 
-    def test_two_outbound_stopovers_fails(self):
-        """Two stopovers in Egypt on outbound exceeds the 1/direction limit."""
+    def test_end_index_is_last_segment(self):
         segs = [
-            {"from": "CAI", "to": "LXR", "carrier": "MS", "type": "stopover"},  # EG stopover 1
-            {"from": "LXR", "to": "HRG", "carrier": "MS", "type": "stopover"},  # EG stopover 2
-            {"from": "HRG", "to": "DOH", "carrier": "QR", "type": "stopover"},  # leaves Egypt
-            {"from": "DOH", "to": "NRT", "carrier": "QR", "type": "stopover"},
-            {"from": "NRT", "to": "LAX", "carrier": "JL", "type": "stopover"},
-            {"from": "LAX", "to": "LHR", "carrier": "BA", "type": "transit"},
-            {"from": "LHR", "to": "CAI", "carrier": "BA", "type": "final"},
-        ]
-        itin = _make_itinerary(segs, origin="CAI")
-        ctx = build_context(itin)
-        results = OriginCountryStopoverPerDirectionRule().check(itin, ctx)
-        assert any(not r.passed for r in results)
-        violations = [r for r in results if not r.passed]
-        assert any("2 stopovers" in r.message for r in violations)
-        assert any("outbound" in r.message for r in violations)
-
-    def test_two_return_stopovers_fails(self):
-        """Two stopovers in Egypt on return exceeds the 1/direction limit."""
-        segs = [
-            {"from": "CAI", "to": "DOH", "carrier": "QR", "type": "transit"},   # leaves Egypt immediately
-            {"from": "DOH", "to": "NRT", "carrier": "QR", "type": "stopover"},
-            {"from": "NRT", "to": "LAX", "carrier": "JL", "type": "stopover"},
-            {"from": "LAX", "to": "LHR", "carrier": "BA", "type": "transit"},
-            {"from": "LHR", "to": "SSH", "carrier": "BA", "type": "stopover"},  # EG return stopover 1
-            {"from": "SSH", "to": "LXR", "carrier": "MS", "type": "stopover"},  # EG return stopover 2
-            {"from": "LXR", "to": "CAI", "carrier": "MS", "type": "final"},     # final (EG)
-        ]
-        itin = _make_itinerary(segs, origin="CAI")
-        ctx = build_context(itin)
-        results = OriginCountryStopoverPerDirectionRule().check(itin, ctx)
-        assert any(not r.passed for r in results)
-        violations = [r for r in results if not r.passed]
-        assert any("return" in r.message for r in violations)
-
-    def test_no_origin_country_stopovers_passes(self):
-        """No stopovers at all in Egypt -- only transits in EG, stopovers abroad."""
-        segs = [
-            {"from": "CAI", "to": "DOH", "carrier": "QR", "type": "transit"},   # transit, not stopover
-            {"from": "DOH", "to": "NRT", "carrier": "QR", "type": "stopover"},
-            {"from": "NRT", "to": "LAX", "carrier": "JL", "type": "stopover"},
-            {"from": "LAX", "to": "LHR", "carrier": "BA", "type": "stopover"},
-            {"from": "LHR", "to": "CAI", "carrier": "BA", "type": "final"},
-        ]
-        itin = _make_itinerary(segs, origin="CAI")
-        ctx = build_context(itin)
-        results = OriginCountryStopoverPerDirectionRule().check(itin, ctx)
-        assert all(r.passed for r in results)
-        assert any("0 outbound, 0 return" in r.message for r in results)
-
-    def test_unknown_origin_country_passes(self):
-        """Unknown origin airport -- cannot determine country, passes with INFO."""
-        segs = [
-            {"from": "ZZZ", "to": "JFK", "carrier": "AA", "type": "stopover"},
-            {"from": "JFK", "to": "ZZZ", "carrier": "AA", "type": "final"},
-        ]
-        itin = _make_itinerary(segs, origin="ZZZ")
-        ctx = build_context(itin)
-        results = OriginCountryStopoverPerDirectionRule().check(itin, ctx)
-        assert all(r.passed for r in results)
-        assert any(r.severity == Severity.INFO for r in results)
-        assert any("Cannot determine" in r.message for r in results)
-
-
-class TestSameCityVisitLimit:
-    def test_normal_visits_pass(self):
-        """Each city visited once or twice -- well under any limit."""
-        segs = [
-            {"from": "CAI", "to": "DOH", "carrier": "QR", "type": "stopover"},
-            {"from": "DOH", "to": "NRT", "carrier": "QR", "type": "stopover"},
-            {"from": "NRT", "to": "LAX", "carrier": "JL", "type": "stopover"},
-            {"from": "LAX", "to": "LHR", "carrier": "BA", "type": "stopover"},
-            {"from": "LHR", "to": "CAI", "carrier": "BA", "type": "final"},
-        ]
-        itin = _make_itinerary(segs)
-        ctx = build_context(itin)
-        results = SameCityVisitLimitRule().check(itin, ctx)
-        assert all(r.passed for r in results)
-
-    def test_five_visits_same_city_fails(self):
-        """DOH visited 5 times as destination -- exceeds the 4-visit non-NA limit."""
-        segs = [
-            {"from": "CAI", "to": "DOH", "carrier": "QR", "type": "stopover"},  # DOH visit 1
-            {"from": "DOH", "to": "AMM", "carrier": "RJ", "type": "stopover"},
-            {"from": "AMM", "to": "DOH", "carrier": "QR", "type": "stopover"},  # DOH visit 2
-            {"from": "DOH", "to": "IST", "carrier": "QR", "type": "stopover"},
-            {"from": "IST", "to": "DOH", "carrier": "QR", "type": "stopover"},  # DOH visit 3
-            {"from": "DOH", "to": "NRT", "carrier": "QR", "type": "stopover"},
-            {"from": "NRT", "to": "DOH", "carrier": "QR", "type": "stopover"},  # DOH visit 4
-            {"from": "DOH", "to": "LHR", "carrier": "QR", "type": "stopover"},
-            {"from": "LHR", "to": "DOH", "carrier": "QR", "type": "stopover"},  # DOH visit 5
-            {"from": "DOH", "to": "CAI", "carrier": "QR", "type": "final"},
-        ]
-        itin = _make_itinerary(segs)
-        ctx = build_context(itin)
-        results = SameCityVisitLimitRule().check(itin, ctx)
-        assert any(not r.passed for r in results)
-        violations = [r for r in results if not r.passed]
-        assert any("5 visits" in r.message and "DOH" in r.message for r in violations)
-
-    def test_na_allows_five_visits(self):
-        """JFK (North America) visited 5 times -- within the 5-visit NA limit."""
-        segs = [
-            {"from": "JFK", "to": "LAX", "carrier": "AA", "type": "stopover"},
-            {"from": "LAX", "to": "JFK", "carrier": "AA", "type": "stopover"},  # JFK visit 1
-            {"from": "JFK", "to": "DFW", "carrier": "AA", "type": "stopover"},
-            {"from": "DFW", "to": "JFK", "carrier": "AA", "type": "stopover"},  # JFK visit 2
-            {"from": "JFK", "to": "MIA", "carrier": "AA", "type": "stopover"},
-            {"from": "MIA", "to": "JFK", "carrier": "AA", "type": "stopover"},  # JFK visit 3
-            {"from": "JFK", "to": "ORD", "carrier": "AA", "type": "stopover"},
-            {"from": "ORD", "to": "JFK", "carrier": "AA", "type": "stopover"},  # JFK visit 4
-            {"from": "JFK", "to": "SFO", "carrier": "AA", "type": "stopover"},
-            {"from": "SFO", "to": "JFK", "carrier": "AA", "type": "final"},     # JFK visit 5
-        ]
-        itin = _make_itinerary(segs, origin="JFK")
-        ctx = build_context(itin)
-        results = SameCityVisitLimitRule().check(itin, ctx)
-        assert all(r.passed for r in results)
-
-    def test_same_city_group_counted_together(self):
-        """NRT and HND (both Tokyo) counted as same city -- 4 visits at limit, passes."""
-        segs = [
-            {"from": "CAI", "to": "NRT", "carrier": "QR", "type": "stopover"},  # TYO visit 1
-            {"from": "NRT", "to": "SYD", "carrier": "JL", "type": "stopover"},
-            {"from": "SYD", "to": "HND", "carrier": "QF", "type": "stopover"},  # TYO visit 2
+            {"from": "LHR", "to": "HND", "carrier": "JL", "type": "stopover"},
             {"from": "HND", "to": "LAX", "carrier": "JL", "type": "stopover"},
-            {"from": "LAX", "to": "NRT", "carrier": "AA", "type": "stopover"},  # TYO visit 3
-            {"from": "NRT", "to": "DOH", "carrier": "QR", "type": "stopover"},
-            {"from": "DOH", "to": "HND", "carrier": "QR", "type": "stopover"},  # TYO visit 4
-            {"from": "HND", "to": "CAI", "carrier": "QR", "type": "final"},
+            {"from": "LAX", "to": "LHR", "carrier": "BA"},
         ]
-        itin = _make_itinerary(segs)
-        ctx = build_context(itin)
-        results = SameCityVisitLimitRule().check(itin, ctx)
-        assert all(r.passed for r in results)
+        itin = _make_itinerary(segs, origin="LHR")
+        assert journey_end_index(itin) == 2
+        assert stopover_indices(itin) == [0, 1]
 
-    def test_no_violations_pass_message(self):
-        """Simple route with no visit limit issues -- pass message contains OK."""
+    def test_untyped_final_leg_does_not_satisfy_minimum(self):
+        """One real stopover (HND); the untyped home leg must not be the second."""
         segs = [
-            {"from": "CAI", "to": "DOH", "carrier": "QR", "type": "stopover"},
-            {"from": "DOH", "to": "NRT", "carrier": "QR", "type": "stopover"},
-            {"from": "NRT", "to": "CAI", "carrier": "QR", "type": "final"},
+            {"from": "LHR", "to": "HND", "carrier": "JL", "type": "stopover"},
+            {"from": "HND", "to": "LAX", "carrier": "JL", "type": "transit"},
+            {"from": "LAX", "to": "JFK", "carrier": "AA", "type": "transit"},
+            {"from": "JFK", "to": "LHR", "carrier": "BA"},
         ]
-        itin = _make_itinerary(segs)
-        ctx = build_context(itin)
-        results = SameCityVisitLimitRule().check(itin, ctx)
+        itin = _make_itinerary(segs, origin="LHR")
+        results = MinimumStopoverRule().check(itin, build_context(itin))
+        assert results[0].passed is False
+        assert "Only 1 stopover " in results[0].message
+
+    def test_stopover_typed_final_leg_not_counted_in_origin_continent(self):
+        """MAD and DOH are the 2 origin-continent stopovers; the arrival home
+        at LHR typed stopover must not make it 3."""
+        segs = [
+            {"from": "LHR", "to": "MAD", "carrier": "IB", "type": "stopover"},
+            {"from": "MAD", "to": "DOH", "carrier": "QR", "type": "stopover"},
+            {"from": "DOH", "to": "HND", "carrier": "QR", "type": "stopover"},
+            {"from": "HND", "to": "LAX", "carrier": "JL", "type": "transit"},
+            {"from": "LAX", "to": "JFK", "carrier": "AA", "type": "transit"},
+            {"from": "JFK", "to": "LHR", "carrier": "BA", "type": "stopover"},
+        ]
+        itin = _make_itinerary(segs, origin="LHR")
+        results = OriginContinentStopoverRule().check(itin, build_context(itin))
         assert all(r.passed for r in results)
-        assert any("OK" in r.message for r in results)
+        assert "2/2" in results[0].message
+
+    def test_trailing_surface_sector_ends_journey_at_last_flight(self):
+        """Written-out origin-destination surface sector (4(c)): the last
+        flight's arrival (MAN) is the destination, as in the open-jaw form."""
+        segs = [
+            {"from": "LHR", "to": "MAD", "carrier": "IB", "type": "stopover"},
+            {"from": "MAD", "to": "DOH", "carrier": "QR", "type": "stopover"},
+            {"from": "DOH", "to": "HND", "carrier": "QR", "type": "stopover"},
+            {"from": "HND", "to": "JFK", "carrier": "JL", "type": "transit"},
+            {"from": "JFK", "to": "MAN", "carrier": "AA", "type": "stopover"},
+            {"from": "MAN", "to": "LHR", "type": "surface"},
+        ]
+        itin = _make_itinerary(segs, origin="LHR")
+        assert journey_end_index(itin) == 4
+        assert stopover_indices(itin) == [0, 1, 2]
+        results = OriginContinentStopoverRule().check(itin, build_context(itin))
+        assert all(r.passed for r in results)
+        assert "2/2" in results[0].message
+
+    def test_same_counts_as_open_jaw_form(self):
+        surface_form = _make_itinerary(
+            [
+                {"from": "LHR", "to": "HND", "carrier": "JL", "type": "stopover"},
+                {"from": "HND", "to": "JFK", "carrier": "JL", "type": "stopover"},
+                {"from": "JFK", "to": "MAN", "carrier": "AA", "type": "stopover"},
+                {"from": "MAN", "to": "LHR", "type": "surface"},
+            ],
+            origin="LHR",
+        )
+        open_jaw_form = _make_itinerary(
+            [
+                {"from": "LHR", "to": "HND", "carrier": "JL", "type": "stopover"},
+                {"from": "HND", "to": "JFK", "carrier": "JL", "type": "stopover"},
+                {"from": "JFK", "to": "MAN", "carrier": "AA", "type": "final"},
+            ],
+            origin="LHR",
+        )
+        assert len(stopover_indices(surface_form)) == len(stopover_indices(open_jaw_form)) == 2
+
+    def test_mid_journey_surface_does_not_move_the_end(self):
+        segs = [
+            {"from": "LHR", "to": "NRT", "carrier": "JL", "type": "stopover"},
+            {"from": "NRT", "to": "HND", "type": "surface"},
+            {"from": "HND", "to": "LAX", "carrier": "JL", "type": "stopover"},
+            {"from": "LAX", "to": "LHR", "carrier": "BA", "type": "final"},
+        ]
+        itin = _make_itinerary(segs, origin="LHR")
+        assert journey_end_index(itin) == 3
+        assert stopover_indices(itin) == [0, 2]

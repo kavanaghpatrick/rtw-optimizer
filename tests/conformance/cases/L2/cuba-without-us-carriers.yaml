@@ -1,0 +1,14 @@
+# Rule 3015 15: travel via Cuba is fine when no AA/American Eagle or AS/Horizon flight is on the ticket.
+# HAV-LAX is an intermediate surface sector (4(g)) the passenger arranges.
+ticket:
+  type: DONE3
+  cabin: business
+  origin: LHR
+  departure: "2027-04-01"
+  plating_carrier: IB
+segments:
+  - {from: LHR, to: MAD, carrier: IB, date: "2027-04-01", type: transit}
+  - {from: MAD, to: HAV, carrier: IB, date: "2027-04-01", type: stopover}
+  - {from: HAV, to: LAX, date: "2027-04-06", type: surface}
+  - {from: LAX, to: NRT, carrier: JL, date: "2027-04-10", type: stopover}
+  - {from: NRT, to: LHR, carrier: JL, date: "2027-04-15", type: final}

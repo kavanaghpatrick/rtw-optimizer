@@ -1,9 +1,9 @@
-# Rule §4(f): US-origin exception to the one intl departure/arrival limit
+# Rule 3015 4(f): US-origin exception to the one intl departure/arrival limit
 # "EXCEPTION: Two permitted for origin USA when one arrival-departure is a
 #  transfer without stopover."
 # FAIL case: same route but LAX is a stopover, so the US exception does not apply (limit stays 1/1)
 # Route: JFK-LHR-DOH-HKG-LAX(stopover)-MEX-JFK
-# Tests: OriginCountryIntlLimitRule
+# Tests: origin_country_intl_limit
 
 ticket:
   type: DONE3

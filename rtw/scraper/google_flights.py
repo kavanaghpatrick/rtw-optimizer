@@ -5,12 +5,14 @@ All functions degrade gracefully to None when services are unavailable.
 
 from __future__ import annotations
 
+import functools
 import logging
 import re
 import time
 from dataclasses import dataclass
 from datetime import date as Date
 from enum import Enum
+from pathlib import Path
 from typing import Optional
 
 logger = logging.getLogger(__name__)
@@ -64,26 +66,57 @@ _USER_AGENT = (
 )
 
 # ---------------------------------------------------------------------------
-# Oneworld carrier data
+# Airline names
 # ---------------------------------------------------------------------------
 
-_ONEWORLD_CARRIERS = {
-    "american", "british airways", "cathay pacific", "finnair", "iberia",
-    "japan airlines", "jal", "malaysia airlines", "qantas", "qatar airways",
-    "royal air maroc", "royal jordanian", "srilankan", "alaska",
-    "fiji airways", "oman air", "s7 airlines",
-    # IATA codes as fallback
-    "aa", "ba", "cx", "ay", "ib", "jl", "mh", "qf", "qr", "at", "rj",
-    "ul", "as", "fj", "wy", "s7",
-}
-
+# Short names Google Flights prints for airlines, mapped to IATA codes. This
+# only reads the airline text; which codes may be flown on a oneworld
+# Explorer comes from carriers.yaml (rtw.carriers.eligible_codes), never from
+# this table.
 _CARRIER_IATA = {
     "american": "AA", "british airways": "BA", "cathay pacific": "CX",
     "finnair": "AY", "iberia": "IB", "japan airlines": "JL", "jal": "JL",
-    "malaysia airlines": "MH", "qantas": "QF", "qatar airways": "QR",
-    "royal air maroc": "AT", "royal jordanian": "RJ", "srilankan": "UL",
-    "alaska": "AS", "fiji airways": "FJ", "oman air": "WY", "s7 airlines": "S7",
+    "malaysia airlines": "MH", "qantas": "QF", "qantaslink": "QF",
+    "qatar airways": "QR", "royal air maroc": "AT", "royal jordanian": "RJ",
+    "srilankan": "UL", "alaska": "AS", "horizon air": "AS",
+    "fiji airways": "FJ", "fiji link": "FJ", "oman air": "WY",
+    "japan transocean air": "NU", "s7 airlines": "S7",
 }
+
+
+@functools.lru_cache(maxsize=1)
+def _carrier_names() -> dict[str, str]:
+    """Airline names to IATA codes: carriers.yaml names plus the short forms."""
+    import yaml
+
+    path = Path(__file__).resolve().parent.parent / "data" / "carriers.yaml"
+    data = yaml.safe_load(path.read_text()) or {}
+    names = {
+        str(info["name"]).lower(): code
+        for code, info in data.items()
+        if isinstance(info, dict) and info.get("name")
+    }
+    names.update(_CARRIER_IATA)
+    return names
+
+
+def _matched_carrier_codes(carrier_text: str) -> list[str]:
+    """IATA codes of the airline names found in the text, in text order.
+
+    Names match as whole words only, so "Emirates" is not "AT", "Etihad
+    Airways" is not "AY" and "China Eastern" is not "AS".
+    """
+    text = carrier_text.lower()
+    found: list[tuple[int, str]] = []
+    for name, code in _carrier_names().items():
+        m = re.search(rf"(?<![a-z0-9]){re.escape(name)}(?![a-z0-9])", text)
+        if m:
+            found.append((m.start(), code))
+    seen: list[str] = []
+    for _, code in sorted(found):
+        if code not in seen:
+            seen.append(code)
+    return seen
 
 # ---------------------------------------------------------------------------
 # Error types
@@ -131,13 +164,13 @@ class FlightPrice:
     carrier: str
     price_usd: float
     cabin: str  # "economy", "business", "first"
-    date: Optional[Date] = None
+    date: Date | None = None
     source: str = "google_flights"  # "fast_flights", "playwright", or "serpapi"
-    stops: Optional[int] = None
+    stops: int | None = None
     # New fields (populated by SerpAPI, None for other backends)
-    flight_number: Optional[str] = None
-    duration_minutes: Optional[int] = None
-    airline_name: Optional[str] = None
+    flight_number: str | None = None
+    duration_minutes: int | None = None
+    airline_name: str | None = None
 
 # ---------------------------------------------------------------------------
 # Shared helpers
@@ -156,20 +189,27 @@ def _rate_limit() -> None:
 
 def _extract_carrier_iata(carrier_text: str) -> str:
     """Extract IATA code from carrier name text."""
-    text = carrier_text.lower().strip()
-    for name, code in _CARRIER_IATA.items():
-        if name in text:
-            return code
+    codes = _matched_carrier_codes(carrier_text)
+    if codes:
+        return codes[0]
     return carrier_text[:2].upper() if len(carrier_text) >= 2 else "??"
 
 
 def _is_oneworld(carrier_text: str) -> bool:
-    """Check if any oneworld carrier appears in the text."""
-    text = carrier_text.lower()
-    return any(ow in text for ow in _ONEWORLD_CARRIERS)
+    """True when every airline named in the text may be flown on the fare.
+
+    Eligibility is the carriers.yaml list (Rule 3015 0 and 4: "Fares only
+    apply on any AA/AS/AT/AY/BA/CX/FJ/IB/JL/MH/NU/QF/QR/RJ/UL/WY flights").
+    An airline we cannot name is not counted as eligible.
+    """
+    from rtw.carriers import eligible_codes
+
+    codes = _matched_carrier_codes(carrier_text)
+    eligible = eligible_codes()
+    return bool(codes) and all(c in eligible for c in codes)
 
 
-def _parse_price(text: str) -> Optional[float]:
+def _parse_price(text: str) -> float | None:
     """Extract USD price from text like '$5,026'."""
     m = re.search(r"\$([\d,]+)", text)
     if m:
@@ -186,7 +226,7 @@ def search_fast_flights(
     dest: str,
     date: Date,
     cabin: str = "business",
-) -> Optional[FlightPrice]:
+) -> FlightPrice | None:
     """Search Google Flights using the fast-flights library.
 
     Args:
@@ -300,7 +340,7 @@ def _expand_all_results(page) -> int:
     return count
 
 
-def _parse_stops(card_element) -> Optional[int]:
+def _parse_stops(card_element) -> int | None:
     """Extract the number of stops from a flight card.
 
     Returns 0 for nonstop, N for N stops, or None if unparseable.
@@ -330,7 +370,7 @@ def _parse_stops(card_element) -> Optional[int]:
     return None
 
 
-def _parse_flight_card(card, origin: str, dest: str, date: Date, cabin: str) -> Optional[dict]:
+def _parse_flight_card(card, origin: str, dest: str, date: Date, cabin: str) -> dict | None:
     """Parse a single flight result card into a dict.
 
     Returns dict with keys: price, carrier_text, carrier_code, stops.
@@ -372,8 +412,8 @@ def _search_playwright_impl(
     date: Date,
     cabin: str = "business",
     oneworld_only: bool = True,
-    max_stops: Optional[int] = None,
-) -> Optional[FlightPrice]:
+    max_stops: int | None = None,
+) -> FlightPrice | None:
     """Single-attempt Playwright search against Google Flights.
 
     Raises ScrapeError on failure so the retry wrapper can decide whether to retry.
@@ -427,7 +467,7 @@ def _search_playwright_impl(
                         route=route,
                     )
 
-                best: Optional[FlightPrice] = None
+                best: FlightPrice | None = None
 
                 for card in results:
                     parsed = _parse_flight_card(card, origin, dest, date, cabin)
@@ -490,8 +530,8 @@ def search_playwright_sync(
     date: Date,
     cabin: str = "business",
     oneworld_only: bool = True,
-    max_stops: Optional[int] = None,
-) -> Optional[FlightPrice]:
+    max_stops: int | None = None,
+) -> FlightPrice | None:
     """Scrape Google Flights via Playwright (sync) with retry.
 
     Returns the cheapest flight found, optionally filtered to oneworld carriers.
@@ -506,7 +546,7 @@ def search_playwright_sync(
     _rate_limit()
 
     route = f"{origin}-{dest}"
-    last_error: Optional[ScrapeError] = None
+    last_error: ScrapeError | None = None
 
     for attempt in range(1, _MAX_ATTEMPTS + 1):
         try:

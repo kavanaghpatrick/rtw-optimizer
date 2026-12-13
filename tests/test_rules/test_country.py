@@ -1,8 +1,10 @@
-"""Tests for OriginCountryIntlLimitRule and OriginCountryReturnRule."""
+"""Rule 3015 4(f) (country of origin counts) and 4(d) (not via the point of
+origin). The old "no mid-journey return to the origin country" ban is not in
+the 27 FEB 2026 filing and was removed."""
 
 from rtw.models import Itinerary, Ticket, Segment, Severity
-from rtw.rules.country import OriginCountryIntlLimitRule, OriginCountryReturnRule
-from rtw.validator import build_context
+from rtw.rules.country import OriginCountryIntlLimitRule, ViaPointOfOriginRule
+from rtw.validator import Validator, build_context
 
 
 def _make_itinerary(segments_data, origin="SYD", ticket_type="DONE4"):
@@ -41,7 +43,9 @@ class TestOriginCountryIntlLimit:
 
     def test_us_two_dep_one_transit_passes(self):
         """US origin: 2 intl deps + 2 intl arrivals, JFK is a transfer
-        (arrival leg LHR-JFK is TRANSIT) = PASS on both limits."""
+        (arrival leg LHR-JFK is TRANSIT) = PASS on both 4(f) limits.
+        (Transferring at JFK itself is 'via the point of origin', which 4(d)
+        forbids separately; see TestViaPointOfOrigin.)"""
         segs = [
             {"from": "JFK", "to": "LHR", "carrier": "BA"},
             {"from": "LHR", "to": "JFK", "carrier": "BA", "type": "transit"},  # US transfer
@@ -199,114 +203,162 @@ class TestOriginCountryIntlLimit:
         assert len(dep_violations) == 0
 
 
-class TestOriginCountryReturn:
-    def test_uk_mid_journey_lhr_violation(self):
-        """UK origin, mid-journey arrival at LHR = VIOLATION."""
+class TestOriginCountryIntlLimitMore:
+    def test_reference(self):
+        assert OriginCountryIntlLimitRule.rule_reference == "Rule 3015 4(f)"
+
+    def test_us_exception_at_another_us_city_passes(self):
+        """DFW origin; HND-LAX is a transfer without stopover onto LAX-MEX:
+        two international departures and arrivals are permitted."""
+        segs = [
+            {"from": "DFW", "to": "LHR", "carrier": "AA", "type": "stopover"},
+            {"from": "LHR", "to": "HND", "carrier": "JL", "type": "stopover"},
+            {"from": "HND", "to": "LAX", "carrier": "JL", "type": "transit"},
+            {"from": "LAX", "to": "MEX", "carrier": "AA", "type": "stopover"},
+            {"from": "MEX", "to": "DFW", "carrier": "AA", "type": "final"},
+        ]
+        itin = _make_itinerary(segs, origin="DFW", ticket_type="DONE3")
+        results = OriginCountryIntlLimitRule().check(itin, build_context(itin))
+        assert all(r.passed for r in results)
+        assert "2/2 departures" in results[0].message
+
+    def test_canada_origin_visiting_vancouver_mid_trip_passes(self):
+        """Toronto origin, mid-trip stopover in Vancouver: 1 international
+        departure, 0 international arrivals (SEA-YVR and JFK-YYZ are USA-Canada,
+        not international). Legal; the old origin-country ban rejected it."""
+        segs = [
+            {"from": "YYZ", "to": "LHR", "carrier": "BA", "type": "stopover"},
+            {"from": "LHR", "to": "HKG", "carrier": "CX", "type": "stopover"},
+            {"from": "HKG", "to": "SEA", "carrier": "CX", "type": "transit"},
+            {"from": "SEA", "to": "YVR", "carrier": "AS", "type": "stopover"},
+            {"from": "YVR", "to": "LAX", "carrier": "AS", "type": "transit"},
+            {"from": "LAX", "to": "JFK", "carrier": "AA", "type": "stopover"},
+            {"from": "JFK", "to": "YYZ", "carrier": "AA", "type": "final"},
+        ]
+        itin = _make_itinerary(segs, origin="YYZ", ticket_type="DONE3")
+        results = OriginCountryIntlLimitRule().check(itin, build_context(itin))
+        assert all(r.passed for r in results)
+        assert "1/1 departures, 0/1 arrivals" in results[0].message
+        report = Validator().validate(itin)
+        assert not [r for r in report.results if r.rule_id == "origin_country_return"]
+        assert not [r for r in report.violations if r.rule_id in ("via_origin", "origin_country_intl_limit")]
+
+
+class TestViaPointOfOrigin:
+    def _check(self, segs, origin):
+        itin = _make_itinerary(segs, origin=origin)
+        return ViaPointOfOriginRule().check(itin, build_context(itin))
+
+    def test_reference(self):
+        assert ViaPointOfOriginRule.rule_reference == "Rule 3015 4(d)"
+
+    def test_domestic_side_trip_back_through_origin_fails(self):
+        """LHR-EDI (stopover), EDI-LHR, LHR-JFK...: passes back through London
+        (audit F16 repro 06)."""
+        segs = [
+            {"from": "LHR", "to": "EDI", "carrier": "BA", "type": "stopover"},
+            {"from": "EDI", "to": "LHR", "carrier": "BA", "type": "transit"},
+            {"from": "LHR", "to": "JFK", "carrier": "BA"},
+            {"from": "JFK", "to": "LAX", "carrier": "AA"},
+            {"from": "LAX", "to": "HND", "carrier": "JL"},
+            {"from": "HND", "to": "LHR", "carrier": "JL", "type": "final"},
+        ]
+        results = self._check(segs, "LHR")
+        violations = [r for r in results if r.severity == Severity.VIOLATION and not r.passed]
+        assert len(violations) == 1
+        assert violations[0].segments_involved == [1, 2]
+
+    def test_us_exception_does_not_lift_4d(self):
+        """JFK origin connecting back through JFK mid-trip (HKG-JFK transfer,
+        JFK-GRU): 4(f) allows the counts, 4(d) still forbids the routing."""
+        segs = [
+            {"from": "JFK", "to": "LHR", "carrier": "BA"},
+            {"from": "LHR", "to": "HKG", "carrier": "CX"},
+            {"from": "HKG", "to": "JFK", "carrier": "CX", "type": "transit"},
+            {"from": "JFK", "to": "GRU", "carrier": "AA"},
+            {"from": "GRU", "to": "MIA", "carrier": "AA"},
+            {"from": "MIA", "to": "JFK", "carrier": "AA", "type": "final"},
+        ]
+        itin = _make_itinerary(segs, origin="JFK")
+        assert all(r.passed for r in OriginCountryIntlLimitRule().check(itin, build_context(itin)))
+        assert any(not r.passed for r in self._check(segs, "JFK"))
+
+    def test_same_city_other_airport_counts(self):
+        """Point of origin = city: LGW is London too."""
         segs = [
             {"from": "LHR", "to": "JFK", "carrier": "BA"},
-            {"from": "JFK", "to": "LHR", "carrier": "BA", "type": "stopover"},  # mid-journey return!
-            {"from": "LHR", "to": "NRT", "carrier": "JL"},
-            {"from": "NRT", "to": "SYD", "carrier": "QF"},
-            {"from": "SYD", "to": "LHR", "carrier": "QF"},  # final return (exempt)
+            {"from": "JFK", "to": "LGW", "carrier": "BA", "type": "transit"},
+            {"from": "LGW", "to": "HKG", "carrier": "CX"},
+            {"from": "HKG", "to": "LHR", "carrier": "CX", "type": "final"},
         ]
-        itin = _make_itinerary(segs, origin="LHR")
-        ctx = build_context(itin)
-        results = OriginCountryReturnRule().check(itin, ctx)
-        violations = [r for r in results if r.severity == Severity.VIOLATION]
-        assert len(violations) >= 1
+        assert any(not r.passed for r in self._check(segs, "LHR"))
 
-    def test_uk_no_mid_journey_passes(self):
-        """UK origin, no mid-journey return = PASS."""
+    def test_through_flight_stop_at_origin_counts(self):
+        segs = [
+            {"from": "SIN", "to": "HKG", "carrier": "CX"},
+            {"from": "HKG", "to": "LHR", "carrier": "CX"},
+            {"from": "LHR", "to": "JFK", "carrier": "BA"},
+            {"from": "JFK", "to": "LAX", "carrier": "AA"},
+            {"from": "LAX", "to": "SYD", "carrier": "QF", "via": "SIN"},
+            {"from": "SYD", "to": "SIN", "carrier": "QF", "type": "final"},
+        ]
+        assert any(not r.passed for r in self._check(segs, "SIN"))
+
+    def test_other_city_in_origin_country_passes(self):
+        """Visiting Edinburgh first is not via London."""
+        segs = [
+            {"from": "LHR", "to": "EDI", "carrier": "BA", "type": "stopover"},
+            {"from": "EDI", "to": "DOH", "carrier": "QR", "type": "transit"},
+            {"from": "DOH", "to": "HKG", "carrier": "QR"},
+            {"from": "HKG", "to": "JFK", "carrier": "CX"},
+            {"from": "JFK", "to": "LHR", "carrier": "BA", "type": "final"},
+        ]
+        assert all(r.passed for r in self._check(segs, "LHR"))
+
+    def test_open_jaw_final_connection_through_origin_fails(self):
+        """Ending HKG-LHR (connection), LHR-EDI passes through London."""
         segs = [
             {"from": "LHR", "to": "JFK", "carrier": "BA"},
-            {"from": "JFK", "to": "NRT", "carrier": "JL"},
-            {"from": "NRT", "to": "SYD", "carrier": "QF"},
-            {"from": "SYD", "to": "LHR", "carrier": "QF"},
+            {"from": "JFK", "to": "HKG", "carrier": "CX"},
+            {"from": "HKG", "to": "LHR", "carrier": "CX", "type": "transit"},
+            {"from": "LHR", "to": "EDI", "carrier": "BA", "type": "final"},
         ]
-        itin = _make_itinerary(segs, origin="LHR")
-        ctx = build_context(itin)
-        results = OriginCountryReturnRule().check(itin, ctx)
-        assert all(r.passed for r in results)
+        assert any(not r.passed for r in self._check(segs, "LHR"))
 
-    def test_us_one_transit_passes(self):
-        """US origin, 1 mid-journey transit = PASS (US exception)."""
-        segs = [
-            {"from": "JFK", "to": "LHR", "carrier": "BA"},
-            {"from": "LHR", "to": "JFK", "carrier": "BA", "type": "transit"},  # transit, not stopover
-            {"from": "JFK", "to": "NRT", "carrier": "JL"},
-            {"from": "NRT", "to": "JFK", "carrier": "JL"},  # final return
-        ]
-        itin = _make_itinerary(segs, origin="JFK")
-        ctx = build_context(itin)
-        results = OriginCountryReturnRule().check(itin, ctx)
-        assert all(r.passed for r in results)
-
-    def test_us_stopover_violation(self):
-        """US origin, 1 mid-journey stopover (not transit) = VIOLATION."""
-        segs = [
-            {"from": "JFK", "to": "LHR", "carrier": "BA"},
-            {"from": "LHR", "to": "JFK", "carrier": "BA", "type": "stopover"},  # stopover!
-            {"from": "JFK", "to": "NRT", "carrier": "JL"},
-            {"from": "NRT", "to": "JFK", "carrier": "JL"},
-        ]
-        itin = _make_itinerary(segs, origin="JFK")
-        ctx = build_context(itin)
-        results = OriginCountryReturnRule().check(itin, ctx)
-        violations = [r for r in results if r.severity == Severity.VIOLATION]
-        assert len(violations) >= 1
-
-    def test_us_two_transits_violation(self):
-        """US origin, 2 mid-journey transits = VIOLATION (only 1 allowed)."""
-        segs = [
-            {"from": "JFK", "to": "LHR", "carrier": "BA"},
-            {"from": "LHR", "to": "JFK", "carrier": "BA", "type": "transit"},
-            {"from": "JFK", "to": "NRT", "carrier": "JL"},
-            {"from": "NRT", "to": "LAX", "carrier": "JL", "type": "transit"},  # LAX is also US
-            {"from": "LAX", "to": "SYD", "carrier": "QF"},
-            {"from": "SYD", "to": "JFK", "carrier": "QF"},
-        ]
-        itin = _make_itinerary(segs, origin="JFK")
-        ctx = build_context(itin)
-        results = OriginCountryReturnRule().check(itin, ctx)
-        violations = [r for r in results if r.severity == Severity.VIOLATION]
-        assert len(violations) >= 1
-
-    def test_final_return_not_flagged(self):
-        """Final return to origin country at end of journey is exempt."""
+    def test_return_to_origin_at_end_passes(self):
         segs = [
             {"from": "SYD", "to": "NRT", "carrier": "QF"},
             {"from": "NRT", "to": "LAX", "carrier": "JL"},
-            {"from": "LAX", "to": "MEL", "carrier": "QF"},  # return to AU at end
-            {"from": "MEL", "to": "SYD", "carrier": "QF"},  # still AU
+            {"from": "LAX", "to": "MEL", "carrier": "QF"},
+            {"from": "MEL", "to": "SYD", "carrier": "QF", "type": "final"},
         ]
-        itin = _make_itinerary(segs, origin="SYD")
-        ctx = build_context(itin)
-        results = OriginCountryReturnRule().check(itin, ctx)
-        assert all(r.passed for r in results)
+        assert all(r.passed for r in self._check(segs, "SYD"))
 
-    def test_country_not_city(self):
-        """Country-level check: LHR->MAN mid-journey is still UK return."""
+    def test_trailing_od_surface_through_origin_city_ignored(self):
+        """Surface after the last flight is origin-destination surface, not
+        part of the journey."""
         segs = [
             {"from": "LHR", "to": "JFK", "carrier": "BA"},
-            {"from": "JFK", "to": "MAN", "carrier": "AA", "type": "stopover"},  # MAN is UK!
-            {"from": "MAN", "to": "NRT", "carrier": "BA"},
-            {"from": "NRT", "to": "SYD", "carrier": "QF"},
-            {"from": "SYD", "to": "LHR", "carrier": "QF"},
+            {"from": "JFK", "to": "HKG", "carrier": "CX"},
+            {"from": "HKG", "to": "LHR", "carrier": "CX"},
+            {"from": "LHR", "to": "EDI", "type": "surface"},
         ]
-        itin = _make_itinerary(segs, origin="LHR")
-        ctx = build_context(itin)
-        results = OriginCountryReturnRule().check(itin, ctx)
-        violations = [r for r in results if r.severity == Severity.VIOLATION]
-        assert len(violations) >= 1
+        assert all(r.passed for r in self._check(segs, "LHR"))
 
-    def test_no_origin_country_graceful(self):
-        """Unknown origin airport doesn't crash."""
+    def test_intermediate_surface_through_origin_fails(self):
+        segs = [
+            {"from": "LHR", "to": "CDG", "carrier": "BA"},
+            {"from": "CDG", "to": "LHR", "type": "surface"},
+            {"from": "LHR", "to": "JFK", "carrier": "BA"},
+            {"from": "JFK", "to": "HKG", "carrier": "CX"},
+            {"from": "HKG", "to": "LHR", "carrier": "CX", "type": "final"},
+        ]
+        assert any(not r.passed for r in self._check(segs, "LHR"))
+
+    def test_unknown_origin_does_not_crash(self):
         segs = [
             {"from": "ZZZ", "to": "JFK", "carrier": "BA"},
             {"from": "JFK", "to": "ZZZ", "carrier": "BA"},
         ]
-        itin = _make_itinerary(segs, origin="ZZZ")
-        ctx = build_context(itin)
-        results = OriginCountryReturnRule().check(itin, ctx)
-        assert len(results) > 0
+        results = self._check(segs, "ZZZ")
         assert all(r.passed for r in results)

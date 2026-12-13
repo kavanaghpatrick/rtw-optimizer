@@ -91,8 +91,9 @@ class TestVerifyHelp:
     def test_verify_help(self):
         result = runner.invoke(app, ["verify", "--help"])
         assert result.exit_code == 0
-        assert "D-class" in result.output
+        assert "booking-class" in result.output
         assert "ExpertFlyer" in result.output
+        assert "5(b)" in result.output
 
 
 class TestVerifyNoState:
@@ -117,7 +118,11 @@ class TestVerifyNoCreds:
     def test_verify_no_creds(self, mock_state_cls, mock_creds):
         from rtw.models import CabinClass, Itinerary, Ticket, TicketType
         from rtw.search.models import (
-            CandidateItinerary, Direction, ScoredCandidate, SearchQuery, SearchResult,
+            CandidateItinerary,
+            Direction,
+            ScoredCandidate,
+            SearchQuery,
+            SearchResult,
         )
 
         query = SearchQuery(
@@ -149,6 +154,142 @@ class TestVerifyNoCreds:
         result = runner.invoke(app, ["verify"])
         assert result.exit_code == 1
         assert "credential" in result.output.lower() or "login" in result.output.lower()
+
+
+def _saved_search(ticket_type: str):
+    """A saved search result for one fare, as `rtw search` would leave it."""
+    from rtw.models import Itinerary, TicketType
+    from rtw.search.models import (
+        CandidateItinerary,
+        Direction,
+        ScoredCandidate,
+        SearchQuery,
+        SearchResult,
+    )
+
+    query = SearchQuery(
+        cities=["LHR", "NRT", "JFK"],
+        origin="LHR",
+        date_from=datetime.date(2027, 4, 1),
+        date_to=datetime.date(2027, 5, 15),
+        ticket_type=TicketType(ticket_type),
+    )
+    itin = Itinerary(
+        ticket={"type": ticket_type, "origin": "LHR"},
+        segments=[
+            {"from": "LHR", "to": "JFK", "carrier": "BA", "date": "2027-04-01"},
+            {"from": "JFK", "to": "LHR", "carrier": "BA", "date": "2027-04-20",
+             "type": "final"},
+        ],
+    )
+    candidate = CandidateItinerary(itinerary=itin, direction=Direction.WESTBOUND)
+    return SearchResult(
+        query=query, candidates_generated=1,
+        options=[ScoredCandidate(candidate=candidate, rank=1)],
+    )
+
+
+class TestVerifyUsesSearchedFare:
+    """F04: `rtw verify` checks the searched fare's own booking codes."""
+
+    def _run(self, ticket_type: str):
+        from rtw.verify.models import VerifyResult
+
+        captured = {}
+
+        class _Verifier:
+            def __init__(self, **kwargs):
+                captured.update(kwargs)
+
+            def verify_option(self, option, **kwargs):
+                return VerifyResult(option_id=option.option_id, segments=[])
+
+        state = MagicMock()
+        state.load.return_value = _saved_search(ticket_type)
+        state.state_age_minutes.return_value = 1.0
+        scraper = MagicMock()
+        scraper.__enter__.return_value = scraper
+        with patch("rtw.verify.state.SearchState", return_value=state), \
+                patch("rtw.scraper.expertflyer._get_credentials",
+                      return_value=("u", "p")), \
+                patch("rtw.scraper.expertflyer.ExpertFlyerScraper",
+                      return_value=scraper), \
+                patch("rtw.verify.verifier.DClassVerifier", _Verifier):
+            result = runner.invoke(app, ["verify", "--quiet"])
+        assert result.exit_code == 0, result.output
+        return captured
+
+    def test_economy_search_verifies_lone(self):
+        from rtw.models import TicketType
+
+        assert self._run("LONE4")["fare"] == TicketType.LONE4
+
+    def test_first_search_verifies_aone(self):
+        from rtw.models import TicketType
+
+        assert self._run("AONE4")["fare"] == TicketType.AONE4
+
+
+class TestDowngradeDisplay:
+    """F06: a lower-class result is shown as a downgrade, per Rule 3015 5(b)."""
+
+    def _result(self):
+        from rtw.verify.models import (
+            DClassResult,
+            DClassStatus,
+            FlightAvailability,
+            SegmentVerification,
+            VerifyResult,
+        )
+
+        def _res(bc, seats):
+            flights = [FlightAvailability(
+                carrier="BA", flight_number="BA117", seats=seats,
+                origin="LHR", destination="JFK", booking_class=bc,
+            )]
+            return DClassResult(
+                status=DClassStatus.AVAILABLE if seats else DClassStatus.NOT_AVAILABLE,
+                seats=seats, carrier="BA", origin="LHR", destination="JFK",
+                target_date=datetime.date(2027, 4, 1), booking_class=bc,
+                flights=flights,
+            )
+
+        seg = SegmentVerification(
+            index=0, segment_type="FLOWN", origin="LHR", destination="JFK",
+            carrier="BA", target_date=datetime.date(2027, 4, 1),
+            dclass=_res("D", 0), fallback=_res("B", 4),
+            fallback_cabin="economy cabin",
+        )
+        return VerifyResult(option_id=1, segments=[seg])
+
+    def test_rich_row_says_economy_downgrade(self, capsys):
+        from rtw.cli import _display_verify_result
+
+        _display_verify_result(self._result())
+        err = " ".join(capsys.readouterr().err.split())
+        assert "economy cabin" in err
+        assert "downgrade" in err
+        assert "no refund" in err
+        assert "fallback B-class bookable" not in err
+
+    def test_plain_summary_says_downgrade(self, capsys):
+        import builtins
+
+        from rtw.cli import _display_verify_result
+
+        real_import = builtins.__import__
+
+        def _no_rich(name, *args, **kwargs):
+            if name.startswith("rich"):
+                raise ImportError(name)
+            return real_import(name, *args, **kwargs)
+
+        with patch("builtins.__import__", _no_rich):
+            _display_verify_result(self._result())
+        err = capsys.readouterr().err
+        assert "only as B, economy cabin: a downgrade" in err
+        assert "Rule 3015 5(b)" in err
+        assert "in the fallback class (H on AA, B otherwise)" not in err
 
 
 class TestScoredToVerifyOption:
@@ -188,8 +329,11 @@ class TestDisplayVerifyResult:
 
     def _make_verify_result(self):
         from rtw.verify.models import (
-            DClassResult, DClassStatus, FlightAvailability,
-            SegmentVerification, VerifyResult,
+            DClassResult,
+            DClassStatus,
+            FlightAvailability,
+            SegmentVerification,
+            VerifyResult,
         )
         flights = [
             FlightAvailability(carrier="CX", flight_number="CX252", seats=9,

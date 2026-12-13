@@ -7,7 +7,7 @@ ticket:
   origin: CAI       # Change to your origin
   passengers: 1
   departure: "2026-01-01"
-  plating_carrier: AA
+  # plating_carrier: XX   # optional: the ticketing carrier, one of the Rule 3015 15 stock list
 
 segments:
   # EU/ME (origin continent)
@@ -19,7 +19,8 @@ segments:
   - from: AMM
     to: DOH
     carrier: QR
-    type: stopover
+    type: transit
+    notes: "Connection only: Rule 3015 8 allows at most 2 stopovers in the continent of origin (here AMM and the return via LHR)"
 
   # Asia (TC3)
   - from: DOH

@@ -1,0 +1,16 @@
+# Integration lane: listed and unlisted forms of the same surface sector must
+# give the same verdict (Rule 3015 4(h) counts "surface segments between any 2
+# airports", written out or not).
+
+- case: cases/INT/transatlantic-gap-sydney-origin.yaml
+  clause: "4(g)"
+  expect: valid
+  warnings: [segment_connectivity]
+  note: an unlisted LHR-JFK change of airport is the one transoceanic surface sector a South West Pacific origin may use, and its Atlantic crossing for 4(a)
+
+- case: cases/INT/transatlantic-gap-london-origin.yaml
+  clause: "4(g)"
+  expect: violation
+  rule_ids: [transoceanic_surface]
+  warnings: [segment_connectivity]
+  note: an unlisted JFK-MAD change of airport is a transoceanic surface sector, not permitted for a London origin; same verdict as the listed form

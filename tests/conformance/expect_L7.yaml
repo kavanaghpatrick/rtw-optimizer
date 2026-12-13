@@ -1,0 +1,64 @@
+# Lane L7: stopovers (Rule 3015 8) and continent / zone definitions (Rule 3015 0).
+
+- case: cases/L7/origin-continent-two-stopovers-untyped-home-leg.yaml
+  clause: "8"
+  expect: valid
+  note: 2/2 stopovers in the continent of origin; the untyped home leg ends the journey and is not a stopover
+  continent_count: 3
+
+- case: cases/L7/origin-continent-three-stopovers.yaml
+  clause: "8"
+  expect: violation
+  rule_ids: [origin_continent_stopovers]
+  note: 3 stopovers in the continent of origin (note 2 allows 2)
+
+- case: cases/L7/one-stopover-untyped-home-leg.yaml
+  clause: "8"
+  expect: violation
+  rule_ids: [minimum_stopovers]
+  note: one real stopover; the untyped home leg must not count as the second (note 1)
+
+- case: cases/L7/usa-two-outbound-stopovers-in-origin-country.yaml
+  clause: "8"
+  expect: valid
+  note: no per-direction limit in the country of origin; 2/2 in the continent of origin
+
+- case: cases/L7/australia-two-outbound-stopovers-in-origin-country.yaml
+  clause: "8"
+  expect: valid
+  note: no per-direction limit in the country of origin; 2/2 in the continent of origin
+  continent_count: 4
+
+- case: cases/L7/trailing-od-surface-last-flight-not-a-stopover.yaml
+  clause: "8"
+  expect: valid
+  note: written-out 4(c)a surface sector home; the last flight's arrival is the destination, not a third origin-continent stopover
+  continent_count: 4
+
+- case: cases/L7/egypt-is-middle-east-three-continents.yaml
+  clause: "0"
+  expect: valid
+  note: Egypt is the Middle East zone of Europe-Middle East, not Africa
+  continent_count: 3
+
+- case: cases/L7/morocco-is-europe-three-continents.yaml
+  clause: "0"
+  expect: valid
+  note: Morocco is the Europe zone of Europe-Middle East, not Africa
+  continent_count: 3
+
+- case: cases/L7/middle-east-open-jaw-amman-cairo.yaml
+  clause: "0"
+  expect: valid
+  note: Egypt is in the Middle East zone, so the Amman-Cairo gap is a 4(c)b surface sector within the Middle East
+
+- case: cases/L7/middle-east-open-jaw-amman-tehran.yaml
+  clause: "0"
+  expect: valid
+  note: Iran is in the Middle East zone (IATA Within Middle East sub-area), so the Amman-Tehran gap is permitted by 4(c)b
+
+- case: cases/L7/open-jaw-amman-istanbul-europe-zone.yaml
+  clause: "4(c)"
+  expect: violation
+  rule_ids: [return_to_origin]
+  note: Turkey is in the Europe zone (paragraph 0 defines the two zones), so the Amman-Istanbul gap is not within the Middle East and 4(c) does not permit it

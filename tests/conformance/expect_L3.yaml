@@ -1,0 +1,34 @@
+# L3: fare basis and ticket model (Rule 3015 0, 18(a)) and the journey end (8).
+# A cabin that conflicts with the fare basis (e.g. LONE4 + business) is rejected
+# when the ticket is loaded, before any rule runs, so it is tested in
+# tests/test_models.py (TestFareBasisAndCabin), not here.
+
+- case: cases/L3/ione3-from-india.yaml
+  clause: "0"
+  expect: valid
+  continent_count: 3
+  note: IONE3 is a valid 3-continent business fare basis (0 table, 18(a))
+
+- case: cases/L3/lone3-cabin-left-out.yaml
+  clause: "18(a)"
+  expect: valid
+  continent_count: 3
+  note: no cabin line; economy is filled in from the L of LONE3
+
+- case: cases/L3/ione3-on-four-continents.yaml
+  clause: "0"
+  expect: violation
+  rule_ids: [continent_count]
+  continent_count: 4
+  note: IONE3 covers 3 continents only; this routing visits 4
+
+- case: cases/L3/untyped-home-leg-two-origin-stopovers.yaml
+  clause: "8"
+  expect: valid
+  note: the untyped last leg is the end of the journey, not a third origin-continent stopover
+
+- case: cases/L3/untyped-home-leg-one-real-stopover.yaml
+  clause: "8"
+  expect: violation
+  rule_ids: [minimum_stopovers]
+  note: one real stopover; the untyped arrival home does not make it two

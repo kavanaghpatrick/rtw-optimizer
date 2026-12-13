@@ -1,7 +1,8 @@
-# Invalid fixture: QR as first carrier (violates qr_not_first rule)
+# QR as first carrier: triggers the qr_not_first practice WARNING (not a Rule 3015 condition)
 # DONE4 business from DOH — Qatar Airways is the first flown carrier
 # Route: DOH -> NRT -> SYD -> LAX -> JFK -> LHR -> DOH (eastbound)
-# This is a plausible RTW but starts with QR which is banned per Rule 3015 §19
+# A plausible RTW that starts on QR. Rule 3015 does not forbid it; oneworld.com says a trip
+# cannot currently begin through Doha on Qatar Airways (Practice: oneworld.com Round the World FAQ)
 
 ticket:
   type: DONE4
@@ -11,13 +12,13 @@ ticket:
   departure: "2026-04-01"
 
 segments:
-  # QR as first carrier — VIOLATION
+  # QR as first carrier — WARNING only (legal under Rule 3015)
   - from: DOH
     to: NRT
     carrier: QR
     date: "2026-04-01"
     type: stopover
-    notes: "QR QSuite to Tokyo — violates QR not first rule"
+    notes: "QR QSuite to Tokyo — triggers the QR-not-first practice warning"
 
   - from: NRT
     to: SYD

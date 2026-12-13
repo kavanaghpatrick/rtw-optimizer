@@ -1,0 +1,17 @@
+# Rule 3015 8 note 2: maximum 2 stopovers in the continent of origin.
+# Origin London; stopovers in Madrid and Doha (both Europe-Middle East) = 2/2.
+# The home leg has no type (model default is stopover): the arrival that ends
+# the journey is never a stopover, so it must not make the count 3.
+ticket:
+  type: DONE3
+  cabin: business
+  origin: LHR
+  passengers: 1
+  departure: "2027-05-01"
+segments:
+  - {from: LHR, to: MAD, carrier: IB, date: "2027-05-01", type: stopover}
+  - {from: MAD, to: DOH, carrier: QR, date: "2027-05-04", type: stopover}
+  - {from: DOH, to: HND, carrier: QR, date: "2027-05-07", type: stopover}
+  - {from: HND, to: LAX, carrier: JL, date: "2027-05-12", type: transit}
+  - {from: LAX, to: JFK, carrier: AA, date: "2027-05-12", type: transit}
+  - {from: JFK, to: LHR, carrier: BA, date: "2027-05-13"}

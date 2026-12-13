@@ -1,0 +1,16 @@
+# Rule 3015 4(h): five flights within Asia.
+# Flying KUL-SIN instead makes five flights within Asia: over the limit of 4.
+ticket:
+  type: DONE3
+  cabin: business
+  origin: LHR
+  departure: "2027-03-01"
+segments:
+  - {from: LHR, to: HKG, carrier: CX, date: "2027-03-01", type: stopover}
+  - {from: HKG, to: BKK, carrier: CX, date: "2027-03-05", type: stopover}
+  - {from: BKK, to: KUL, carrier: MH, date: "2027-03-09", type: stopover}
+  - {from: KUL, to: SIN, carrier: MH, date: "2027-03-12", type: transit}
+  - {from: SIN, to: HKG, carrier: CX, date: "2027-03-14", type: transit}
+  - {from: HKG, to: NRT, carrier: CX, date: "2027-03-14", type: stopover}
+  - {from: NRT, to: JFK, carrier: JL, date: "2027-03-20", type: stopover}
+  - {from: JFK, to: LHR, carrier: BA, date: "2027-03-25", type: final}

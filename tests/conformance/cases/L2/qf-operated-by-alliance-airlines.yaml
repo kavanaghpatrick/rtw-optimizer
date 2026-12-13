@@ -1,0 +1,15 @@
+# Rule 3015 4(j) (2026): "QF services operated by Alliance Airlines (QQ)" are permitted.
+ticket:
+  type: DONE4
+  cabin: business
+  origin: LHR
+  departure: "2027-04-01"
+  plating_carrier: BA
+segments:
+  - {from: LHR, to: NRT, carrier: JL, date: "2027-04-01", type: stopover}
+  - {from: NRT, to: BNE, carrier: QF, date: "2027-04-05", type: stopover}
+  - {from: BNE, to: ROK, carrier: QF, operating_carrier: QQ, date: "2027-04-08", type: stopover}
+  - {from: ROK, to: BNE, carrier: QF, date: "2027-04-11", type: transit}
+  - {from: BNE, to: LAX, carrier: QF, date: "2027-04-11", type: stopover}
+  - {from: LAX, to: JFK, carrier: AA, date: "2027-04-15", type: stopover}
+  - {from: JFK, to: LHR, carrier: BA, date: "2027-04-19", type: final}

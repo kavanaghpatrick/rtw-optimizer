@@ -1,0 +1,11 @@
+# Rule 3015 6: origin Dallas (TC1). The last international sector (HND-DFW,
+# 11 Jun) starts exactly 10 days after the first (DFW-LHR, 1 Jun): permitted.
+ticket:
+  type: DONE3
+  cabin: business
+  origin: DFW
+  departure: "2027-06-01"
+segments:
+  - {from: DFW, to: LHR, carrier: AA, date: "2027-06-01", type: stopover}
+  - {from: LHR, to: HND, carrier: JL, date: "2027-06-05", type: stopover}
+  - {from: HND, to: DFW, carrier: JL, date: "2027-06-11", type: final}

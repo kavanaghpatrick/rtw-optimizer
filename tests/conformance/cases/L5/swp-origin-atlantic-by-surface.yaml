@@ -1,0 +1,9 @@
+# Rule 3015 4(a) with 4(g): a South West Pacific origin crosses the Atlantic by
+# ship (JFK -> LHR); that surface sector is the Atlantic crossing.
+ticket: {type: DONE4, cabin: business, origin: SYD, departure: "2027-03-01", plating_carrier: QF}
+segments:
+  - {from: SYD, to: LAX, carrier: QF, date: "2027-03-01", type: stopover}
+  - {from: LAX, to: JFK, carrier: AA, date: "2027-03-05", type: stopover}
+  - {from: JFK, to: LHR, type: surface, date: "2027-03-08"}
+  - {from: LHR, to: HKG, carrier: CX, date: "2027-03-20", type: stopover}
+  - {from: HKG, to: SYD, carrier: CX, date: "2027-03-25", type: final}

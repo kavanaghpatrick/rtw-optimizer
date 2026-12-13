@@ -1,0 +1,14 @@
+# Rule 3015 0, 4(j): Hawaiian Airlines (HA) is not one of the carriers the 27 FEB 2026 filing names,
+# nor an affiliated airline, so an AS flight operated by Hawaiian is an "other codeshare service".
+ticket:
+  type: DONE3
+  cabin: business
+  origin: LHR
+  departure: "2027-04-01"
+  plating_carrier: BA
+segments:
+  - {from: LHR, to: NRT, carrier: JL, date: "2027-04-01", type: stopover}
+  - {from: NRT, to: HNL, carrier: AS, operating_carrier: HA, date: "2027-04-05", type: stopover}
+  - {from: HNL, to: LAX, carrier: AA, date: "2027-04-09", type: stopover}
+  - {from: LAX, to: JFK, carrier: AA, date: "2027-04-13", type: stopover}
+  - {from: JFK, to: LHR, carrier: BA, date: "2027-04-17", type: final}

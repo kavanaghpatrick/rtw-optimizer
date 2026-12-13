@@ -1,0 +1,14 @@
+# Rule 3015 8 note 1: minimum 2 stopovers required.
+# Only one real stopover (Tokyo). The home leg has no type (model default is
+# stopover) and must not count as the second one.
+ticket:
+  type: DONE3
+  cabin: business
+  origin: LHR
+  passengers: 1
+  departure: "2027-05-01"
+segments:
+  - {from: LHR, to: HND, carrier: JL, date: "2027-05-01", type: stopover}
+  - {from: HND, to: LAX, carrier: JL, date: "2027-05-15", type: transit}
+  - {from: LAX, to: JFK, carrier: AA, date: "2027-05-15", type: transit}
+  - {from: JFK, to: LHR, carrier: BA, date: "2027-05-16"}

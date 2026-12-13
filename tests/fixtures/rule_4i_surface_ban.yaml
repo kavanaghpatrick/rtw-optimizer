@@ -1,8 +1,8 @@
-# Rule §4(i): Transoceanic surface ban — FAIL case
+# Rule 3015 4(g): Transoceanic surface ban — FAIL case
 # LAX->LHR surface = TC1->TC2 = transoceanic surface sector
-# Non-SWP origin (CAI) so no exemption -> VIOLATION
+# Non-SWP origin (CAI) so no exception -> VIOLATION
 # TC2->TC3 surface (IST->BKK) is NOT restricted -> allowed
-# NOTE: Atlantic crossing is via surface so OceanCrossing rule will also fail
+# The surface sector is still the Atlantic crossing for 4(a); only 4(g) fails
 
 ticket:
   type: DONE4

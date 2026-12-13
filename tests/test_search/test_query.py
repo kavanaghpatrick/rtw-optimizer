@@ -67,6 +67,24 @@ class TestValidQueries:
         assert q.cabin.value == "first"
         assert q.ticket_type.value == "AONE3"
 
+    def test_cabin_follows_ticket_type(self):
+        """Rule 3015 0 / 18(a): the fare basis fixes the class purchased (F01)."""
+        for tt, cabin in (("LONE4", "economy"), ("AONE3", "first"),
+                          ("DONE4", "business"), ("IONE3", "business")):
+            q = parse_search_query(
+                cities=["LHR", "NRT", "JFK"], origin="SYD",
+                date_from=FUTURE, date_to=FUTURE_END, ticket_type=tt,
+            )
+            assert q.cabin.value == cabin, tt
+
+    def test_cabin_conflicting_with_type_rejected(self):
+        with pytest.raises(ValueError, match="conflicts with fare basis LONE4"):
+            parse_search_query(
+                cities=["LHR", "NRT", "JFK"], origin="SYD",
+                date_from=FUTURE, date_to=FUTURE_END,
+                cabin="business", ticket_type="LONE4",
+            )
+
 
 class TestCityCountValidation:
     def test_fewer_than_3_cities_rejected(self):
@@ -161,16 +179,40 @@ class TestCabinTicketValidation:
 
 
 class TestContinentCoverage:
-    def test_insufficient_continents_rejected(self):
-        # All 3 cities in same TC (Europe) for DONE4 (needs 4 continents)
-        with pytest.raises(ValueError, match="Insufficient continents"):
-            parse_search_query(
-                cities=["LHR", "MAD", "CDG"],
-                origin="CAI",
-                date_from=FUTURE,
-                date_to=FUTURE_END,
-                ticket_type="DONE4",
-            )
+    def test_continent_count_left_to_the_validator(self):
+        """The query keeps no copy of the continent-count rule (Rule 3015 0).
+
+        All three cities are in Europe/Middle East for a DONE4. Parsing
+        accepts it; the generator asks the Validator about every route and
+        returns none, because no route reaches 4 continents.
+        """
+        from rtw.search.generator import generate_candidates
+
+        q = parse_search_query(
+            cities=["LHR", "MAD", "CDG"],
+            origin="CAI",
+            date_from=FUTURE,
+            date_to=FUTURE_END,
+            ticket_type="DONE4",
+        )
+        assert generate_candidates(q) == []
+
+    def test_hub_continents_count(self):
+        """Cities on 3 continents can still make a DONE4: the route to
+        Australia goes through an Asian hub, which the Validator counts.
+        The old pre-check rejected this search outright."""
+        from rtw.search.generator import generate_candidates
+
+        q = parse_search_query(
+            cities=["SYD", "JFK", "MAD"],
+            origin="LHR",
+            date_from=FUTURE,
+            date_to=FUTURE_END,
+            ticket_type="DONE4",
+        )
+        candidates = generate_candidates(q)
+        assert candidates
+        assert all(c.itinerary.ticket.type.value == "DONE4" for c in candidates)
 
     def test_origin_counts_toward_continents(self):
         # 3 cities in 2 continents + origin in 3rd = 3 continents for DONE3

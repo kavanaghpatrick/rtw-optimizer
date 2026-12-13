@@ -1,0 +1,16 @@
+# Rule 3015 8 note 2: maximum 2 stopovers in the continent of origin.
+# Origin London; stopovers in Madrid, Amman and Doha = 3 in Europe-Middle East.
+ticket:
+  type: DONE3
+  cabin: business
+  origin: LHR
+  passengers: 1
+  departure: "2027-05-01"
+segments:
+  - {from: LHR, to: MAD, carrier: IB, date: "2027-05-01", type: stopover}
+  - {from: MAD, to: AMM, carrier: RJ, date: "2027-05-05", type: stopover}
+  - {from: AMM, to: DOH, carrier: RJ, date: "2027-05-08", type: stopover}
+  - {from: DOH, to: HND, carrier: QR, date: "2027-05-11", type: stopover}
+  - {from: HND, to: LAX, carrier: JL, date: "2027-05-16", type: transit}
+  - {from: LAX, to: JFK, carrier: AA, date: "2027-05-16", type: stopover}
+  - {from: JFK, to: LHR, carrier: BA, date: "2027-05-20", type: final}

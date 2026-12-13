@@ -105,7 +105,15 @@ class TestParseAvailabilityHtml:
 
     @pytest.mark.integration
     def test_real_availability_check(self):
-        """Integration test: requires valid ExpertFlyer session."""
+        """Integration test: requires valid ExpertFlyer session.
+
+        Hits the live site, so it runs only when RTW_LIVE=1 is set; a saved
+        session alone must not pull the normal suite onto a live service.
+        """
+        import os
+
+        if os.environ.get("RTW_LIVE") != "1":
+            pytest.skip("live ExpertFlyer check: set RTW_LIVE=1 to run")
         session_path = Path.home() / ".rtw" / "expertflyer_session.json"
         if not session_path.exists():
             pytest.skip("ExpertFlyer session not configured")
@@ -114,7 +122,7 @@ class TestParseAvailabilityHtml:
         result = scraper.check_availability(
             origin="LHR",
             dest="HKG",
-            date=datetime.date(2026, 3, 15),
+            date=datetime.date.today() + datetime.timedelta(days=60),
             carrier="CX",
         )
         assert result is not None

@@ -1,0 +1,12 @@
+# Rule 3015 4(j) (2026) has no "QF operated services within USA" sentence (it was in the 2023 text).
+ticket:
+  type: DONE3
+  cabin: business
+  origin: LHR
+  departure: "2027-04-01"
+  plating_carrier: BA
+segments:
+  - {from: LHR, to: HND, carrier: JL, date: "2027-04-01", type: stopover}
+  - {from: HND, to: LAX, carrier: JL, date: "2027-04-05", type: stopover}
+  - {from: LAX, to: JFK, carrier: QF, date: "2027-04-09", type: stopover}
+  - {from: JFK, to: LHR, carrier: BA, date: "2027-04-13", type: final}

@@ -118,7 +118,7 @@ class TestAnalyze:
 
 
 class TestSection4jEligibility:
-    """Rule 3015 §4(j): options the fare does not permit are never a swap."""
+    """Rule 3015 4(j): options the fare does not permit are never a swap."""
 
     def test_qr_code_on_latam_flight_is_not_best_swap(self):
         rows = [
@@ -132,7 +132,7 @@ class TestSection4jEligibility:
         for o in a.options:
             assert o.eligible is False
             assert o.estimated_tp is None
-            assert "§4(j)" in o.note
+            assert "4(j)" in o.note
 
     def test_ineligible_option_skipped_for_eligible_one(self):
         rows = [
@@ -153,8 +153,18 @@ class TestSection4jEligibility:
         a = analyze_codeshares([o], distance_miles=1000)
         assert o.eligible is False
         assert a.best_bookable is None
-        assert o.note.count("§4(j)") == 1
+        assert o.note.count("Rule 3015 4(j)") == 1
 
     def test_qf_on_jetstar_is_eligible(self):
         opts = build_options([{"marketing_carrier": "QF", "operating_carrier": "JQ", "d_seats": 1}])
         assert opts[0].eligible is True
+
+    def test_qf_on_alliance_airlines_is_eligible(self):
+        """4(j) 2026: QF services operated by Alliance Airlines (QQ) are permitted."""
+        opts = build_options([{"marketing_carrier": "QF", "operating_carrier": "QQ", "d_seats": 1}])
+        assert opts[0].eligible is True
+
+    def test_aa_on_mesa_is_not_eligible(self):
+        """Mesa (YV) is not in the 2026 affiliated-airline table."""
+        opts = build_options([{"marketing_carrier": "AA", "operating_carrier": "YV", "d_seats": 1}])
+        assert opts[0].eligible is False

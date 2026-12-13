@@ -1,10 +1,10 @@
 # Challenge 3: "The DOH Double-Count Trap"
-# Tests: ImplicitAsiaRule (already visiting Asia), ContinentCountRule, same-city NRT/HND
+# Tests: implicit_asia (already visiting Asia), continent_count, same-city NRT/HND
 # CAI origin, DONE3
 # Explicit Asia visit via NRT, then SYD->DOH triggers implicit Asia
 # Asia should NOT be double-counted in continents_visited
 # NRT arrival / HND departure tests same-city group resolution (Tokyo)
-# NOTE: No ocean crossings in this routing (EU_ME->Asia->SWP->EU_ME) - OceanCrossing will fail
+# NOTE: No ocean crossings in this routing (EU_ME->Asia->SWP->EU_ME) - ocean_crossings fails (4(a))
 
 ticket:
   type: DONE3

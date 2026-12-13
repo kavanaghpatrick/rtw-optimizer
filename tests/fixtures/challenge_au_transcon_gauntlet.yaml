@@ -1,10 +1,10 @@
 # Challenge 1: "The AU Transcon Gauntlet"
-# Tests: TranscontinentalAURule (multi-group), ImplicitAsiaRule, OpenJawPairsRule, OriginCountryReturnRule
+# Tests: transcontinental_au (Rule 3015 4(l), several sets), implicit_asia (0), return_to_origin (4(c))
 # SYD origin, DONE4, open jaw SYD->MEL (both AU = permitted)
-# AU transcon group 1 (east coast-Perth) hit TWICE -> VIOLATION
-# AU transcon group 2 (east coast-Darwin) hit once -> INFO
+# 4(l) set PER - BNE/CBR/CNS/SYD/MEL flown TWICE -> VIOLATION
+# 4(l) set DRW - CBR/MEL/SYD flown once -> INFO
 # PER->DOH triggers implicit Asia (SWP->EU_ME)
-# All AU domestic segments are initial departure chain -> no country return violation
+# The trip never passes back through SYD (the point of origin), so 4(d) is met
 
 ticket:
   type: DONE4
@@ -20,28 +20,28 @@ segments:
     carrier: QF
     date: "2026-06-01"
     type: stopover
-    notes: "AU transcon group 1 (east coast-Perth) count 1"
+    notes: "4(l) Perth set (PER - BNE/CBR/CNS/SYD/MEL) flight 1"
 
   - from: PER
     to: DRW
     carrier: QF
     date: "2026-06-04"
     type: transit
-    notes: "PER-DRW is NOT a transcon pair (PER not in DRW east set)"
+    notes: "PER-DRW is in no 4(l) set"
 
   - from: DRW
     to: MEL
     carrier: QF
     date: "2026-06-05"
     type: transit
-    notes: "AU transcon group 2 (east coast-Darwin) count 1"
+    notes: "4(l) Darwin set (DRW - CBR/MEL/SYD) flight 1"
 
   - from: MEL
     to: PER
     carrier: QF
     date: "2026-06-06"
     type: transit
-    notes: "AU transcon group 1 count 2 -> VIOLATION!"
+    notes: "4(l) Perth set flight 2 -> VIOLATION"
 
   # Leave Australia
   - from: PER
@@ -80,4 +80,4 @@ segments:
     carrier: QF
     date: "2026-06-20"
     type: final
-    notes: "Open jaw SYD->MEL (both AU, permitted)"
+    notes: "Open jaw SYD->MEL (within the country of origin, 4(c)a: permitted)"

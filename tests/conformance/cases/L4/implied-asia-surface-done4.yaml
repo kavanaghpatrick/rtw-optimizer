@@ -1,0 +1,14 @@
+# Rule 3015 0: Sydney to Dubai by surface (e.g. a separate ticket) is travel
+# between South West Pacific and Europe/Middle East "by surface", so Asia is
+# counted: North America, South West Pacific, Asia, Europe/Middle East = DONE4.
+ticket:
+  type: DONE4
+  cabin: business
+  origin: JFK
+  departure: "2027-03-01"
+segments:
+  - {from: JFK, to: LAX, carrier: AA, date: "2027-03-01", type: stopover}
+  - {from: LAX, to: SYD, carrier: QF, date: "2027-03-05", type: stopover}
+  - {from: SYD, to: DXB, date: "2027-03-12", type: surface, notes: "own arrangements"}
+  - {from: DXB, to: LHR, carrier: BA, date: "2027-03-16", type: stopover}
+  - {from: LHR, to: JFK, carrier: BA, date: "2027-03-22", type: final}

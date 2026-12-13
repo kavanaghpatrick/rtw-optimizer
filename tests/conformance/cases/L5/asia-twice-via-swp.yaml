@@ -1,0 +1,11 @@
+# Rule 3015 4(e)2: two intercontinental arrivals and departures are permitted
+# in Asia (HKG in/out to Sydney, SIN in / NRT out).
+ticket: {type: DONE4, cabin: business, origin: LHR, departure: "2027-09-01", plating_carrier: BA}
+segments:
+  - {from: LHR, to: HKG, carrier: CX, date: "2027-09-01", type: stopover}
+  - {from: HKG, to: SYD, carrier: CX, date: "2027-09-06", type: stopover}
+  - {from: SYD, to: SIN, carrier: QF, date: "2027-09-12", type: stopover}
+  - {from: SIN, to: NRT, carrier: JL, date: "2027-09-16", type: transit}
+  - {from: NRT, to: LAX, carrier: JL, date: "2027-09-16", type: stopover}
+  - {from: LAX, to: JFK, carrier: AA, date: "2027-09-21", type: transit}
+  - {from: JFK, to: LHR, carrier: BA, date: "2027-09-21", type: final}

@@ -280,8 +280,10 @@ class CostEstimator:
             for q in self.fare_source.all_quotes(ticket_type, continent)
         ]
 
-    def estimate_surcharges(self, itinerary: Itinerary, plating_carrier: str = "AA") -> float:
+    def estimate_surcharges(self, itinerary: Itinerary) -> float:
         """Estimate total YQ surcharges for an itinerary.
+
+        The estimate is per flight and does not depend on the plating carrier.
 
         Rules:
         - Surface segments: $0 YQ
@@ -337,11 +339,20 @@ class CostEstimator:
         results.sort(key=lambda x: x["total_yq_usd"])
         return results
 
-    def estimate_total(self, itinerary: Itinerary, plating_carrier: str = "AA") -> CostEstimate:
+    def estimate_total(
+        self, itinerary: Itinerary, plating_carrier: str | None = None
+    ) -> CostEstimate:
         """Estimate total cost for an itinerary.
 
         Sums base_fare + total_yq per person, then multiplies by passengers.
+
+        ``plating_carrier`` defaults to the itinerary's own
+        ``ticket.plating_carrier``. When neither is set the estimate carries no
+        plating carrier and no plating-specific notes: Rule 3015 15 limits the
+        ticket stock, so the tool does not pick one.
         """
+        if plating_carrier is None:
+            plating_carrier = itinerary.ticket.plating_carrier
         origin = itinerary.ticket.origin
         ticket_type = itinerary.ticket.type
         passengers = itinerary.ticket.passengers
@@ -353,17 +364,29 @@ class CostEstimator:
                 f"in rtw/data/fares.db (and no override in rtw/data/fares.yaml)."
             )
         base_fare = quote.fare_usd
-        total_yq = self.estimate_surcharges(itinerary, plating_carrier)
+        total_yq = self.estimate_surcharges(itinerary)
         per_person = base_fare + total_yq
         total_all = per_person * passengers
 
         # Build notes
         notes_parts = []
-        plating_data = self._surcharges.get("plating_comparison", {}).get(plating_carrier, {})
+        plating_data = (
+            self._surcharges.get("plating_comparison", {}).get(plating_carrier, {})
+            if plating_carrier
+            else {}
+        )
         if plating_data:
             notes_parts.append(plating_data.get("notes", ""))
         if plating_carrier == "AA":
             notes_parts.append("AA RTW desk offers best flexibility for mid-trip changes.")
+        if passengers > 1:
+            # The model carries a passenger count, not passenger types, so the
+            # Rule 3015 19 child (75%) and infant (10%) fares are not applied.
+            notes_parts.append(
+                f"All {passengers} passengers priced at the adult fare; a child aged "
+                "2-11 pays 75% and an infant under 2 without a seat pays 10% "
+                "(Rule 3015 19)."
+            )
 
         return CostEstimate(
             origin=origin,
@@ -373,7 +396,7 @@ class CostEstimator:
             total_per_person_usd=per_person,
             total_all_pax_usd=total_all,
             passengers=passengers,
-            plating_carrier=plating_carrier,
+            plating_carrier=plating_carrier or "",
             fare_carrier=quote.carrier,
             fare_source=quote.note,
             notes=" ".join(notes_parts),

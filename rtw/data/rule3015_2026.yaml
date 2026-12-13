@@ -1,0 +1,1121 @@
+# Rule 3015 (oneworld Explorer, RWR2) as filed 27 FEB 2026: the machine-readable spec.
+#
+# This file is the single source of truth that ties the filing to the code.
+# tests/conformance/test_traceability.py checks it against the filing text, the
+# registered validator rules, the conformance cases and the docs.
+#
+# clauses: one entry per paragraph id of the filing. `text` is verbatim from the
+#   filing text file (page headers and footers removed). `status` is one of
+#     enforced       a validator rule checks it; rule_ids lists those rules
+#     not-enforced   it limits tickets, but an itinerary check cannot see it; `reason` says why
+#     informational  it grants a permission or lists codes and sets no limit to check
+#   A rule's rule_reference ("Rule 3015 4(h)" or "Rule 3015 4(c), 4(d)") must name
+#   exactly the clauses whose rule_ids list that rule.
+# preambles: paragraph text that sits outside any lettered sub-paragraph (the
+#   paragraph 4 lead sentence, the paragraph 16 fee-waiver lines, headings). Prose
+#   may cite it by paragraph number ("Rule 3015 16"); validator rules cite clause ids.
+# practical_checks: checks that are not in the filing but rest on a first-party
+#   source. Each entry: {rule_id, severity: WARNING|INFO, source, evidence}. The
+#   rule's rule_reference is "Practice: <source>". Never a VIOLATION.
+# practice_notes: practice text the tool prints outside the validator (booking
+#   script, seat-availability check), with its source. Not registered rules.
+# interpretations: readings chosen where the text allows more than one.
+# superseded_phrases: wording from invented or pre-2026 rules that must not
+#   reappear in code, tests or docs. A line may still mention one if it also says
+#   "superseded", "pre-2026", "2023" or "not in the (2026) filing".
+source:
+  title: oneworld Explorer, RWR2 Rule 3015
+  filed: '2026-02-27'
+  pdf: docs/first-party/oneworld-explorer-rule3015-2026-02-27.pdf
+  text: docs/first-party/oneworld-explorer-rule3015-2026-02-27.txt
+  md5: 614f6354fc830616487bd9b86d80afee
+  carriers_heading: AA / AS / AT / AY / BA / CX / FJ / IB / JL / MH / NU / QF / QR / RJ / UL / WY RWR2 RULE 3015
+preambles:
+- paragraph: '4'
+  text: |-
+    4.   FLIGHT APPLICATION / ROUTINGS
+
+    Fares only apply on any AA/AS/AT/AY/BA/CX/FJ/IB/JL/MH/NU/QF/QR/RJ/UL/WY flights.
+- paragraph: '5'
+  text: 5.    RESERVATIONS AND TICKETING
+- paragraph: '16'
+  text: |-
+    16. VOLUNTARY CHANGES / REROUTING / PENALTIES
+
+    Fees as described below may be waived in case of certified death/illness of the passenger or passenger’s
+    immediate family member or accompanying passenger.
+
+    Local service fees may apply on rebooking, rerouting, reissue or refund.
+- paragraph: '18'
+  text: 18. TICKET ENDORSEMENTS
+clauses:
+- id: '0'
+  title: Application, fare basis, continent count and continent definitions
+  status: enforced
+  rule_ids: [continent_count, implicit_asia, unknown_continent, eligible_carriers]
+  note: Capacity, baggage and passenger-expense sentences set no routing limit and are not checked.
+  text: |-
+    0.    APPLICATION AND OTHER CONDITIONS
+
+    First / Business / Economy RTW / Open Jaw travel via
+    AA/AS/AT/AY/BA/CX/FJ/IB/JL/MH/NU/QF/QR/RJ/UL/WY operated services worldwide.
+
+    Capacity Limitations
+
+    The carrier shall limit the number of passengers carried on any one flight on fares governed by this rule and
+    such fares will not necessarily be available on all flights. The number of seats which the carrier shall make
+    available on a given flight will be determined by the carrier’s best judgement.
+
+    Other Conditions
+
+    Fares apply only if purchased prior to departure.
+
+    The fare to be charged is determined by the highest class travelled and the number of geographic
+    continents in the itinerary including the continent of origin and continents transited.
+    The Fare Basis corresponds to the number of continents and class purchased.
+
+                                                    Fare Basis
+         Continents
+                                    Economy          Business                First
+                3                     LONE3      IONE3* /DONE3           AONE3
+                4                     LONE4           DONE4              AONE4
+                5                     LONE5           DONE5              AONE5
+                6                     LONE6           DONE6              AONE6
+
+    * IONE3 offered from select markets only
+
+    Travel between South West Pacific and Europe/Middle East on a single flight number/or by surface eg LON-
+    SYD/MEL/PER vv, DOH-ADL/AKL/CBR/MEL/PER/SYD vv, is considered travelling via Asia.
+    Continents South West Pacific, Asia and Europe/Middle East must each be counted.
+
+    Continents are defined as:
+
+     • Europe-Middle East                      • Asia                                • North America
+     • Africa                                  • South West Pacific                  • South America
+     these 2 continents together               these 2 continents together           these 2 continents together
+     shall Comprise TC2                        shall Comprise TC3                    shall Comprise TC1
+
+    The continent of Europe-Middle East consists of 2 zones:
+           o Europe (including Algeria, Morocco, Russia west of the Urals and Tunisia)
+           o Middle East (including Egypt, Libya and Sudan)
+
+    The continent of Asia includes, Kazakhstan, Kyrgyzstan, Russia east of the Urals, Tajikistan, Turkmenistan
+    and Uzbekistan.
+
+    The continent of North America includes the Caribbean, Central America and Panama.
+
+    Baggage regulations
+
+    Two free pieces of 23 kilos each shall be permitted for checked bags. Additional allowances may apply.
+    Refer to individual carrier websites.
+
+    Passenger Expenses
+
+    Not permitted.
+
+    Fares
+
+    Refer GDS.
+- id: 4(a)
+  title: One crossing each of the Atlantic and the Pacific
+  status: enforced
+  rule_ids: [ocean_crossings]
+  text: (a) Travel must be via the Atlantic and Pacific Oceans and only one crossing of each ocean is permitted.
+- id: 4(b)
+  title: Continuous forward direction between TC1, TC2 and TC3; no Hawaii backtracking
+  status: enforced
+  rule_ids: [direction_of_travel, hawaii_alaska]
+  text: |-
+    (b) Travel must be in a continuous forward direction between TC1 - TC2 - TC3. Backtracking within a
+        continent is permitted except as follows:
+
+         Backtracking between Hawaii and other points in North America is not permitted.
+- id: 4(c)
+  title: Return to the point of origin; permitted origin-destination surface segments
+  status: enforced
+  rule_ids: [return_to_origin, origin_matches_first_segment]
+  text: |-
+    (c) Travel may originate at any point for which fares are published and must terminate at the same point,
+        except that origin-destination surface segments are permitted as follows:
+
+            a.   within the country of origin
+            b.   within the Middle East
+            c.   between the United States and Canada
+            d.   between HKG and China
+            e.   between Malaysia and SIN
+            f.   within Africa
+            g.   between Maldives and Sri Lanka/India
+- id: 4(d)
+  title: No travel via the point of origin
+  status: enforced
+  rule_ids: [via_origin]
+  text: (d) Travel may not be via the point of origin.
+- id: 4(e)
+  title: One intercontinental departure and arrival per continent, with exceptions
+  status: enforced
+  rule_ids: [intercontinental_limit, eu_me_africa_zone]
+  text: |-
+    (e) Only one intercontinental departure and one intercontinental arrival permitted in each continent
+        except as follows:
+
+             1.     Two permitted in North America.
+             2.     Two permitted in Asia.
+             3.     Two permitted in Europe/Middle East for travel to/from/via Africa.
+                    If travel is to/from Europe in both directions, itinerary may not include Mauritius/South Africa.
+- id: 4(f)
+  title: International departures, arrivals and transfers for the country of origin
+  status: enforced
+  rule_ids: [origin_country_intl_limit]
+  text: |-
+    (f)   Only one international departure and one international arrival from/to the country of origin
+          permitted.
+          EXCEPTION: Two permitted for origin USA when one arrival-departure is a transfer without stopover.
+          NOTE: travel between USA and Canada is not counted as international.
+          No more than 4 international transfers from the one country permitted.
+- id: 4(g)
+  title: Surface sectors; no transoceanic surface except one for South West Pacific origins
+  status: enforced
+  rule_ids: [transoceanic_surface]
+  text: |-
+    (g) Intermediate surface sectors are permitted at the passenger’s expense.
+        Transoceanic surface sectors between TC1-TC2 and TC1-TC3 are not permitted.
+        EXCEPTION: For travel originating in the South West Pacific, one transoceanic surface sector between
+        TC1-TC2 or TC1-TC3 is permitted.
+- id: 4(h)
+  title: 3 to 16 segments in total; free flight segments per continent
+  status: enforced
+  rule_ids: [segment_count, per_continent_limit, segment_connectivity, same_city_resolution]
+  text: |-
+    (h) A minimum of 3 and maximum of 16 segments, including surface segments between any 2 airports,
+        are permitted for the entire journey. Free flight segments within each continent are limited as follows:
+
+           Africa                              4
+           Asia                                4
+           Europe/Middle East                  4
+           North America                       6
+           South America                       4
+           South West Pacific                  4
+- id: 4(i)
+  title: Same city pair at most once in each direction
+  status: enforced
+  rule_ids: [city_pair_direction]
+  text: (i)   The same city pairs/sectors cannot be flown more than once in the same direction.
+- id: 4(j)
+  title: Codeshares and affiliated airlines; no BA/QF ground transport
+  status: enforced
+  rule_ids: [eligible_carriers]
+  note: The ground-transport sentence is checked through the carrier fields of surface sectors; a surface sector
+    carrying a BA or QF carrier or operating code is a BA/QF ground service (eligible_carriers).
+  text: |-
+    (j)   Travel on any AA/AS/AT/AY/BA/CX/FJ/IB/JL/MH/NU/QF/QR/RJ/UL/WY codeshare service operated by
+          AA/AS/AT/AY/BA/CX/FJ/IB/JL/MH/NU/QF/QR/RJ/UL/WY is permitted.
+
+          Other codeshare services not permitted with the exception of QF Codeshare services operated by
+          Jetstar (JQ) and QF services operated by Alliance Airlines (QQ).
+
+    Additionally, travel permitted on the following affiliated airlines:
+
+     ALASKA AIRLINES                  Horizon Air, SkyWest Airlines
+                                      American Eagle (Operated by Envoy Air, Piedmont Airlines, PSA
+     AMERICAN AIRLINES
+                                      Airlines, Republic Airways, Skywest Airlines)
+     BRITISH AIRWAYS                  BA CityFlyer, BA Euroflyer
+     FIJI AIRWAYS                     Fiji Link
+     FINNAIR                          Nordic Regional Airlines
+     IBERIA AIRLINES                  Air Nostrum, Iberia Express
+     JAPAN AIRLINES                   J-Air, Hokkaido Air System, Japan Air Commuter
+                                      Qantaslink operated by Airlink, Eastern Australia, National Jet
+     QANTAS
+                                      Systems, Network Aviation, Sunstate Airlines
+     ROYAL AIR MAROC                  Royal Air Maroc Express
+
+    Ground transportation services operated by/for BA/QF may not be included as part of the oneworld
+    Explorer.
+- id: 4(k)
+  title: One USA/Canada transcontinental flight; one flight to and one from Alaska
+  status: enforced
+  rule_ids: [transcontinental_us, hawaii_alaska]
+  text: |-
+    (k) Within the USA/Canada only one nonstop or single plane service transcontinental flight permitted. A
+        transcontinental flight is defined as travel between a State in column A and a State in column B.
+
+                            COLUMN A                  COLUMN B
+                            Arizona, AZ               Connecticut, CT
+                                                      Florida, FL
+                            California, CA            Georgia, GA
+                                                      Indiana, IN
+                            Nevada, NV                Maryland, MD
+                            Oregon, OR                Massachusetts, MA
+                                                      New Jersey, NJ
+                            Washington, WA            New York, NY
+                                                      North Carolina, NC
+                                                      Ohio, OH
+                                                      Pennsylvania, PA
+                                                      Michigan, MI
+                                                      South Carolina, SC
+                                                      Tennessee, TN
+                                                      Virginia, VA
+                                                      Washington DC
+                                                      Kentucky, KY
+
+          Additionally, only one flight to State of Alaska and one flight from State of Alaska permitted.
+- id: 4(l)
+  title: One flight within each of four Australian sets of points
+  status: enforced
+  rule_ids: [transcontinental_au]
+  text: |-
+    (l)   Within Australia - only one nonstop/single plane service flight is permitted between any of the
+          following sets of points:
+          BME - BNE/MEL/SYD
+          DRW - CBR/MEL/SYD
+          KTA - BNE/MEL/SYD
+          PER - BNE/CBR/CNS/SYD/MEL
+- id: 5(a)
+  title: Reservations, ticketing deadlines and the OSI element
+  status: not-enforced
+  rule_ids: []
+  reason: Reservation and ticketing timing happens at the booking desk; an itinerary file does not record when anything
+    was reserved or ticketed. The booking script prints the OSI YY OW RTW element.
+  text: |-
+    (a) Reservations and Ticketing
+
+          Reservations for the first international flight and all preceding flights must be made prior to departure.
+          Subsequent segments may be open-dated.
+
+        EXCEPTION:
+
+         Reservations Made                             Complete Ticketing
+         29 or more days before departure              25 days before departure
+                                                       3 days after reservations or 7 days before to departure,
+         28 - 8 days before departure
+                                                       whichever comes first
+                                                       24 hours after booking, but no later than one hour before
+         7 days or less before departure
+                                                       departure
+
+        OSI YY OW RTW to be inserted into PNR to avoid reservation cancellation.
+- id: 5(b)
+  title: Booking codes and lower-class fallbacks
+  status: not-enforced
+  rule_ids: []
+  reason: The booking codes live in rtw/data/carriers.yaml and drive the booking script and the seat-availability
+    checks. Whether a lower code was allowed depends on live seat availability, which an itinerary file cannot show.
+  text: |-
+    (b) Booking Codes
+
+                                                                            Business
+                                                 First                                              Economy
+                                                                   DONE*               IONE3
+          AA BA CX MH QF QR                        A                 D                   I              L
+         AS AT FJ IB RJ UL                         D                 D                   I              L
+         AY International flights                  D                 D                   I              L
+         AY Domestic flights                       Y                 Y                   Y              L
+         JL International flights                  A                 D                   I              L
+         NU International flights                  E                 E                   E              L
+         JL NU Domestic Flights                    A                 D                   I              L
+         WY                                        A                 D                   I              L
+         AA Premium Economy                                                                             P
+         BA World Traveller Plus
+                                                                                                        T
+         IB Premium Economy
+         CX QF Premium Economy                                                                          R
+         JL NU Premium Economy                                                                          E
+         RJ Premium Economy                                                                             W
+
+        NOTE: For flights where First or Business Class is not offered or available, passengers may travel in a
+        lower class, in the applicable booking code for that lower class.
+
+        Where the applicable booking class for the lower class is not available, passengers travelling on First
+        Class fares may book Y Class.
+        Passengers travelling on DONE* Business Class fares may book B Class (except AA) or H Class on AA.
+
+        The fare for the highest class used applies, without compensation.
+
+         EXCEPTION:
+         For services within the Middle East, where no Business Class is offered, Business Class passengers may
+         book and travel in A Class on QR, subject to availability. This provision does not apply on any flight
+         where Business Class exists but is unavailable for booking.
+- id: '6'
+  title: Minimum stay (TC1 origins only)
+  status: enforced
+  rule_ids: [minimum_stay]
+  text: |-
+    6.   MINIMUM STAY
+
+    No minimum stay except:
+
+    All fares originating in TC1    Travel on the last international sector must commence no earlier than 10
+                                    days after commencement of the first international sector
+- id: '7'
+  title: Maximum stay of 12 months
+  status: enforced
+  rule_ids: [ticket_validity]
+  text: |-
+    7.   MAXIMUM STAY
+
+    Return travel from the last stopover point must commence no later than 12 months after departure.
+- id: '8'
+  title: 'Stopovers: at least 2; at most 2 in the continent of origin'
+  status: enforced
+  rule_ids: [minimum_stopovers, origin_continent_stopovers]
+  text: |-
+    8.   STOPOVERS
+
+    Permitted.
+
+    NOTE:
+    1. Minimum 2 stopovers required
+    2. Maximum 2 stopovers permitted in the continent of origin
+- id: '9'
+  title: Unlimited transfers between the listed carriers
+  status: informational
+  rule_ids: []
+  note: A permission only; which carriers may be used is checked under 0 and 4(j).
+  text: |-
+    9.   TRANSFERS / ROUTINGS
+
+    Unlimited online/interline transfers permitted between AA/AS/AT/AY/BA/CX/FJ/IB/JL/MH/NU/
+    QF/QR/RJ/UL/WY.
+- id: '10'
+  title: No add-ons and no combinations with other fares
+  status: not-enforced
+  rule_ids: []
+  reason: Fare construction happens at pricing; an itinerary file holds no fare components to check.
+  text: |-
+    10. PERMITTED COMBINATIONS
+
+    Add-ons not permitted.
+    Combinations with other fares not permitted.
+- id: '12'
+  title: Premium economy surcharges per segment
+  status: not-enforced
+  rule_ids: []
+  reason: These are money amounts for an optional cabin, not routing limits; the validator checks routing only.
+  text: |-
+    12. SURCHARGES
+
+    Economy Class Passengers may travel in AA, CX, IB, JL, NU, QF, RJ Premium Economy cabin or BA World
+    Traveller Plus cabin for an additional charge, per flight segment of:
+
+     Sectors between SWP and Africa
+                                                                             USD 1900
+     Sectors between SWP and Europe/Middle East
+     Sectors between Australia and North America
+                                                                             USD 1700
+     Sectors between Australia and South America
+     Sectors between SWP (other than Australia) and North America
+                                                                             USD 1450
+     Sectors between SWP (other than Australia) and South America
+     Sectors between South East Asia and South Asian Subcontinent
+                                                                             USD 350
+     Sectors between South East Asia and Japan/Korea
+     Sectors within South East Asia
+     Sectors within Australia
+     Sectors within SWP excluding those between New Zealand and              USD 250
+     French Polynesia
+     Sectors within Middle East
+     Sectors between New Zealand and French Polynesia                        USD 605
+     Sectors between French Polynesia and North America
+                                                                             USD 845
+     Sectors between French Polynesia and South America
+     All other sectors                                                       USD 950
+
+    Book in
+    AA - P Class
+    BA/IB - T Class
+    JL/NU - E Class
+    CX/QF - R Class
+    RJ – W Class
+
+    Identify as a -Q- in the fare calculation, immediately following applicable sector.
+    Child/infant discounts apply.
+- id: '15'
+  title: Ticket stock, the Jetstar stock exception and the Cuba restriction
+  status: enforced
+  rule_ids: [ticket_stock, qf_jq_codeshare, cuba_restriction]
+  text: |-
+    15. SALES RESTRICTIONS
+    Tickets must be issued on the stock of AA/AS/AT/AY/BA/CX/FJ/IB/JL/MH/QF/QR/RJ/UL/WY.
+
+    EXCEPTION:
+    When JQ operated QF marketed is included in an itinerary IB/WY stock cannot be utilized.
+
+    If a ticket includes travel to/from/via Cuba it may not also include flight segments for travel on American
+    Airlines / American Eagle (Operated by Envoy Air, Piedmont Airlines, PSA Airlines, Republic Airways,
+    Skywest Airlines) or Alaska Airlines, Horizon Air due to U.S. Government restrictions.
+    Any such ticket will not be honoured by AA, or AS and cannot be used to travel on AA or AS.
+- id: 16(a)
+  title: Rebooking and rerouting fees
+  status: not-enforced
+  rule_ids: []
+  reason: Change fees apply after ticketing; an itinerary check cannot see changes made to an issued ticket.
+  text: |-
+    (a) Rebooking / Rerouting
+
+           1.   Prior to departure:
+
+                a. Changes are permitted provided ticketed points remain the same. If the first flight coupon
+                   is being changed, and the fare level has increased since ticket issuance, the difference
+                   between the old and new fare will be charged. If the fare level has decreased since ticket
+                   issuance, no refund will apply.
+
+                b. Changes to ticketed points are permitted at a charge of USD 125 per transaction. If the fare
+                   level has increased since ticket issuance, the difference between the old and new fare will
+                   also be charged. If the fare level has decreased since ticket issuance, no refund will apply.
+
+            2. After departure:
+
+                a. Changes are permitted provided ticketed points remain the same.
+
+                b. Changes to ticketed points are permitted at a charge of USD 125 per transaction.
+
+                c. No Show requires rebooking at a charge of USD 125.
+
+                d. If the rerouting results in an increase to the number of continents previously charged, the
+                   ticket shall be recalculated. Ticket may be reissued to any applicable Explorer fare
+                   validating all rules of the new fare except for restrictions on retroactive use. Rerouting fee
+                   applies when the resulting fare is less than or equal to the original fare. No refund applies.
+                   See Upgrading provisions when recalculation results in a new fare basis at a higher value.
+- id: 16(b)
+  title: Cancellations and refunds
+  status: not-enforced
+  rule_ids: []
+  reason: Refunds apply after ticketing; an itinerary check cannot see them.
+  text: |-
+    (b) Cancellations and Refunds
+
+            1. After ticket issuance - Cancellation/No Show
+               Forfeit 10% of ticketed fare for Economy Class fares
+               Forfeit 5% of ticketed fare for Business/First Class fares
+
+            2. In case of refusal of official documents/entry permit/visa a full refund will apply provided
+               official documentation from the approved authority is produced and attached to the refund
+               request.
+
+            3. For partially used transportation the refund if any will be the difference between the fare paid and
+               the fare for the transportation used less the fee specified in (1) above.
+
+                NOTE: For tickets sold in Venezuela any full or partial refund must be processed through the original
+                issuing location in Venezuela.
+- id: 16(c)
+  title: Upgrading to a higher Explorer fare
+  status: not-enforced
+  rule_ids: []
+  reason: Upgrades are reissues of an issued ticket; an itinerary check cannot see them.
+  text: |-
+    (c) Upgrading
+
+            1. An Economy Class oneworld Explorer fare may be upgraded to a higher tiered or First/Business
+               Class oneworld Explorer fare without fee.
+
+            2. A Business class oneworld Explorer fare may be upgraded to a higher tiered or First Class
+               oneworld Explorer fare without fee.
+
+            3. A First Class oneworld Explorer fare may be upgraded to a higher tiered oneworld Explorer
+               fare without fee.
+
+            4. Upgrading by sector to Business/First Class is not permitted.
+
+            5. At any time the oneworld Explorer fare may be used as credit towards payment of any higher
+               fare from the point of origin provided the conditions of the higher fare have been met. No fee
+               will apply. Where such credit is towards another Explorer fare, retroactive use will be
+               permitted. Reissued tickets must be endorsed --NON REF/ XXX-- (XXX equals oneworld
+               Explorer fare basis code) and the original Non-Refundable amount remains Non-Refundable. If
+               the upgraded ticket is subsequently cancelled, the original fee will apply.
+- id: 18(a)
+  title: Fare basis codes
+  status: informational
+  rule_ids: []
+  note: The ticket type field only accepts these codes; a cabin that conflicts with the fare letter is rejected
+    when the itinerary loads (rtw/models.py), and the continent digit is checked under 0.
+  text: |-
+    (a) Fare basis codes:
+        First             AONE*
+        Business          IONE3/DONE*
+        Economy           LONE*
+        * Equals number of continents
+- id: 18(b)
+  title: Endorsement box text
+  status: not-enforced
+  rule_ids: []
+  reason: The endorsement is written when the ticket is issued; the booking script prints the text, but an itinerary
+    file has no endorsement box to check.
+  text: |-
+    (b) Endorsements:
+        The original and reissued ticket must be annotated
+        Valid on oneworld only / non ref in the endorsement box
+- id: '19'
+  title: Children and infants
+  status: not-enforced
+  rule_ids: []
+  reason: Passenger ages are not recorded in an itinerary file.
+  text: |-
+    19. CHILDREN DISCOUNTS
+
+    Accompanied child 2-11 - charge 75 percent of the fare
+    Ticketing code - base fare code plus CH
+    Infant: under 2 without a seat - charge 10 percent of fare
+    Ticketing code - base fare code plus IN
+
+    NOTE: If an infant reaches two years of age after travel has commenced but before travel is complete, a
+    full child fare ticket must be purchased for the entire journey.
+
+    EXCEPTION: For travel commencing in Russia:
+    An infant under 2 without a seat is not permitted. A full Child fare must be purchased for the entire
+    journey.
+
+    NOTE: Unaccompanied children are not accepted for transportation using the oneworld Explorer Fare.
+- id: '20'
+  title: No tour conductor discounts
+  status: not-enforced
+  rule_ids: []
+  reason: Discounts are applied at pricing, not visible in an itinerary.
+  text: |-
+    20. TOUR CONDUCTORS DISCOUNTS
+
+    Not permitted.
+- id: '21'
+  title: No agent discounts
+  status: not-enforced
+  rule_ids: []
+  reason: Discounts are applied at pricing, not visible in an itinerary.
+  text: |-
+    21. AGENT DISCOUNTS
+
+    Not permitted.
+- id: '22'
+  title: No other discounts
+  status: not-enforced
+  rule_ids: []
+  reason: Discounts are applied at pricing, not visible in an itinerary.
+  text: |-
+    22. OTHER DISCOUNTS
+
+    No other discounts apply.
+- id: '26'
+  title: Group travel
+  status: not-enforced
+  rule_ids: []
+  reason: Group bookings go through the ticketing carrier's group desk; the tool prices individual tickets.
+  text: |-
+    26. GROUP TRAVEL
+
+    Group travel using these fares is permitted for Business Class and Economy Class travel only.
+
+    (a) ELIGIBILITY:
+        No requirements
+
+    (b) MINIMUM GROUP SIZE:
+        Economy Class - 10 passengers
+        NOTE: Maximum group size 30 passengers
+
+        Business Class - 10 passengers
+        NOTE: Maximum group size 15 passengers
+
+    (c) ACCOMPANIED TRAVEL:
+        Group required to travel together for the entire itinerary.
+
+    (d) DOCUMENTATION:
+        No requirements
+
+    (e) NAME CHANGES AND ADDITIONS:
+        Name changes and additions are not permitted after the ticketing deadline.
+
+    (f)   Ticketing carriers Group policy shall apply.
+
+           Group Booking Codes                               Business   Economy
+           AA/AS/AT/AY/BA/CX/FJ/IB/JL/MH/NU/QF/QR/RJ/UL/WY      I           G
+practical_checks:
+- {rule_id: qr_not_first, severity: WARNING, source: oneworld.com Round the World FAQ, evidence: 'https://www.oneworld.com/round-the-world,
+    FAQ ''Where Can I Fly With Round The World?'': ''Currently, it is not possible to begin your itinerary through Doha
+    Hamad International Airport (DOH) through oneworld member Qatar Airways.'' Checked 2026-12-13. Fires when the first
+    flown segment is marketed or operated by QR.'}
+- {rule_id: date_sequence, severity: WARNING, source: 'AA Conditions of Carriage, Prohibited booking practices', evidence: 'https://www.aa.com/web/i18n/customer-service/support/conditions-of-carriage.html
+    (read 2026-12-13; verbatim excerpt in docs/first-party/aa-conditions-of-carriage-prohibited-booking-practices.txt),
+    under ''Prohibited booking practices'': ''Booking duplicate or impossible trips,
+    for example multiple trips for the same passenger around the same time (trips a passenger physically could not complete)''.
+    A segment dated before the one it follows is a trip that cannot be completed.'}
+practice_notes:
+- {where: rtw/booking.py (same-day connection note; CX at HKG and QR at DOH hub-connection notes); rtw/verify/verifier.py
+    (_check_married_pattern), severity: booking-script
+    / verify note, source: 'Amadeus Service Hub, ''Understanding married segments (Cryptic)''', evidence: 'https://servicehub.amadeus.com/c/portal/view-solution/897686:
+    ''If segments are married, you cannot cancel, price, rebook or issue a segment individually''; ''Some airlines offer
+    more availability on flight segments if they are sold as part of a connecting flight''. Married segments are GDS
+    practice, not a Rule 3015 term; there is no validator rule for them.'}
+- {where: 01-fare-rules.md Practical notes; rtw/booking.py GDS pricing entries, severity: documentation, source: Qantas
+    oneworld fare-products and quick-reference cards, evidence: 'docs/first-party/qantas-oneworld-fare-products.pdf (''Auto-pricing
+    available: No'' for Amadeus and Galileo) and docs/first-party/qantas-oneworld-quick-reference-guide.pdf (FQDSYDSYD/VRW/10APR,
+    FXP/S2RW/A-LONE4).'}
+interpretations:
+- id: implied-asia-surface
+  clauses: ['0']
+  question: Which travel between South West Pacific and Europe/Middle East adds Asia?
+  reading: 'Any travelled leg between the two: a listed flight (one listed segment is one flight number, with or without
+    via stops), a listed surface sector, or an unlisted change of airport. An unlisted 4(c) origin-destination leg is
+    excluded (a permitted one never crosses continents).'
+  evidence: 'Paragraph 0: ''on a single flight number/or by surface ... is considered travelling via Asia''. Conformance
+    cases L4 implied-asia-surface-done3/done4 and implied-asia-unlisted-gap-done3.'
+- id: cabin-follows-fare
+  clauses: ['0', 18(a), 5(b)]
+  question: Can a ticket's cabin differ from its fare basis?
+  reading: No. The ticket cabin is the class purchased and must match the fare letter (A first; D or I business; L economy).
+    A missing cabin is filled in from the fare; a conflicting one is rejected when the itinerary loads. Travel in a lower
+    cabin under the 5(b) NOTE is recorded per segment (booking_class), not on the ticket.
+  evidence: 'Paragraph 0: ''The Fare Basis corresponds to the number of continents and class purchased''; 18(a): ''First
+    AONE*, Business IONE3/DONE*, Economy LONE*''.'
+- id: ione3-three-continents
+  clauses: ['0', 18(a)]
+  question: Does IONE3 exist for 4 to 6 continents?
+  reading: No. IONE3 is a 3-continent fare only; business for any other count is DONE4-DONE6, and the continent-count
+    fix text names DONE{n}.
+  evidence: The paragraph 0 table puts 'IONE3* /DONE3' only in the 3-continent row; 18(a) writes 'IONE3/DONE*' with the
+    asterisk on DONE only.
+- id: ione3-markets
+  clauses: ['0']
+  question: Should validation reject IONE3 from a market that does not sell it?
+  reading: No. The filing names no markets, so the validator does not check it. Pricing follows filed fares (fares.db
+    files IONE3 for some origins; cost raises FareLookupError where none is filed).
+  evidence: 'Paragraph 0: ''* IONE3 offered from select markets only'' (markets not named).'
+- id: search-continent-precheck
+  clauses: ['0']
+  question: Should search refuse a query whose must-visit cities span fewer continents than the fare?
+  reading: No. Hub continents and the implied Asia can add continents, so search relies on the validator's continent_count
+    result for every generated route instead of a second, partial count.
+  evidence: Paragraph 0 counts 'continents transited'. Conformance case L8 search-done4-asia-via-hub.
+- id: unnamed-countries-iata
+  clauses: ['0']
+  question: Which continent or zone does a country not named in paragraph 0 belong to?
+  reading: 'Its IATA First Schedule sub-area: Within Europe -> Europe zone; Within Middle East -> Middle East zone; Within
+    Africa -> Africa; South Asian Subcontinent, South East Asia and Japan/Korea -> Asia; South West Pacific -> SWP; Within
+    South America -> South America; Caribbean, Central America, USA, Canada, Mexico -> North America. Paragraph 0 overrides
+    IATA where it names a country (Libya in the Middle East, Panama in North America).'
+  evidence: 'Paragraph 0 says the continents comprise TC1/TC2/TC3 (IATA traffic conference areas); paragraph 12 uses
+    IATA sub-area names. IATA Provisions for the Conduct of the IATA Traffic Conferences, First Schedule: https://www.iata.org/contentassets/01e197ea66384f27a9e763d151ae2d7d/provisions-traffic-conferences.pdf'
+- id: middle-east-zone
+  clauses: ['0', 4(c)]
+  question: Which countries are in the Middle East zone beyond Egypt, Libya and Sudan?
+  reading: IATA 'Within Middle East' (Bahrain, Egypt, Iran, Iraq, Israel, Jordan, Kuwait, Lebanon, Oman, Palestine, Qatar,
+    Saudi Arabia, South Sudan, Sudan, Syria, UAE, Yemen) plus Libya. Turkey is in the Europe zone. 4(c)b 'within the
+    Middle East' uses this list.
+  evidence: Paragraph 0 'Middle East (including Egypt, Libya and Sudan)' is an open list; IATA First Schedule. Conformance
+    cases L7 middle-east-open-jaw-amman-cairo/-tehran and open-jaw-amman-istanbul-europe-zone.
+- id: guianas
+  clauses: ['0']
+  question: Are Guyana, Suriname and French Guiana in North America ('the Caribbean') or South America?
+  reading: South America (current behaviour).
+  evidence: Paragraph 0 says only 'North America includes the Caribbean, Central America and Panama'. The IATA First
+    Schedule lists the three in 'Within South America', and its definition of 'The Caribbean Islands' does not include
+    them. Not confirmed by a priced booking.
+- id: urals
+  clauses: ['0']
+  question: Are Yekaterinburg (SVX), Chelyabinsk (CEK) and Vorkuta (VKT) west or east of the Urals?
+  reading: Europe/Middle East (current behaviour, airport overrides); other Russian airports split at 60 degrees east.
+    No oneworld carrier serves these cities today.
+  evidence: Paragraph 0 and the IATA First Schedule both say only 'Russia west/east of the Urals'; neither names these
+    cities.
+- id: guam
+  clauses: ['0']
+  question: Which continent are Guam and the other North Pacific islands in?
+  reading: Asia, following the IATA area map, which lists Guam, the Marshall Islands, Micronesia, the Northern Mariana
+    Islands and Palau in the TC3 South East Asia sub-area.
+  evidence: The filing does not name them; rtw/data/continents.yaml records the IATA source.
+- id: surface-ocean-crossing
+  clauses: [4(a), 4(g)]
+  question: Does a transoceanic surface sector count as the crossing of that ocean for 4(a)?
+  reading: Yes, for every origin, listed or unlisted. Whether it is allowed is decided only by 4(g) (one for South West
+    Pacific origins, none otherwise) or by 4(c) for an origin-destination open jaw, so the problem is reported once.
+  evidence: 4(g) EXCEPTION would be unusable otherwise; 4(a) requires travel 'via the Atlantic and Pacific Oceans' without
+    requiring the crossing to be flown. Conformance cases L5 swp-origin-pacific-by-surface, swp-origin-atlantic-by-surface,
+    europe-origin-pacific-by-surface.
+- id: ocean-definition
+  clauses: [4(a)]
+  question: Which legs are Pacific and Atlantic crossings?
+  reading: Pacific = any leg between TC1 and TC3; Atlantic = any leg between TC1 and TC2, wherever flown (South Atlantic,
+    South Pacific, polar routes). TC2-TC3 is no ocean crossing.
+  evidence: The filing gives no geographic definition; this matches 4(g)'s 'transoceanic ... between TC1-TC2 and TC1-TC3'.
+- id: hawaii-backtracking
+  clauses: [4(b)]
+  question: What is 'backtracking between Hawaii and other points in North America'?
+  reading: Within one continuous stay in North America (consecutive legs with both ends in North America, flown or surface),
+    travel may switch between Hawaii and the rest of North America once; a second switch (mainland-Hawaii-mainland or
+    Hawaii-mainland-Hawaii) is backtracking. Leaving North America starts a new stay. Hawaii is the airportsdata state
+    'Hawaii'.
+  evidence: 4(b) text. Conformance cases L5 hawaii-origin-via-mainland and hawaii-side-trip-from-mainland.
+- id: no-hemisphere-rule
+  clauses: ['0', 4(e)]
+  question: Is there a hemisphere or continent-revisit limit?
+  reading: No. The filing has none; the old hemisphere_revisit rule was deleted.
+  evidence: Rule 3015 (27 FEB 2026) text; no first-party source for such a limit was found.
+- id: journey-ends
+  clauses: [4(c)]
+  question: Where does the journey start and end when the itinerary begins or ends with surface sectors?
+  reading: The fare runs from the first flight's departure to the last flight's arrival. Surface written before the first
+    flight or after the last is the origin-destination surface sector. Every point it touches must be the fare origin's
+    city or form a 4(c) a-g pair with it, so a trip gets the same verdict as an open jaw, with a trailing surface sector,
+    or with a leading surface sector. A leading surface sector is allowed where 4(c) allows the gap (an Oslo-origin trip
+    may end elsewhere in Norway, not in London).
+  evidence: 4(c) permits 'origin-destination surface segments' from a closed list; 4(g) covers 'Intermediate surface
+    sectors' separately. Conformance cases L6 od-*.
+- id: od-surface-entry
+  clauses: [4(c), 4(h)]
+  question: Does the origin-destination surface segment count toward the 16 of 4(h)?
+  reading: 'Yes, whether it is listed (e.g. a trailing EDI-LHR surface sector) or the trip is written as an open jaw
+    (ending EDI on a LHR ticket): same total, same verdict. It never counts toward a per-continent flight limit. Ending
+    at another airport of the origin city (LGW on a LHR ticket) terminates ''at the same point'' and adds nothing. Desks
+    that ticket 16 flights plus an origin open jaw are a practice, not a rule allowance.'
+  evidence: 4(c) calls it an 'origin-destination surface segment'; 4(h) counts 'surface segments between any 2 airports'
+    for 'the entire journey'. Conformance cases L4 od-open-jaw-16/17, od-listed-surface-16/17.
+- id: journey-end-not-stopover
+  clauses: ['8', 4(c)]
+  question: Is the arrival that ends the journey ever a stopover?
+  reading: Never, whatever its type label. With trailing surface sectors the journey ends where the last flight lands.
+    One definition is used everywhere (Itinerary.journey_end_index).
+  evidence: Paragraph 8 counts stopovers at points on the journey. Conformance cases L3 untyped-home-leg-*, L7 one-stopover-untyped-home-leg,
+    trailing-od-surface-last-flight-not-a-stopover.
+- id: via-origin
+  clauses: [4(d), 4(f)]
+  question: What counts as travel 'via the point of origin', and does the USA exception lift it?
+  reading: The point of origin is the city (same-city airport group) of the first flight's departure. Any intermediate
+    arrival or departure there, the end of an intermediate surface sector there, or a through-flight stop there is a
+    violation; the final arrival there is the termination. The 4(f) USA exception changes only the 4(f) counts and does
+    not lift 4(d).
+  evidence: 4(d) 'Travel may not be via the point of origin.' has no exception; the USA EXCEPTION is printed under 4(f).
+    Conformance cases L6 via-origin-*, not-via-origin-other-uk-city.
+- id: per-continent-flights-only
+  clauses: [4(h)]
+  question: What counts toward the per-continent limits of 4(h)?
+  reading: Listed flights with both airports in the same continent. Intercontinental flights (limited by 4(e)), surface
+    sectors and changes of airport count toward the 16 only; via stops add nothing. Surface sectors do not 'save' segments.
+  evidence: '4(h): the total includes ''surface segments between any 2 airports''; the next sentence limits ''Free flight
+    segments within each continent''. Conformance cases L4 asia-four-flights-plus-surface/-airport-change.'
+- id: unlisted-airport-changes
+  clauses: [4(h), 4(a), 4(b), 4(e), 4(g)]
+  question: Is an unlisted change of airport between two segments (arrive JFK, depart PHL or MAN) a surface segment?
+  reading: 'Yes. Every arrival/departure mismatch is an unlisted surface segment: it counts toward the 16 and is seen
+    by direction, ocean crossings, the 4(e) counts, implied Asia and 4(g), so the trip gets the same verdict as when
+    the surface sector is written out. segment_connectivity adds a WARNING so a typo is visible.'
+  evidence: 4(h) 'including surface segments between any 2 airports'. Conformance cases L4 v3-extra-unlisted-gap, gap-before-surface;
+    tests/test_rules/test_surface_transoceanic.py unlisted-gap tests.
+- id: surface-in-4e-counts
+  clauses: [4(e)]
+  question: Do surface legs count in the 4(e) intercontinental arrival/departure counts?
+  reading: 'Yes (behaviour kept): listed surface sectors and unlisted changes of airport that cross continents count,
+    so listed and unlisted forms give the same counts.'
+  evidence: 4(e) counts 'intercontinental departure' and 'arrival' without limiting them to flights; consistency between
+    listed and unlisted surface.
+- id: europe-zone-africa
+  clauses: [4(e)]
+  question: In 4(e)3, does 'to/from Europe in both directions' mean the Europe zone only, or Europe plus the Middle East?
+  reading: The Europe zone only (current behaviour). A Middle East zone gateway (DOH, CAI) on either side does not trigger
+    the South Africa/Mauritius ban.
+  evidence: Paragraph 0 defines Europe and Middle East as two zones, and 4(e)3 switches from 'Europe/Middle East' to
+    plain 'Europe' in the same item. Conformance cases L5 africa-side-trip-via-doha and africa-europe-both-ways-with-south-africa.
+- id: eu-me-two-for-africa
+  clauses: [4(e)]
+  question: When does Europe/Middle East get two intercontinental arrivals and departures under 4(e)3?
+  reading: Only when the itinerary has a flight or surface leg between Europe/Middle East and Africa. Visiting Africa
+    only from Asia, the South West Pacific or the Americas does not give Europe/Middle East a second one.
+  evidence: 4(e)3 'Two permitted in Europe/Middle East for travel to/from/via Africa'.
+- id: asia-two-unconditional
+  clauses: [4(e)]
+  question: Is the second Asia arrival/departure conditional?
+  reading: No. The 2026 text reads 'Two permitted in Asia.' The older condition (one of them for travel between the South
+    West Pacific and Europe) is not in the 2026 filing.
+  evidence: 4(e)2. Conformance case L5 asia-twice-via-swp.
+- id: 4f-transfers
+  clauses: [4(f)]
+  question: What is an 'international transfer' in 'No more than 4 international transfers from the one country'?
+  reading: Every international departure from a country counts, stopover or not (behaviour kept). Surface sectors are
+    not counted as international departures or arrivals for any 4(f) count.
+  evidence: 4(f)'s own phrase 'a transfer without stopover' implies transfers include stopovers.
+- id: origin-country-source
+  clauses: [4(f), 4(g), '6']
+  question: Which origin decides the country of origin (4(f)), 'originating in the South West Pacific' (4(g)) and 'originating
+    in TC1' (6) when there is a leading surface sector?
+  reading: The ticket origin, as before. Every permitted 4(c) pair lies within one country or one TC, so this equals
+    the fare origin's country or TC in every legal case.
+  evidence: 4(c) a-g list.
+- id: 4g-intermediate-only
+  clauses: [4(g), 4(c)]
+  question: Does the 4(g) transoceanic surface ban apply to origin-destination surface sectors?
+  reading: No. 4(g) governs intermediate surface sectors; a transoceanic origin-destination surface sector already fails
+    4(c), so it is reported once (return_to_origin), the same as in the open-jaw form.
+  evidence: 4(g) opens 'Intermediate surface sectors are permitted'.
+- id: affiliates
+  clauses: [4(j)]
+  question: Which affiliated-airline codes are used, and under which marketing carrier?
+  reading: The 2026 table as printed. Operator codes are used only where certain (QX, OO, MQ, PT, OH, YX, CJ, N7, YW,
+    I2, XM, JC); affiliates that fly under the parent's code (BA Euroflyer, Fiji Link, Hokkaido Air System, the QantasLink
+    operators, RAM Express) have no code. A flight operated by an affiliate passes under any Rule 3015 marketing carrier,
+    and an affiliate code entered as the marketing carrier passes too.
+  evidence: 4(j) affiliated-airlines table. No IATA codes were invented.
+- id: qq-jq-codeshares
+  clauses: [4(j)]
+  question: Do the non-member operator exceptions apply under any marketing code?
+  reading: No, QF only. QF operated by JQ or QQ passes; JQ or QQ flight numbers, and other carriers' codes operated by
+    JQ or QQ, are violations.
+  evidence: '4(j): ''QF Codeshare services operated by Jetstar (JQ) and QF services operated by Alliance Airlines (QQ)''.'
+- id: ground-transport
+  clauses: [4(j)]
+  question: How can 'Ground transportation services operated by/for BA/QF may not be included' be checked?
+  reading: A surface sector that carries BA or QF as its carrier or operating carrier is a BA/QF ground service and a
+    violation under eligible_carriers. A plain surface sector with no code passes.
+  evidence: 4(j) last sentence; the itinerary model shows who runs a surface sector only through its carrier fields.
+    Conformance case L2 qf-ground-transport.
+- id: ha-eligibility
+  clauses: ['0', 4(j)]
+  question: Are Hawaiian Airlines (HA) flights allowed on the fare?
+  reading: No, not until a filing names HA. HA-marketed segments are violations; the fix advises an AS-operated or other eligible flight, or confirming with the agent, never relabelling the segment as AS. AS-marketed,
+    HA-operated segments are 'other codeshare services' and also violations; the message says to confirm with the agent.
+    AS-marketed with no operating carrier given passes.
+  evidence: Paragraph 0 and 4(j) list 16 codes without HA, and HA is not in the affiliate table. Hawaiian joined oneworld
+    on 22 Apr 2026, after the filing. The PDF footer logo strip is artwork, not rule text. Conformance case L2 as-operated-by-hawaiian.
+- id: single-plane-service
+  clauses: [4(k), 4(l)]
+  question: What is one 'nonstop or single plane service' flight for 4(k) and 4(l)?
+  reading: One listed flown segment, between its two endpoints; a through flight with stops is one segment with via points.
+    Consecutive segments sharing a flight number are separate ticketed flights. Surface sectors are not flights.
+  evidence: 'Model convention: a through flight is one segment (rtw/data/through_flights.yaml).'
+- id: us-transcon-states
+  clauses: [4(k)]
+  question: Which flights are 4(k) transcontinental, and does Canada count?
+  reading: A flight with one end in a column A state (AZ, CA, NV, OR, WA) and the other in a column B state (16 states
+    plus the District of Columbia, the filing's 'Washington DC'), by airportsdata state for every US airport. Canada,
+    Hawaii, Alaska, Texas, Illinois and other unlisted states are in neither column.
+  evidence: 4(k) columns. Conformance cases L5 usa-one-transcon-others-via-texas and usa-two-transcons.
+- id: intra-alaska
+  clauses: [4(k)]
+  question: Is a flight within Alaska a flight 'to' or 'from' Alaska?
+  reading: No. 'To Alaska' is a flight from outside the state arriving inside it; 'from' is the reverse. Surface sectors
+    are not flights. Alaska is the airportsdata state 'Alaska'.
+  evidence: '4(k): ''only one flight to State of Alaska and one flight from State of Alaska permitted''. Conformance
+    cases L5 alaska-flight-within-state, alaska-milk-run, alaska-two-flights-in.'
+- id: au-sets
+  clauses: [4(l)]
+  question: Are the four Australian sets separate, and is there a Perth or New Zealand exemption?
+  reading: Four separate sets exactly as printed (BME-BNE/MEL/SYD, DRW-CBR/MEL/SYD, KTA-BNE/MEL/SYD, PER-BNE/CBR/CNS/SYD/MEL),
+    one flight allowed in each. Broome and Karratha are not merged. There is no Perth-origin or New Zealand-origin exemption.
+  evidence: 4(l) lists four lines 'between any of the following sets of points'; the 2026 filing has no EXCEPTION after
+    the list (PDF page 5). Conformance cases L5 australia-*.
+- id: lower-class-order
+  clauses: [5(b)]
+  question: In what order may each fare drop to a lower booking class, and what does it earn?
+  reading: 'First (AONE*): the business code, then the economy code, then Y. DONE*: the economy code (L), then B (H on
+    AA). IONE3: the economy code only (the B/H sentence names DONE* only). Economy: nothing lower. AA business books
+    D; H is only the last resort. The fare for the highest class used applies, with no refund. Tier points follow the
+    class actually booked.'
+  evidence: '5(b) NOTE: ''passengers may travel in a lower class, in the applicable booking code for that lower class.
+    Where the applicable booking class for the lower class is not available, passengers travelling on First Class fares
+    may book Y Class. Passengers travelling on DONE* Business Class fares may book B Class (except AA) or H Class on
+    AA. The fare for the highest class used applies, without compensation.'''
+- id: verify-lower-class-scan
+  clauses: [5(b)]
+  question: Which lower classes does the seat-availability check scan when the fare's own class is sold out?
+  reading: For First fares the business step, then only the last economy step (B/H for DONE*, Y for First, L for IONE3),
+    because economy classes nest. A hit is shown as a downgrade with the 5(b) wording, never as the fare's own class.
+  evidence: 5(b) NOTE.
+- id: qr-middle-east-a-class
+  clauses: [5(b)]
+  question: Who gets the QR within-Middle-East A-class hint, and can it be checked?
+  reading: Any business fare (DONE* and IONE3) on a QR segment with both airports in the Middle East zone. Shown as a
+    conditional hint only, because the tool cannot know whether the aircraft has a business cabin. Not a validator rule.
+  evidence: '5(b) EXCEPTION: ''where no Business Class is offered, Business Class passengers may book and travel in A
+    Class on QR ... This provision does not apply on any flight where Business Class exists but is unavailable for booking.'''
+- id: minimum-stay-tc1
+  clauses: ['6']
+  question: Who does the 10-day minimum stay apply to, and how is it measured?
+  reading: Only fares originating in TC1. The last international sector must start at least 10 days after the first international
+    sector starts; exactly 10 days passes. A sector crossing a national border is international, USA-Canada included
+    (the 'not counted as international' NOTE belongs to 4(f)). Origin-destination surface is excluded. An undated first
+    or last international sector gives INFO, never a violation.
+  evidence: 'Paragraph 6; 5(a) ''Subsequent segments may be open-dated''. The Qantas fare-products card agrees (''Originating
+    the Americas: 10 days. All other: none''; docs/first-party/qantas-oneworld-fare-products.pdf). Conformance cases
+    L6 min-stay-*.'
+- id: maximum-stay-months
+  clauses: ['7']
+  question: What are 'departure', 'the last stopover point' and '12 months'?
+  reading: Departure is the date of the first flight. The last stopover point is the arrival of the last segment typed
+    stopover before the journey's end. The segment leaving it must be dated on or before departure plus 12 calendar months
+    (same date a year later; 29 Feb becomes 28 Feb). Later connections may fall after that date. It is not '365 days'
+    and not 'all travel completed within 12 months'.
+  evidence: Paragraph 7 'Return travel from the last stopover point must commence no later than 12 months after departure.'
+    Conformance cases L6 max-stay-*.
+- id: stopover-meaning
+  clauses: [4(f), '7', '8']
+  question: What is a stopover? The filing uses the word without defining it.
+  reading: A stay of more than 24 hours, the usual industry meaning. The tool trusts each segment's stopover/transit
+    label (current behaviour), because an itinerary file has dates but not times. Where dates show a multi-day stay under
+    a 'transit' label, the verdict follows the label, so such files must be read with care.
+  evidence: 'The filing has no definition. Example: itineraries/osl-eastbound-segment-bank.yaml labels a 9-day Athens
+    stay as transit.'
+- id: surface-far-end-stay
+  clauses: ['8']
+  question: Is a stay at the far end of a mid-journey surface sector a stopover?
+  reading: 'Not counted (current behaviour): a segment has one type, and a surface sector is typed ''surface''.'
+  evidence: Model limitation; the filing does not say.
+- id: old-qantas-card-stopovers
+  clauses: ['8']
+  question: An older Qantas quick-reference card adds 'a maximum of one stopover is permitted in each direction in the
+    country of origin'. Does that limit apply?
+  reading: 'No. Paragraph 8 of the 2026 filing has only two limits (at least 2 stopovers; at most 2 in the continent
+    of origin). The card predates the current filing: it lists carriers that have left oneworld (AB, LA, S7 and others).'
+  evidence: docs/first-party/qantas-oneworld-quick-reference-guide.pdf versus paragraph 8 of the 2026 filing.
+- id: sales-restrictions
+  clauses: ['15']
+  question: How are the ticket-stock, Jetstar and Cuba sentences checked?
+  reading: The plating carrier must be one of the 15 listed stocks (NU flies but is not stock); with no plating given
+    the check passes, and the booking script prints 'not set' instead of inventing one. Only a QF-marketed, JQ-operated
+    segment triggers the Jetstar exception, and IB or WY plating is then a violation ('cannot be utilized'). Any segment
+    with an endpoint or via point in Cuba makes every flight marketed or operated by AA, MQ, PT, OH, YX, OO, AS or QX
+    a violation; AA or AS plating alone is not flagged.
+  evidence: Paragraph 15 text. Conformance cases L2 plating-*, jetstar-qf-on-*-stock, cuba-*.
+- id: qr-first-practice
+  clauses: ['0', '9', '15']
+  question: Is 'QR cannot be the first carrier' a Rule 3015 condition?
+  reading: No. It is a booking-channel limit of oneworld.com, checked as a WARNING practice check (qr_not_first) when
+    the first flown segment is marketed or operated by QR. Rule 3015 15 lists QR as permitted stock.
+  evidence: The filing has no first-carrier provision. https://www.oneworld.com/round-the-world FAQ (checked 2026-12-13).
+- id: first-flight-change
+  clauses: [16(a)]
+  question: What may be changed on the first flight after ticketing?
+  reading: Before departure, dates and flights may change while ticketed points stay the same; changing the first flight
+    costs the fare difference if the fare has risen (no refund if it fell); changing a ticketed point costs USD 125 per
+    transaction plus any fare increase. Nothing is 'locked'. Local service fees may apply.
+  evidence: 16(a) items 1a and 1b; paragraph 16 'Local service fees may apply on rebooking, rerouting, reissue or refund.'
+- id: ticketed-point-change
+  clauses: [16(a), 16(c), 5(b), '8']
+  question: Is switching a stop between stopover and transfer, or downgrading, a 'change of ticketed points'?
+  reading: The filing defines neither. Treating a stopover/transfer switch as a USD 125 ticketed-point change, and charging
+    USD 125 for a voluntary downgrade, are desk practice. The rule only requires that paragraph 8 still holds, that a
+    lower class is used only where the higher one is not offered or available (5(b)), and it forbids upgrading by sector
+    (16(c) item 4).
+  evidence: 16(a), 16(c) and 5(b) text.
+- id: refunds
+  clauses: [16(b)]
+  question: How is a partly used ticket refunded, and what is the cancellation penalty?
+  reading: After ticketing the passenger forfeits 5% (business/first) or 10% (economy). A partly used ticket refunds
+    the fare paid minus the fare for the transportation used, minus that forfeit. Pricing the used part at one-way fares
+    is practice. Visa refusal with official documents gives a full refund.
+  evidence: 16(b) items 1-3.
+superseded_phrases:
+- {phrase: stopover per direction, why: Invented limit on stopovers per direction in the country of origin; paragraph
+    8 has no such limit.}
+- {phrase: 4 times (5 in North America), why: Invented cap on visits to one city; not in the filing.}
+- {phrase: mid-journey return to origin country, why: 'Invented ban on returning to the origin country; 4(d) bans only
+    travel via the point of origin, 4(f) limits international departures and arrivals.'}
+- {phrase: return to your country of origin, why: 'Same invented ban, as worded in the old summary.'}
+- {phrase: first segment cannot be a surface, why: Invented ban; 4(c) permits an origin-destination surface segment within
+    the country of origin.}
+- {phrase: first segment must be a flown, why: 'Same invented ban, as worded in the old validator message.'}
+- {phrase: first segment must be flown, why: 'Same invented ban, as worded in the old rule table.'}
+- {phrase: The first sector must be a flight, why: 'Same invented ban, as worded in the KB.'}
+- {phrase: First Segment Not Surface, why: Name of the deleted rule behind the same invented ban.}
+- {phrase: QF within USA, why: 2023 clause on Qantas flights within the USA; deleted in 2026.}
+- {phrase: Qantas flights within the USA, why: Same deleted 2023 clause.}
+- {phrase: BME/KTA, why: Broome and Karratha are separate sets in 4(l).}
+- {phrase: Broome/Karratha, why: Broome and Karratha are separate sets in 4(l).}
+- {phrase: east coast and Perth, why: Old 4(l) set name; the filing's set is PER - BNE/CBR/CNS/SYD/MEL.}
+- {phrase: JNB connection, why: Perth/New Zealand 'via Johannesburg' exemption from 4(l); deleted in 2026.}
+- {phrase: Perth and New Zealand origins, why: 'Same deleted exemption, as worded in the old summary.'}
+- {phrase: maximum is 365 days, why: 'Paragraph 7 is 12 calendar months, not 365 days.'}
+- {phrase: 10-365 days, why: Paragraph 6 applies only to TC1 origins and paragraph 7 is 12 months.}
+- {phrase: between 10 and 365 days, why: 'Same, as worded in old tests.'}
+- {phrase: Ticket Validity Period, why: 'Old name of the paragraph 7 check, which is a maximum stay, not a validity window.'}
+- {phrase: 12-month validity from first flight, why: 'Paragraph 7 limits when return travel from the last stopover starts,
+    not ticket validity.'}
+- {phrase: All segments must complete within this window, why: 'Paragraph 7: return travel from the last stopover must
+    start within 12 months; it need not be completed.'}
+- {phrase: Complete all segments within 12 months, why: Same.}
+- {phrase: Complete itinerary within 12 months, why: Same.}
+- {phrase: must be completed within 12 months, why: Same.}
+- {phrase: 16-segment limit and per-continent limits, why: 'Surface sectors count toward the 16 only, not the per-continent
+    flight limits (4(h)).'}
+- {phrase: 16-segment and per-continent limits, why: 'Same, as worded in the old summary.'}
+- {phrase: implicit airport-change surface sector, why: Old wording that counted airport changes toward the per-continent
+    flight limits; they count toward the 16 only (4(h)).}
+- {phrase: Surface sectors save segments, why: Surface sectors count toward the 16 (4(h)).}
+- {phrase: saves a flight segment, why: Same.}
+- {phrase: are NOT surface sectors, why: Airport changes are surface segments that count toward the 16 (4(h)).}
+- {phrase: Per-continent segment limits (after departing origin continent), why: 4(h) limits apply to every continent
+    for the whole journey.}
+- {phrase: 2 per continent after departing origin, why: Invented stopover limit; paragraph 8 limits only the continent
+    of origin.}
+- {phrase: 3 per continent on DONE4, why: Invented per-continent stopover limit; not in the filing.}
+- {phrase: stopover allowance, why: Paragraph 8 sets a minimum of 2 and a maximum of 2 in the continent of origin; there
+    is no allowance.}
+- {phrase: Ocean crossings must be flown, why: 4(g) lets South West Pacific origins use one transoceanic surface sector.}
+- {phrase: Add a flown segment between, why: Old ocean-crossing fix text; a transoceanic surface sector counts as the
+    crossing (4(a)); its legality is 4(g).}
+- {phrase: each HNL hop is a TC1↔TC3 crossing, why: 'Hawaii is in North America (TC1): only flights between Hawaii and
+    TC3 are Pacific crossings (4(a)); mainland-Hawaii flights are not.'}
+- {phrase: enters TC1 without spending an ocean-crossing, why: Every TC1-TC3 leg is a Pacific crossing for 4(a).}
+- {phrase: Backtracking to Hawaii after leaving, why: '4(b) bars backtracking between Hawaii and other points in North
+    America, not returning after leaving the continent.'}
+- {phrase: Hemisphere Revisit, why: Deleted rule; no hemisphere limit in the filing.}
+- {phrase: northern hemisphere allows 2, why: Same deleted hemisphere limit.}
+- {phrase: previously visited TC, why: Backtracking is limited by 4(b) continuous forward direction between TCs; there
+    is no rule about revisiting a TC as such.}
+- {phrase: Asia two-visit rule liberalized, why: 4(e)2 simply permits two intercontinental arrivals/departures in Asia.}
+- {phrase: Origin Country Return Ban, why: Name of the deleted invented rule.}
+- {phrase: Open-Jaw Permitted Pairs, why: Deleted duplicate of the 4(c) check (return_to_origin).}
+- {phrase: Must return to origin city, why: 4(c) permits listed origin-destination surface segments.}
+- {phrase: 'Origin LHR, stopover in LHR mid-trip', why: '4(d): travel may not be via the point of origin.'}
+- {phrase: 'Ex-LHR, return via LHR stopover', why: Same.}
+- {phrase: H class (AA only), why: AA business is D under 5(b); H is only the fallback when D and L are unavailable.}
+- {phrase: AA uses H, why: Same; AA business is D.}
+- {phrase: AA is the exception at H, why: Same.}
+- {phrase: Uses H-class for OWE business, why: Same.}
+- {phrase: H-class (OWE business), why: Same.}
+- {phrase: for OWE business (not D), why: Same.}
+- {phrase: 'book in Y, set EF alerts', why: 'Y is the last resort for First fares only; DONE* fares drop to L, then B/H
+    (5(b) NOTE).'}
+- {phrase: 'the lower-cabin code (D or I), then', why: Old fallback wording; see the 5(b) NOTE order.}
+- {phrase: more bookable in the fallback class, why: Old fallback wording; B/H come only after L (5(b) NOTE).}
+- {phrase: removed the book-into-A provision, why: Unverified claim about older editions; only the QR Middle East A-class
+    exception exists (5(b)).}
+- {phrase: 'ATR-72 segment: D maps to Y cabin', why: 'No source; 5(b) NOTE gives the lower class''s own code (L, then
+    B).'}
+- {phrase: 'single class, D maps to Y', why: Same; and Fiji Airways' own fleet page shows a 2-class ATR 72-600.}
+- {phrase: ATR-72 is a single-class aircraft, why: 'Contradicted by Fiji Airways'' fleet page (ATR 72-600, 2 class).'}
+- {phrase: not Iberia Express, why: Iberia Express is a permitted Iberia affiliate under 4(j).}
+- {phrase: AS/IB stock, why: The Jetstar stock exception is IB/WY (15).}
+- {phrase: AS/IB ticket stock, why: Same.}
+- {phrase: AA (default when unset), why: The tool must not invent a plating carrier (15 limits stock).}
+- {phrase: 'affiliate, not full member for ticketing purposes', why: 'AS is a Rule 3015 carrier (0, 4(j), 15).'}
+- {phrase: not full member for ticketing purposes, why: Same.}
+- {phrase: Eligibility flows from full oneworld membership, why: 'Eligibility is the filing''s carrier list (0, 4(j)),
+    not alliance membership.'}
+- {phrase: Must be oneworld member or approved codeshare, why: Same.}
+- {phrase: QR cannot be first carrier on a oneworld Explorer ticket, why: Not in the filing; a oneworld.com booking limit
+    (practice).}
+- {phrase: Insufficient continents for, why: Old search pre-check that ignored hub continents and implied Asia (0).}
+- {phrase: First segment date is fixed, why: '16(a) item 1a: the first flight may change; a fare increase is charged.'}
+- {phrase: is locked after ticketing, why: Same.}
+- {phrase: Confirm first segment date lock, why: Same.}
+- {phrase: A date change is NOT a rebooking, why: '16(a) treats date changes as rebooking (permitted, no fee if ticketed
+    points stay).'}
+- {phrase: Request separate PNRs, why: Unsupported advice; married segments are GDS practice (Amadeus Service Hub).}
+- {phrase: uses origin-destination revenue management, why: Carrier claim with FlyerTalk-only evidence.}
+- {phrase: may be unbookable standalone on RTW fares, why: Same.}
+- {phrase: 16 is an IATA e-ticket conjunction limit, why: The 16 is 4(h) of the fare rule.}
+- {phrase: 16 flights + origin OJ tickets fine, why: 4(h) counts the origin-destination surface segment toward the 16.}
+- {phrase: transit↔stopover flips ARE the $125, why: The filing does not define ticketed points; this is desk practice
+    (16(a)).}
+- {phrase: 'is a ticketed-point change: $125', why: Same.}
+- {phrase: $125 per event, why: '16(a): USD 125 per transaction, not per change.'}
+- {phrase: have a $125 reissue fee, why: 16(a) charges USD 125 for changes to ticketed points only.}
+- {phrase: triggers full fare recalculation, why: 16(a) item 2d recalculates only when the number of continents rises.}
+- {phrase: Cancellation penalty ($200-500), why: '16(b): forfeit 5% (business/first) or 10% (economy).'}
+- {phrase: Section 14 (changes and cancellations), why: Changes and refunds are paragraph 16 of the filing.}
+- {phrase: quote Rule 16, why: Cite as 'Rule 3015 16(a)' etc.}
+- {phrase: Rule 16(, why: Same.}
+- {phrase: Rule 16.2, why: Same.}
+- {phrase: April 2025 update, why: The current filing is dated 27 FEB 2026.}
+- {phrase: 31 rules across 10 files, why: Old rule count; the registry is the source (tests/conformance/test_traceability.py).}
+- {phrase: Last segment returning to origin, why: The final segment of an open jaw ends elsewhere (4(c)); 'final' marks
+    the journey end.}
+- {phrase: west from and including the Ural Mountains, why: IATA wording that could not be verified; the filing says
+    only 'west of the Urals'.}
+- {phrase: of and including the Urals, why: Same unverified IATA wording; the filing and the IATA First Schedule say only
+    'west/east of the Urals' (interpretation urals).}
+- {phrase: oneworld-alliance-explorer-rule3015, why: 'Path of the superseded 2023 PDF, removed from the repo.'}

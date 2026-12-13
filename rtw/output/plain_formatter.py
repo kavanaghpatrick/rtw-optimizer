@@ -9,6 +9,17 @@ from rtw.models import (
     SegmentValue,
     ValidationReport,
 )
+from rtw.validator import segment_total
+
+
+def _unlisted_note(itinerary) -> str:
+    """When the journey has unlisted surface segments (airport changes, an
+    open jaw's origin-destination segment), the validator's Rule 3015 4(h)
+    total, so the summary matches the segment-count check."""
+    total = segment_total(itinerary)
+    if total == len(itinerary.segments):
+        return ""
+    return f" + {total - len(itinerary.segments)} unlisted surface = {total} total (max 16)"
 
 
 def _header(title: str) -> str:
@@ -29,8 +40,11 @@ class PlainFormatter:
         lines: list[str] = []
 
         ticket = report.itinerary.ticket
+        # One rule can report several checks (e.g. one per continent), so
+        # the checks and the distinct rules are counted separately.
         total = len(report.results)
         passed = sum(1 for r in report.results if r.passed)
+        rules = len({r.rule_id for r in report.results})
         status = "PASS" if report.passed else "FAIL"
 
         lines.append(_header("Validation Summary"))
@@ -42,8 +56,9 @@ class PlainFormatter:
         lines.append(
             f"  Segments:   {len(report.itinerary.flown_segments)} flown, "
             f"{len(report.itinerary.surface_segments)} surface"
+            f"{_unlisted_note(report.itinerary)}"
         )
-        lines.append(f"  Rules:      {passed}/{total} passed")
+        lines.append(f"  Checks:     {passed}/{total} passed ({rules} rules)")
         lines.append(f"  Violations: {report.violation_count}")
         lines.append(f"  Warnings:   {report.warning_count}")
 
@@ -55,7 +70,8 @@ class PlainFormatter:
             lines.append(_subheader("Issues"))
             for i, r in enumerate(issues, 1):
                 tag = r.severity.value.upper()
-                lines.append(f"  {i}. [{tag}] {r.rule_name}")
+                ref = f"  ({r.rule_reference})" if r.rule_reference else ""
+                lines.append(f"  {i}. [{tag}] {r.rule_name}{ref}")
                 lines.append(f"     {r.message}")
                 if r.fix_suggestion:
                     lines.append(f"     Fix: {r.fix_suggestion}")
@@ -122,7 +138,7 @@ class PlainFormatter:
         lines.append(f"  Per Person:      ${estimate.total_per_person_usd:,.2f}")
         lines.append(f"  Passengers:      {estimate.passengers}")
         lines.append(f"  Total All Pax:   ${estimate.total_all_pax_usd:,.2f}")
-        lines.append(f"  Plating Carrier: {estimate.plating_carrier}")
+        lines.append(f"  Plating Carrier: {estimate.plating_carrier or 'not set'}")
         if estimate.fare_source:
             lines.append(f"  Fare Source:     {estimate.fare_source}")
         if estimate.notes:

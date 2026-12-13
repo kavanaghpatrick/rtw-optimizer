@@ -1,79 +1,56 @@
-# oneworld Explorer continent definitions
-# Based on IATA Tariff Conferences and Rule 3015
+# oneworld Explorer continent definitions: Rule 3015 0 (27 FEB 2026 filing).
+#
+# Paragraph 0 names six continents (Europe-Middle East and Africa = TC2; Asia
+# and South West Pacific = TC3; North America and South America = TC1) and
+# places these countries explicitly:
+#   Europe zone:       Algeria, Morocco, Russia west of the Urals, Tunisia
+#   Middle East zone:  Egypt, Libya, Sudan
+#   Asia:              Kazakhstan, Kyrgyzstan, Russia east of the Urals,
+#                      Tajikistan, Turkmenistan, Uzbekistan
+#   North America:     the Caribbean, Central America and Panama
+# Every other country follows the IATA sub-area it belongs to (the filing
+# itself uses IATA sub-area names such as "South East Asia", "South Asian
+# Subcontinent" and "Japan/Korea" in paragraph 12). Source for the sub-area
+# lists: IATA, Provisions for the Conduct of the IATA Traffic Conferences,
+# First Schedule,
+# https://www.iata.org/contentassets/01e197ea66384f27a9e763d151ae2d7d/provisions-traffic-conferences.pdf
 
 # Airport-to-continent overrides (edge cases that differ from country defaults)
 overrides:
-  CAI: EU_ME       # Egypt = Europe/Middle East (NOT Africa)
-  ALY: EU_ME       # Alexandria, Egypt
-  HRG: EU_ME       # Hurghada, Egypt
-  SSH: EU_ME       # Sharm El Sheikh, Egypt
-  LXR: EU_ME       # Luxor, Egypt
-  ALA: Asia        # Almaty, Kazakhstan = Asia (TC3). oneworld Explorer rules: "The continent of Asia includes Kazakhstan, Kyrgyzstan, Russia east of the Urals, Tajikistan, Turkmenistan and Uzbekistan" (oneworld FAQ PDF); IATA also puts KZ in TC3 South East Asia
-  NQZ: Asia        # Astana, Kazakhstan = Asia (TC3), same basis as ALA
-  GUM: Asia        # Guam = Asia (TC3 SE Asia), NOT North America despite US territory
-  # Russia boundary airports (see russia_urals_longitude). IATA country code RU
-  # covers Russia "west from and including the Ural Mountains", so cities in the
-  # Urals themselves stay Europe even though they sit just east of 60E.
+  # Only true exceptions to the country defaults below belong here.
+  #
+  # Russia boundary airports (see russia_urals_longitude). These cities lie in
+  # the Ural region just east of the 60E cut-off. Paragraph 0 says only "Russia
+  # west of the Urals" (Europe) and "Russia east of the Urals" (Asia), and the
+  # IATA First Schedule uses the same words, so the city-level line is an
+  # interpretation kept from earlier releases: Urals cities stay Europe. No
+  # oneworld carrier serves them today; confirm with a priced PNR if that changes.
   SVX: EU_ME       # Yekaterinburg (60.8E), Middle Urals
   CEK: EU_ME       # Chelyabinsk (61.5E), eastern Urals foothills
   VKT: EU_ME       # Vorkuta (64.0E), Komi Republic, west of the Polar Urals ridge
-  MEX: N_America   # Mexico = North America
-  CUN: N_America   # Cancun, Mexico
-  GDL: N_America   # Guadalajara, Mexico
-  HNL: N_America   # Hawaii = North America
-  OGG: N_America   # Maui, Hawaii
-  KOA: N_America   # Kona, Hawaii
-  LIH: N_America   # Kauai, Hawaii
-  IST: EU_ME       # Istanbul, Turkey
-  DOH: EU_ME       # Doha, Qatar
-  AMM: EU_ME       # Amman, Jordan
-  RUH: EU_ME       # Riyadh, Saudi Arabia
-  JED: EU_ME       # Jeddah, Saudi Arabia
-  BAH: EU_ME       # Bahrain
-  KWI: EU_ME       # Kuwait
-  MCT: EU_ME       # Muscat, Oman
-  NAN: SWP         # Nadi, Fiji = South West Pacific
-  SUV: SWP         # Suva, Fiji
-  FUN: SWP         # Funafuti, Tuvalu
-  TRW: SWP         # Tarawa, Kiribati
-  PPT: SWP         # Papeete, Tahiti
-  APW: SWP         # Apia, Samoa
-  AKL: SWP         # Auckland, New Zealand
-  WLG: SWP         # Wellington, New Zealand
-  CHC: SWP         # Christchurch, New Zealand
-  SYD: SWP         # Sydney, Australia
-  MEL: SWP         # Melbourne, Australia
-  BNE: SWP         # Brisbane, Australia
-  PER: SWP         # Perth, Australia
-  ADL: SWP         # Adelaide, Australia
-  CNS: SWP         # Cairns, Australia
-  DRW: SWP         # Darwin, Australia
-  NOU: SWP         # Noumea, New Caledonia
-  VLI: SWP         # Port Vila, Vanuatu
-  TBU: SWP         # Tongatapu, Tonga
 
 # Country-to-continent defaults.
 #
 # Sources, in priority order:
-#   1. 01-fare-rules.md §3 (oneworld Explorer continent definitions). Where it
-#      names a country explicitly it wins, even against IATA (e.g. Libya is in
-#      IATA "Within Africa" but oneworld puts it in Europe/Middle East; Panama is
-#      IATA "South America" but oneworld puts it in North America).
-#   2. IATA "Provisions for the Conduct of the IATA Traffic Conferences", First
-#      Schedule (sub-area country lists), for countries the rule text covers
-#      only by region ("All of Europe", "Middle East", "Caribbean",
-#      "SE Asia", "Pacific Islands").
+#   1. Rule 3015 0. Where it names a country it wins, even against IATA (Libya
+#      is in IATA "Within Africa" but paragraph 0 puts it in the Middle East
+#      zone; Panama is in IATA "Within South America" but paragraph 0 puts it in
+#      North America).
+#   2. The IATA First Schedule sub-area lists (URL above) for every country
+#      paragraph 0 does not name.
 #
 # Russia (RU) is deliberately NOT listed: it is split at the Urals and resolved
 # by airport longitude in rtw/continents.py (see russia_urals_longitude below).
 #
-# Deliberately unmapped (rule text silent and IATA sub-area does not settle the
-# oneworld continent): AQ, EH, FK, GL, SH, SS, TL, UM. Airports there resolve to
+# Deliberately unmapped (paragraph 0 is silent and no IATA First Schedule
+# sub-area names them): AQ, EH, FK, GL, SH, TL, UM. Airports there resolve to
 # None and the validator reports "Unknown continent" instead of guessing.
 countries:
   # TC2 - Europe/Middle East
   EU_ME:
-    # IATA "Within Europe" sub-area (01-fare-rules.md §3: "All of Europe")
+    # Europe zone: IATA "Within Europe" sub-area, which also matches the
+    # countries paragraph 0 names (Algeria, Morocco, Tunisia). Russia west of
+    # the Urals is handled in code.
     - AD
     - AL
     - AM
@@ -131,9 +108,10 @@ countries:
     - TR
     - UA
     - XK  # Kosovo
-    # IATA "Within Middle East" sub-area (01-fare-rules.md §3: "Middle East",
-    # Egypt, Sudan, Yemen). South Sudan (SS) is in IATA Middle East but is
-    # sub-Saharan; the rule text does not settle it, so it is left unmapped.
+    # Middle East zone: the IATA "Within Middle East" sub-area (Bahrain, Egypt,
+    # Iran, Iraq, Israel, Jordan, Kuwait, Lebanon, Oman, Palestinian
+    # Territories, Qatar, Saudi Arabia, South Sudan, Sudan, Syria, UAE, Yemen)
+    # plus Libya, which paragraph 0 names. The same list is `middle_east` below.
     - AE
     - BH
     - EG
@@ -148,13 +126,15 @@ countries:
     - QA
     - SA
     - SD
+    - SS  # South Sudan (IATA "Within Middle East")
     - SY
     - YE
-    # Named explicitly in 01-fare-rules.md §3 (IATA has Libya in Africa)
+    # Named in Rule 3015 0 ("Middle East (including Egypt, Libya and Sudan)");
+    # IATA has Libya in "Within Africa".
     - LY
 
-  # TC2 - Africa (Sub-Saharan). IATA "Within Africa" sub-area minus Libya,
-  # which 01-fare-rules.md §3 puts in Europe/Middle East.
+  # TC2 - Africa. IATA "Within Africa" sub-area minus Libya, which Rule 3015 0
+  # puts in the Middle East zone of Europe-Middle East.
   Africa:
     - AO
     - BF
@@ -240,23 +220,26 @@ countries:
     - TH
     - TW
     - VN
-    # Central Asia: oneworld Explorer puts these in the continent of Asia (TC3),
-    # per oneworld fare-rule summary and IATA TC3 South East Asia sub-area
+    # Central Asia: named in Rule 3015 0 ("The continent of Asia includes,
+    # Kazakhstan, Kyrgyzstan, ... Tajikistan, Turkmenistan and Uzbekistan");
+    # IATA also lists them in the South East Asia sub-area.
     - KZ
     - KG
     - TJ
     - TM
     - UZ
-    # North Pacific islands. 01-fare-rules.md §19 puts Guam in the TC3 South
-    # East Asia sub-area; the IATA First Schedule lists Guam, Marshall Islands,
-    # Micronesia, Northern Mariana Islands and Palau together in that sub-area.
+    # North Pacific islands: the IATA First Schedule lists Guam, Marshall
+    # Islands, Micronesia, Northern Mariana Islands and Palau in the TC3 South
+    # East Asia sub-area, so they are Asia, not North America or SWP.
     - GU  # Guam
     - FM  # Micronesia (PNI, TKK, KSA, YAP)
     - MH  # Marshall Islands (MAJ, KWA)
     - MP  # Northern Mariana Islands (SPN)
     - PW  # Palau (ROR)
 
-  # TC3 - South West Pacific (IATA "South West Pacific" sub-area)
+  # TC3 - South West Pacific (IATA "South West Pacific" sub-area). Rule 3015
+  # 12 also treats French Polynesia as part of SWP ("Sectors within SWP
+  # excluding those between New Zealand and French Polynesia").
   SWP:
     - AS  # American Samoa (PPG)
     - AU
@@ -277,9 +260,12 @@ countries:
     - WF  # Wallis and Futuna
     - WS
 
-  # TC1 - North America (01-fare-rules.md §3: USA, Canada, Mexico, Caribbean,
-  # Bermuda, Central America, Panama, Hawaii). Caribbean list is the IATA
-  # "Caribbean Islands" definition plus the Bahamas and St Barthelemy.
+  # TC1 - North America. Rule 3015 0: "North America includes the Caribbean,
+  # Central America and Panama". Hawaii is US and so North America (Rule 3015
+  # 4(b) speaks of "Hawaii and other points in North America"). The Caribbean
+  # list is the IATA "The Caribbean Islands" definition plus St Barthelemy and
+  # Bermuda and the Bahamas, which IATA groups with it and which no South
+  # America sub-area lists.
   N_America:
     - US
     - CA
@@ -324,7 +310,12 @@ countries:
     - VG
     - VI  # US Virgin Islands (airportsdata files it under US; listed for safety)
 
-  # TC1 - South America ("All of South America south of Panama")
+  # TC1 - South America: IATA "Within South America" sub-area minus Panama.
+  # Guyana, Suriname and French Guiana are an interpretation: IATA lists them
+  # in "Within South America", and its definition of "The Caribbean Islands"
+  # does not include them (they appear only beside it, in the Caribbean fare
+  # sub-area). Paragraph 0's "the Caribbean" is read as the islands, so the
+  # Guianas stay South America. Confirm with a priced PNR if it matters.
   S_America:
     - AR
     - BO
@@ -340,16 +331,19 @@ countries:
     - UY
     - VE
 
-# Russia straddles Europe/Middle East and Asia. 01-fare-rules.md §3: Europe/
-# Middle East includes "Russia west of Urals", Asia includes "Russia east of
-# Urals". IATA codes this as RU ("west from and including the Ural Mountains")
-# and XU ("east of, not including, the Urals"). Russian airports east of this
-# longitude resolve to Asia, the rest to EU_ME. Airports in the mountains
-# themselves, or where the Polar Urals bend east, are pinned in `overrides`.
+# Russia straddles Europe/Middle East and Asia. Rule 3015 0: the Europe zone
+# includes "Russia west of the Urals", Asia includes "Russia east of the
+# Urals" (the IATA First Schedule says the same). Russian airports east of
+# this longitude resolve to Asia, the rest to EU_ME (Europe zone). Airports in
+# the Ural region itself, or where the Polar Urals bend east, are pinned in
+# `overrides` (an interpretation, see there).
 russia_urals_longitude: 60.0
 
-# Sub-area lists used by the open-jaw check (Rule 3015 §18 "Within the Middle
-# East" / "Within Africa"). Africa reuses countries.Africa. Every code here must
+# The Middle East zone of Europe-Middle East (Rule 3015 0: "Middle East
+# (including Egypt, Libya and Sudan)"), completed from the IATA "Within Middle
+# East" sub-area. Every other EU_ME country is the Europe zone. Used for the
+# Rule 3015 4(c) "within the Middle East" origin-destination surface sector and
+# by any rule that needs the Europe / Middle East zones. Every code here must
 # also appear under countries.EU_ME (checked at import).
 middle_east:
   - AE
@@ -357,13 +351,17 @@ middle_east:
   - EG
   - IL
   - IQ
+  - IR  # Iran (IATA "Within Middle East"; IATA Area 2 runs "west of and including Iran")
   - JO
   - KW
   - LB
+  - LY  # Libya (Rule 3015 0)
   - OM
   - PS
   - QA
   - SA
+  - SD  # Sudan (Rule 3015 0)
+  - SS  # South Sudan (IATA "Within Middle East")
   - SY
   - YE
 
@@ -379,7 +377,8 @@ tariff_conferences:
     - Asia
     - SWP
 
-# Per-continent segment limits (after departing origin continent)
+# Rule 3015 4(h): "Free flight segments within each continent are limited as
+# follows". Surface sectors do not count toward these limits.
 segment_limits:
   EU_ME: 4
   Africa: 4

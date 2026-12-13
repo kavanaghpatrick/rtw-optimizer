@@ -1,0 +1,76 @@
+# L2: carriers, codeshares and sales restrictions (Rule 3015 0, 4(j), 15).
+# Booking codes (5(b)) are not validator rules; they are tested in
+# tests/test_carriers.py. The QR-first warning is a practice check, not a
+# Rule 3015 clause, so it has no case here.
+
+- case: cases/L2/qf-operated-by-alliance-airlines.yaml
+  clause: "4(j)"
+  expect: valid
+  note: QF services operated by Alliance Airlines (QQ) are a 2026 exception
+
+- case: cases/L2/aa-operated-by-envoy.yaml
+  clause: "4(j)"
+  expect: valid
+  note: American Eagle operated by Envoy Air is in the 2026 affiliated-airline table
+
+- case: cases/L2/aa-operated-by-mesa.yaml
+  clause: "4(j)"
+  expect: violation
+  rule_ids: [eligible_carriers]
+  note: Mesa Airlines (YV) was dropped from the affiliated-airline table in 2026
+
+- case: cases/L2/as-operated-by-hawaiian.yaml
+  clause: "4(j)"
+  expect: violation
+  rule_ids: [eligible_carriers]
+  note: Hawaiian (HA) is not named in the 27 FEB 2026 filing, so an AS flight it operates is another codeshare
+
+- case: cases/L2/qf-ground-transport.yaml
+  clause: "4(j)"
+  expect: violation
+  rule_ids: [eligible_carriers]
+  note: a surface sector under the QF code is ground transportation operated for QF
+
+- case: cases/L2/qf-us-domestic-without-qf-connection.yaml
+  clause: "4(j)"
+  expect: valid
+  note: the 2023 "QF operated services within USA" sentence is not in the 2026 filing
+
+- case: cases/L2/plating-jl.yaml
+  clause: "15"
+  expect: valid
+  note: JL is on the ticket-stock list
+
+- case: cases/L2/plating-nu.yaml
+  clause: "15"
+  expect: violation
+  rule_ids: [ticket_stock]
+  note: NU may be flown but is not ticket stock
+
+- case: cases/L2/jetstar-qf-on-as-stock.yaml
+  clause: "15"
+  expect: valid
+  note: the 2026 Jetstar exception bars IB/WY stock only (2023 said AS/IB)
+
+- case: cases/L2/jetstar-qf-on-ib-stock.yaml
+  clause: "15"
+  expect: violation
+  rule_ids: [qf_jq_codeshare]
+  note: a Jetstar-operated QF flight bars IB stock
+
+- case: cases/L2/jetstar-qf-on-wy-stock.yaml
+  clause: "15"
+  expect: violation
+  rule_ids: [qf_jq_codeshare]
+  note: a Jetstar-operated QF flight bars WY stock
+
+- case: cases/L2/cuba-with-american.yaml
+  clause: "15"
+  expect: violation
+  rule_ids: [cuba_restriction]
+  note: a ticket via Havana may not include American Airlines flights
+
+- case: cases/L2/cuba-without-us-carriers.yaml
+  clause: "15"
+  expect: valid
+  note: Havana on Iberia with no AA/AS flights on the ticket

@@ -3,16 +3,17 @@
 import pytest
 
 from rtw.models import (
+    Continent,
     Itinerary,
-    Ticket,
+    RuleResult,
     Segment,
     Severity,
+    TariffConference,
+    Ticket,
     ValidationReport,
-    RuleResult,
 )
-from rtw.validator import Validator, build_context
 from rtw.rules.base import get_registered_rules
-
+from rtw.validator import Validator, build_context
 
 # ---------------------------------------------------------------------------
 # Helpers
@@ -134,20 +135,28 @@ class TestV3Integration:
         assert seg[0].message == "16 segments (limit: 16)."
 
     def test_v3_same_city_gaps_count_as_18(self, v3_same_city_itinerary):
-        """16 listed + NRT->HND + TSA->TPE airport changes = 18 segments (§4)."""
+        """16 listed + NRT->HND + TSA->TPE airport changes = 18 segments.
+
+        Rule 3015 4(h) counts "surface segments between any 2 airports" toward
+        the 16, but caps only "free flight segments" per continent, so the two
+        airport changes do not count toward Asia's limit of 4.
+        """
         itin = _build_itinerary(v3_same_city_itinerary)
         report = Validator().validate(itin)
         seg = [r for r in report.results if r.rule_id == "segment_count"]
         assert len(seg) == 1
         assert not seg[0].passed
         assert seg[0].severity == Severity.VIOLATION
-        assert "16 listed + 2 implicit airport-change surface sectors = 18" in seg[0].message
+        assert seg[0].message.startswith(
+            "16 listed + 2 unlisted surface segments "
+            "(NRT->HND airport change, TSA->TPE airport change) = 18 segments"
+        )
         asia = [
             r for r in report.results
             if r.rule_id == "per_continent_limit" and r.message.startswith("Asia")
         ]
-        assert len(asia) == 1 and not asia[0].passed
-        assert "Asia: 5 segments" in asia[0].message
+        assert len(asia) == 1 and asia[0].passed
+        assert asia[0].message == "Asia: 3/4 flights within the continent."
 
     def test_v3_context_build(self, v3_itinerary):
         """build_context produces correct data for V3."""
@@ -280,169 +289,95 @@ class TestValidateFlow:
 
 
 # ---------------------------------------------------------------------------
-# Test: hemisphere revisit rule specifically
+# Test: shared counting context (Rule 3015 4(h), 4(c), 0, 8)
 # ---------------------------------------------------------------------------
 
 
-class TestHemisphereRevisit:
-    """Direct tests for the HemisphereRevisitRule."""
+def _itin(segs, origin="LHR", ticket_type="DONE4"):
+    return Itinerary(
+        ticket=Ticket(type=ticket_type, cabin="business", origin=origin),
+        segments=[Segment(**s) for s in segs],
+    )
 
-    def test_v3_no_continent_revisit(self, v3_itinerary):
-        """V3 only revisits origin continent (EU_ME) for the return — should pass."""
-        itin = _build_itinerary(v3_itinerary)
+
+class TestJourneyLegs:
+    def test_connected_round_trip_has_only_listed_legs(self, v3_itinerary):
+        ctx = build_context(_build_itinerary(v3_itinerary))
+        assert ctx.segment_total == 16
+        assert all(leg.is_listed for leg in ctx.legs)
+        assert ctx.od_surfaces == []
+        # V3 lists one surface sector (JFK->MCO); it is a leg but not a flight
+        surface = [leg for leg in ctx.legs if leg.is_surface]
+        assert [leg.label for leg in surface] == ["JFK->MCO"]
+
+    def test_unlisted_gap_is_a_surface_leg_in_order(self):
+        itin = _itin([
+            {"from": "LHR", "to": "JFK", "carrier": "BA"},
+            {"from": "PHL", "to": "LAX", "carrier": "AA"},
+            {"from": "LAX", "to": "NRT", "carrier": "JL"},
+            {"from": "NRT", "to": "LHR", "carrier": "JL", "type": "final"},
+        ])
         ctx = build_context(itin)
+        assert [leg.label for leg in ctx.legs] == [
+            "LHR->JFK", "JFK->PHL", "PHL->LAX", "LAX->NRT", "NRT->LHR",
+        ]
+        gap = ctx.legs[1]
+        assert gap.is_surface and not gap.is_listed and gap.after_index == 0
+        assert ctx.segment_total == 5 and ctx.implicit_surface_count == 1
 
-        from rtw.rules.hemisphere import HemisphereRevisitRule
-
-        rule = HemisphereRevisitRule()
-        results = rule.check(itin, ctx)
-
-        assert all(r.passed for r in results), (
-            f"HemisphereRevisitRule failed: {[r.message for r in results if not r.passed]}"
-        )
-
-    def test_northern_hemisphere_two_visits_pass(self):
-        """Asia visited twice in a westbound routing should PASS (northern hemisphere allows 2).
-
-        Routing: SYD -> HKG -> LHR -> JFK -> NRT -> SYD (westbound)
-        Transitions: SWP -> Asia -> EU_ME -> N_America -> Asia -> SWP
-        Asia visits: 2 (northern hemisphere, max 2). PASS.
-        SWP visits: 2 (origin + return). Effective max = 1 + 1 = 2. PASS.
-        """
-        from rtw.rules.hemisphere import HemisphereRevisitRule
-
-        itin = Itinerary(
-            ticket=Ticket(type="DONE4", cabin="business", origin="SYD"),
-            segments=[
-                Segment(**{"from": "SYD", "to": "HKG", "carrier": "CX", "type": "stopover"}),
-                Segment(**{"from": "HKG", "to": "LHR", "carrier": "CX", "type": "stopover"}),
-                Segment(**{"from": "LHR", "to": "JFK", "carrier": "BA", "type": "stopover"}),
-                Segment(**{"from": "JFK", "to": "NRT", "carrier": "JL", "type": "stopover"}),
-                Segment(**{"from": "NRT", "to": "SYD", "carrier": "QF", "type": "final"}),
-            ],
-        )
+    def test_unlisted_gap_keeps_direction_sequence(self):
+        """An unlisted SYD->DXB move is TC3->TC2 travel; without it the
+        sequence would lose TC2 and look like a reversal."""
+        itin = _itin([
+            {"from": "JFK", "to": "LAX", "carrier": "AA"},
+            {"from": "LAX", "to": "SYD", "carrier": "QF"},
+            {"from": "DXB", "to": "LHR", "carrier": "BA"},
+            {"from": "LHR", "to": "JFK", "carrier": "BA", "type": "final"},
+        ], origin="JFK")
         ctx = build_context(itin)
-        rule = HemisphereRevisitRule()
-        results = rule.check(itin, ctx)
+        assert ctx.tc_sequence == [
+            TariffConference.TC1, TariffConference.TC3,
+            TariffConference.TC2, TariffConference.TC1,
+        ]
+        assert ctx.intercontinental_departures[Continent.SWP] == 1
+        assert ctx.intercontinental_arrivals[Continent.EU_ME] == 1
 
-        assert all(r.passed for r in results), (
-            f"Expected PASS for northern hemisphere 2-visit but got failures: "
-            f"{[r.message for r in results if not r.passed]}"
-        )
-        # Verify INFO message about Asia 2/2
-        assert any("Asia" in r.message and "2" in r.message for r in results)
+    def test_listed_and_unlisted_surface_give_same_context(self):
+        base = [
+            {"from": "JFK", "to": "LAX", "carrier": "AA"},
+            {"from": "LAX", "to": "SYD", "carrier": "QF"},
+            {"from": "DXB", "to": "LHR", "carrier": "BA"},
+            {"from": "LHR", "to": "JFK", "carrier": "BA", "type": "final"},
+        ]
+        listed = base[:2] + [{"from": "SYD", "to": "DXB", "type": "surface"}] + base[2:]
+        a = build_context(_itin(base, origin="JFK"))
+        b = build_context(_itin(listed, origin="JFK"))
+        for name in ("segment_total", "tc_sequence", "continents_visited",
+                     "segments_per_continent", "intercontinental_arrivals",
+                     "intercontinental_departures"):
+            assert getattr(a, name) == getattr(b, name), name
 
-    def test_southern_hemisphere_revisit_fails(self):
-        """SWP visited twice (non-origin) should FAIL (southern hemisphere max 1).
 
-        Routing: LHR -> SYD -> HKG -> SYD -> SFO -> LHR (eastbound)
-        Transitions: EU_ME -> SWP -> Asia -> SWP -> N_America -> EU_ME
-        SWP visits: 2 (southern hemisphere, max 1). VIOLATION.
-        """
-        from rtw.rules.hemisphere import HemisphereRevisitRule
-
-        itin = Itinerary(
-            ticket=Ticket(type="DONE4", cabin="business", origin="LHR"),
-            segments=[
-                Segment(**{"from": "LHR", "to": "SYD", "carrier": "QF", "type": "stopover"}),
-                Segment(**{"from": "SYD", "to": "HKG", "carrier": "CX", "type": "stopover"}),
-                Segment(**{"from": "HKG", "to": "SYD", "carrier": "CX", "type": "stopover"}),
-                Segment(**{"from": "SYD", "to": "SFO", "carrier": "QF", "type": "stopover"}),
-                Segment(**{"from": "SFO", "to": "LHR", "carrier": "BA", "type": "final"}),
-            ],
-        )
+class TestStopoverContext:
+    def test_last_arrival_is_never_a_stopover(self):
+        itin = _itin([
+            {"from": "LHR", "to": "NRT", "carrier": "JL", "type": "stopover"},
+            {"from": "NRT", "to": "LAX", "carrier": "JL", "type": "stopover"},
+            {"from": "LAX", "to": "LHR", "carrier": "BA", "type": "stopover"},
+        ])
         ctx = build_context(itin)
-        rule = HemisphereRevisitRule()
-        results = rule.check(itin, ctx)
+        assert ctx.destination_index == 2
+        assert ctx.stopover_indices == [0, 1]
+        assert Continent.EU_ME not in ctx.stopovers_per_continent
 
-        assert any(not r.passed for r in results), (
-            f"Expected SWP revisit violation but all passed: {[r.message for r in results]}"
-        )
-        assert any("SWP" in r.message for r in results if not r.passed)
 
-    def test_northern_three_visits_fails(self):
-        """Asia visited 3 times should FAIL (northern hemisphere max 2).
+class TestRuleModuleDiscovery:
+    def test_every_rule_module_is_imported(self):
+        import pkgutil
+        import sys
 
-        Routing: LHR -> NRT -> SYD -> HKG -> NAN -> BKK -> SFO -> LHR (eastbound)
-        Transitions: EU_ME -> Asia -> SWP -> Asia -> SWP -> Asia -> N_America -> EU_ME
-        Asia visits: 3 (max 2). VIOLATION.
-        """
-        from rtw.rules.hemisphere import HemisphereRevisitRule
+        import rtw.rules
 
-        itin = Itinerary(
-            ticket=Ticket(type="DONE5", cabin="business", origin="LHR"),
-            segments=[
-                Segment(**{"from": "LHR", "to": "NRT", "carrier": "BA", "type": "stopover"}),
-                Segment(**{"from": "NRT", "to": "SYD", "carrier": "QF", "type": "stopover"}),
-                Segment(**{"from": "SYD", "to": "HKG", "carrier": "CX", "type": "stopover"}),
-                Segment(**{"from": "HKG", "to": "NAN", "carrier": "FJ", "type": "stopover"}),
-                Segment(**{"from": "NAN", "to": "BKK", "carrier": "FJ", "type": "stopover"}),
-                Segment(**{"from": "BKK", "to": "SFO", "carrier": "CX", "type": "stopover"}),
-                Segment(**{"from": "SFO", "to": "LHR", "carrier": "BA", "type": "final"}),
-            ],
-        )
-        ctx = build_context(itin)
-        rule = HemisphereRevisitRule()
-        results = rule.check(itin, ctx)
-
-        assert any(not r.passed for r in results), (
-            f"Expected Asia 3-visit violation but all passed: {[r.message for r in results]}"
-        )
-        assert any("Asia" in r.message and "3" in r.message for r in results if not r.passed)
-
-    def test_southern_origin_return_allowed(self):
-        """Southern hemisphere origin (SYD/SWP) can return home without violation.
-
-        Routing: SYD -> NRT -> LAX -> LHR -> SYD (eastbound)
-        Transitions: SWP -> Asia -> N_America -> EU_ME -> SWP
-        SWP visits: 2 (origin + return). Effective max = 1 + 1 = 2. PASS.
-        """
-        from rtw.rules.hemisphere import HemisphereRevisitRule
-
-        itin = Itinerary(
-            ticket=Ticket(type="DONE4", cabin="business", origin="SYD"),
-            segments=[
-                Segment(**{"from": "SYD", "to": "NRT", "carrier": "JL", "type": "stopover"}),
-                Segment(**{"from": "NRT", "to": "LAX", "carrier": "JL", "type": "stopover"}),
-                Segment(**{"from": "LAX", "to": "LHR", "carrier": "BA", "type": "stopover"}),
-                Segment(**{"from": "LHR", "to": "SYD", "carrier": "QF", "type": "final"}),
-            ],
-        )
-        ctx = build_context(itin)
-        rule = HemisphereRevisitRule()
-        results = rule.check(itin, ctx)
-
-        assert all(r.passed for r in results), (
-            f"Expected PASS for southern origin return but got failures: "
-            f"{[r.message for r in results if not r.passed]}"
-        )
-
-    def test_asia_swp_europe_bridge_info(self):
-        """When Asia is visited 2x with SWP+EU_ME present, INFO should mention bridge exception.
-
-        Same routing as test_northern_hemisphere_two_visits_pass:
-        SYD -> HKG -> LHR -> JFK -> NRT -> SYD
-        Both SWP and EU_ME appear in transitions -> bridge exception applies.
-        """
-        from rtw.rules.hemisphere import HemisphereRevisitRule
-
-        itin = Itinerary(
-            ticket=Ticket(type="DONE4", cabin="business", origin="SYD"),
-            segments=[
-                Segment(**{"from": "SYD", "to": "HKG", "carrier": "CX", "type": "stopover"}),
-                Segment(**{"from": "HKG", "to": "LHR", "carrier": "CX", "type": "stopover"}),
-                Segment(**{"from": "LHR", "to": "JFK", "carrier": "BA", "type": "stopover"}),
-                Segment(**{"from": "JFK", "to": "NRT", "carrier": "JL", "type": "stopover"}),
-                Segment(**{"from": "NRT", "to": "SYD", "carrier": "QF", "type": "final"}),
-            ],
-        )
-        ctx = build_context(itin)
-        rule = HemisphereRevisitRule()
-        results = rule.check(itin, ctx)
-
-        assert all(r.passed for r in results)
-        # Check for SWP-Europe bridge exception mention
-        assert any(
-            "SWP-Europe" in r.message or "bridge" in r.message.lower()
-            for r in results
-        ), f"Expected SWP-Europe bridge info in messages: {[r.message for r in results]}"
+        Validator()
+        for m in pkgutil.iter_modules(rtw.rules.__path__):
+            assert f"rtw.rules.{m.name}" in sys.modules, m.name

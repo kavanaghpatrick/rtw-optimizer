@@ -1,0 +1,15 @@
+# Rule 3015 4(e)3: Europe/Middle East may have two intercontinental arrivals and
+# departures for travel to/from Africa. Both Africa flights use Doha (Middle
+# East zone), so travel is not "to/from Europe in both directions" and South
+# Africa may be included.
+ticket: {type: DONE5, cabin: business, origin: LHR, departure: "2027-10-01", plating_carrier: BA}
+segments:
+  - {from: LHR, to: DOH, carrier: BA, date: "2027-10-01", type: stopover}
+  - {from: DOH, to: JNB, carrier: QR, date: "2027-10-04", type: stopover}
+  - {from: JNB, to: DOH, carrier: QR, date: "2027-10-10", type: transit}
+  - {from: DOH, to: HKG, carrier: QR, date: "2027-10-11", type: stopover}
+  - {from: HKG, to: SYD, carrier: CX, date: "2027-10-15", type: stopover}
+  - {from: SYD, to: NRT, carrier: JL, date: "2027-10-20", type: stopover}
+  - {from: NRT, to: LAX, carrier: JL, date: "2027-10-25", type: stopover}
+  - {from: LAX, to: JFK, carrier: AA, date: "2027-10-30", type: stopover}
+  - {from: JFK, to: LHR, carrier: BA, date: "2027-11-03", type: final}

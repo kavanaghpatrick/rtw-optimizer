@@ -1,0 +1,10 @@
+# Rule 3015 4(k): SFO-JFK is the one column A - column B flight. JFK-MIA is
+# B to B and MIA-DFW ends in Texas, which is in neither column.
+ticket: {type: DONE3, cabin: business, origin: LHR, departure: "2027-08-01", plating_carrier: BA}
+segments:
+  - {from: LHR, to: NRT, carrier: JL, date: "2027-08-01", type: stopover}
+  - {from: NRT, to: SFO, carrier: JL, date: "2027-08-06", type: stopover}
+  - {from: SFO, to: JFK, carrier: AA, date: "2027-08-10", type: stopover}
+  - {from: JFK, to: MIA, carrier: AA, date: "2027-08-14", type: stopover}
+  - {from: MIA, to: DFW, carrier: AA, date: "2027-08-18", type: transit}
+  - {from: DFW, to: LHR, carrier: BA, date: "2027-08-18", type: final}

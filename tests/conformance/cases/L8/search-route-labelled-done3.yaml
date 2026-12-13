@@ -1,0 +1,18 @@
+# L8: the same search route labelled DONE3. It visits 4 continents, so a
+# 3-continent fare basis is wrong (Rule 3015 0: the fare follows the number
+# of continents). The search drops such candidates using the Validator.
+ticket:
+  type: DONE3
+  origin: LHR
+  passengers: 1
+  departure: "2027-03-01"
+  plating_carrier: BA
+segments:
+  - {from: LHR, to: MAD, carrier: BA, date: "2027-03-01", type: stopover}
+  - {from: MAD, to: DOH, carrier: QR, date: "2027-03-04", type: stopover}
+  - {from: DOH, to: HKG, carrier: QR, date: "2027-03-07", type: stopover}
+  - {from: HKG, to: SYD, carrier: CX, date: "2027-03-10", type: stopover}
+  - {from: SYD, to: HND, carrier: JL, date: "2027-03-13", type: stopover}
+  - {from: HND, to: LAX, carrier: JL, date: "2027-03-16", type: stopover}
+  - {from: LAX, to: JFK, carrier: AA, date: "2027-03-19", type: stopover}
+  - {from: JFK, to: LHR, carrier: BA, date: "2027-03-22", type: final}

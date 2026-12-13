@@ -1,0 +1,15 @@
+# Rule 3015 4(g) EXCEPTION: travel originating in the South West Pacific may
+# include one transoceanic surface sector between TC1-TC2 or TC1-TC3. London to
+# New York by sea; per the team decision it is this trip's Atlantic crossing
+# for 4(a).
+ticket:
+  type: DONE4
+  cabin: business
+  origin: SYD
+  departure: "2027-03-01"
+segments:
+  - {from: SYD, to: HKG, carrier: CX, date: "2027-03-01", type: stopover}
+  - {from: HKG, to: LHR, carrier: CX, date: "2027-03-06", type: stopover}
+  - {from: LHR, to: JFK, date: "2027-03-11", type: surface, notes: "ship"}
+  - {from: JFK, to: LAX, carrier: AA, date: "2027-03-20", type: stopover}
+  - {from: LAX, to: SYD, carrier: QF, date: "2027-03-25", type: final}

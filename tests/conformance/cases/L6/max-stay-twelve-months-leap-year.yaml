@@ -1,0 +1,13 @@
+# Rule 3015 7: departure 15 Jun 2027; return travel from the last stopover
+# point (Hong Kong) starts 15 Jun 2028, exactly 12 calendar months later
+# (366 days, because of 29 Feb 2028): permitted.
+ticket:
+  type: DONE3
+  cabin: business
+  origin: LHR
+  departure: "2027-06-15"
+segments:
+  - {from: LHR, to: JFK, carrier: BA, date: "2027-06-15", type: stopover}
+  - {from: JFK, to: LAX, carrier: AA, date: "2027-09-01", type: stopover}
+  - {from: LAX, to: HKG, carrier: CX, date: "2028-01-10", type: stopover}
+  - {from: HKG, to: LHR, carrier: CX, date: "2028-06-15", type: final}

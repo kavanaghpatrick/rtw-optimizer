@@ -1,9 +1,9 @@
 # Challenge 2: "US Exception Stress Test"
-# Tests: OriginCountryIntlLimitRule (US-CA exemption), OriginCountryReturnRule (initial departure chain),
-#        TranscontinentalUSRule
+# Tests: origin_country_intl_limit (Rule 3015 4(f) USA-Canada note), via_origin (4(d)),
+#        transcontinental_us (4(k))
 # JFK origin, DONE4
 # JFK->LAX is US internal (initial departure chain), tests transcon detection
-# YYZ->JFK at end tests US-CA exemption (not counted as intl arrival)
+# YYZ->JFK at end: travel between USA and Canada is not counted as international (4(f) NOTE)
 # Only 1 real intl departure (LAX->SYD), 0 intl arrivals (YYZ->JFK exempt)
 
 ticket:

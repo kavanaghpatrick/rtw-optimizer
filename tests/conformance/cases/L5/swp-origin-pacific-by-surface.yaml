@@ -1,0 +1,10 @@
+# Rule 3015 4(a) with 4(g): a South West Pacific origin may cross one ocean by
+# surface, and that surface sector is the Pacific crossing (cruise AKL -> LAX).
+ticket: {type: DONE4, cabin: business, origin: SYD, departure: "2027-03-01", plating_carrier: QF}
+segments:
+  - {from: SYD, to: AKL, carrier: QF, date: "2027-03-01", type: stopover}
+  - {from: AKL, to: LAX, type: surface, date: "2027-03-06"}
+  - {from: LAX, to: JFK, carrier: AA, date: "2027-03-25", type: stopover}
+  - {from: JFK, to: LHR, carrier: BA, date: "2027-03-30", type: stopover}
+  - {from: LHR, to: HKG, carrier: CX, date: "2027-04-05", type: stopover}
+  - {from: HKG, to: SYD, carrier: CX, date: "2027-04-10", type: final}

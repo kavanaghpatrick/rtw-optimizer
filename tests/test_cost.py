@@ -427,6 +427,14 @@ class TestTotalEstimate:
         )
         result = estimator.estimate_total(itin)
         assert result.total_all_pax_usd == pytest.approx(result.total_per_person_usd * 2)
+        # Passenger types are not modelled, so the Rule 3015 19 child and
+        # infant fares are not applied; the estimate says so.
+        assert "adult fare" in result.notes
+        assert "Rule 3015 19" in result.notes
+
+    def test_single_passenger_has_no_child_fare_note(self, estimator):
+        itin = _make_itinerary([{"from": "CAI", "to": "AMM", "carrier": "RJ"}])
+        assert "Rule 3015 19" not in estimator.estimate_total(itin).notes
 
     def test_v3_per_person_uses_filed_fare(self, estimator, v3_itinerary):
         """V3 (ex-CAI DONE4) per-person cost = filed CAI DONE4 fare + YQ."""
@@ -465,11 +473,31 @@ class TestTotalEstimate:
         result = estimator.estimate_total(itin)
         assert result.passengers == 2
 
-    def test_v3_plating_carrier(self, estimator, v3_itinerary):
-        """Default plating should be AA."""
+    def test_v3_plating_carrier_from_ticket(self, estimator, v3_itinerary):
+        """V3 names AA as its plating carrier; the estimate uses it."""
         itin = Itinerary.model_validate(v3_itinerary)
+        assert itin.ticket.plating_carrier == "AA"
         result = estimator.estimate_total(itin)
         assert result.plating_carrier == "AA"
+
+    def test_plating_carrier_not_invented(self, estimator, v3_itinerary):
+        """No plating carrier in the itinerary: the estimate does not pick one
+        and adds no plating-specific notes (Rule 3015 15 limits the stock)."""
+        ticket = {k: v for k, v in v3_itinerary["ticket"].items() if k != "plating_carrier"}
+        itin = Itinerary.model_validate({**v3_itinerary, "ticket": ticket})
+        assert itin.ticket.plating_carrier is None
+        result = estimator.estimate_total(itin)
+        assert result.plating_carrier == ""
+        assert "AA RTW desk" not in result.notes
+
+    def test_plating_carrier_comes_from_ticket(self, estimator, v3_itinerary):
+        """The ticket's own plating carrier is used when none is passed
+        (the cost command no longer reports AA for a QR-plated ticket)."""
+        ticket = {**v3_itinerary["ticket"], "plating_carrier": "QR"}
+        itin = Itinerary.model_validate({**v3_itinerary, "ticket": ticket})
+        result = estimator.estimate_total(itin)
+        assert result.plating_carrier == "QR"
+        assert "AA RTW desk" not in result.notes
 
     def test_v3_base_fare_matches_lookup(self, estimator, v3_itinerary):
         """V3 base fare should match direct lookup."""
@@ -616,3 +644,43 @@ class TestLONE3Fixture:
         lone3_fare = estimator.get_base_fare(itin.ticket.origin, TicketType.LONE3)
         done3_fare = estimator.get_base_fare(itin.ticket.origin, TicketType.DONE3)
         assert lone3_fare < done3_fare
+
+
+# ------------------------------------------------------------------
+# IONE3 (Rule 3015 0: "IONE3* /DONE3 ... * IONE3 offered from select markets only")
+# ------------------------------------------------------------------
+
+
+class TestIONE3Fares:
+    """IONE3 is a business fare basis (Rule 3015 0, 18(a)) priced from fares.db."""
+
+    def test_ione3_fare_is_the_filed_min(self, estimator):
+        assert estimator.get_base_fare("DEL", TicketType.IONE3) == pytest.approx(
+            _db_min("DEL", "IONE3")
+        )
+        assert estimator.get_base_fare("DEL", TicketType.IONE3) > 0
+
+    def test_ione3_cheaper_than_done3_where_both_filed(self, estimator):
+        for quote in estimator.fare_source.all_quotes(TicketType.IONE3):
+            done3 = estimator.fare_source.get(quote.origin, TicketType.DONE3)
+            if done3 is not None:
+                assert quote.fare_usd < done3.fare_usd, quote.origin
+
+    def test_ione3_select_markets_only(self, estimator):
+        """No IONE3 fare is filed ex-OSL or ex-CAI, so none is invented."""
+        assert estimator.get_base_fare("OSL", TicketType.IONE3) == 0.0
+        itin = _make_itinerary(
+            [{"from": "OSL", "to": "LHR", "carrier": "BA"}],
+            origin="OSL", ticket_type="IONE3",
+        )
+        with pytest.raises(FareLookupError, match="IONE3"):
+            estimator.estimate_total(itin)
+
+    def test_ione3_estimate_total(self, estimator):
+        itin = _make_itinerary(
+            [{"from": "DEL", "to": "DOH", "carrier": "QR"}],
+            origin="DEL", ticket_type="IONE3", cabin=None,
+        )
+        result = estimator.estimate_total(itin)
+        assert result.ticket_type == TicketType.IONE3
+        assert result.base_fare_usd == pytest.approx(_db_min("DEL", "IONE3"))

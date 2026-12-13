@@ -1,0 +1,12 @@
+# Rule 3015 4(l): BME - BNE/MEL/SYD and KTA - BNE/MEL/SYD are separate sets.
+# One flight in each (SYD-BME, KTA-BNE) is within the limit.
+ticket: {type: DONE4, cabin: business, origin: SYD, departure: "2027-03-01", plating_carrier: QF}
+segments:
+  - {from: SYD, to: BME, carrier: QF, date: "2027-03-01", type: stopover}
+  - {from: BME, to: KTA, type: surface, date: "2027-03-05"}
+  - {from: KTA, to: BNE, carrier: QF, date: "2027-03-10", type: transit}
+  - {from: BNE, to: LAX, carrier: QF, date: "2027-03-11", type: stopover}
+  - {from: LAX, to: JFK, carrier: AA, date: "2027-03-15", type: stopover}
+  - {from: JFK, to: LHR, carrier: BA, date: "2027-03-20", type: stopover}
+  - {from: LHR, to: HKG, carrier: CX, date: "2027-03-25", type: stopover}
+  - {from: HKG, to: SYD, carrier: CX, date: "2027-03-30", type: final}

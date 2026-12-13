@@ -1,9 +1,11 @@
 # AU transcon + open jaw fixture: SYD origin, open jaw to MEL
-# 8 segments covering 4 continents (SWP, Asia, N_America, EU_ME)
+# 6 flights + the MEL->SYD origin-destination surface segment (counted toward the 16, Rule 3015 4(h))
+# 4 continents (SWP, Asia via PER-DOH under Rule 3015 0, N_America, EU_ME)
 # Westbound direction, both ocean crossings
-# SYD-PER transcon segment (single = INFO, not violation)
-# Open jaw: SYD origin -> MEL destination (both AU = permitted)
-# Expected: TranscontinentalAURule INFO, OpenJawPairsRule PASS, ReturnToOriginRule PASS
+# SYD-PER is the only flight in the 4(l) Perth set (INFO, not a violation)
+# Open jaw: SYD origin -> MEL destination (within the country of origin, 4(c)a)
+# LAX-MEL flies straight to MEL: connecting via SYD would break 4(d) (no travel via the point of origin)
+# Expected: transcontinental_au INFO, return_to_origin PASS (4(c)a), no violations
 
 ticket:
   type: DONE4
@@ -53,18 +55,10 @@ segments:
     type: stopover
     notes: "AA transcontinental"
 
-  # N_America -> SWP (TC1 -> TC3 — Pacific crossing)
+  # N_America -> SWP (TC1 -> TC3 — Pacific crossing), open jaw to MEL
   - from: LAX
-    to: SYD
-    carrier: QF
-    date: "2026-05-16"
-    type: transit
-    notes: "Qantas A380 — Pacific crossing"
-
-  # SWP internal
-  - from: SYD
     to: MEL
     carrier: QF
-    date: "2026-05-17"
+    date: "2026-05-16"
     type: final
-    notes: "Qantas domestic — open jaw to MEL"
+    notes: "Qantas — Pacific crossing, open jaw to MEL"

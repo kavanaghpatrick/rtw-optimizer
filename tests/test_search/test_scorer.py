@@ -183,7 +183,7 @@ class TestCompositeAndRanking:
 
 
 class TestImplicitSurfaceSegmentCount:
-    """Same-city airport changes count as segments in search (Rule 3015 §4)."""
+    """Unlisted surface segments count as segments in search (Rule 3015 4(h))."""
 
     @staticmethod
     def _candidate(airport_pairs) -> CandidateItinerary:
@@ -205,6 +205,18 @@ class TestImplicitSurfaceSegmentCount:
         cand = self._candidate(pairs)
         assert len(cand.itinerary.segments) == 13
         assert cand.segment_count == 14
+
+    def test_segment_count_matches_the_validator(self):
+        """Search counts toward the 16 exactly as the validator does (Rule 3015
+        4(h)): a change of airport between cities (JFK->PHL) and an open jaw's
+        origin-destination surface segment (AMM->CAI, 4(c)) both count."""
+        from rtw.validator import build_context
+
+        cand = self._candidate(
+            [("CAI", "DOH"), ("DOH", "JFK"), ("PHL", "LHR"), ("LHR", "AMM")]
+        )
+        assert cand.segment_count == 6
+        assert cand.segment_count == build_context(cand.itinerary).segment_total
 
     def test_quality_penalises_airport_change(self):
         gap = self._candidate(

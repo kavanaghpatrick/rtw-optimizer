@@ -137,7 +137,7 @@ class TestSYD6Continent:
         assert ctx.is_intercontinental[8] is True  # MIA->SCL
 
 
-# ===== HND AONE3 First Class Eastbound (surface sector, 6 NA segments) =====
+# ===== HND AONE3 First Class Eastbound (surface sector, 5 NA flights + 1 surface) =====
 
 
 class TestHNDFirstClass:
@@ -162,19 +162,23 @@ class TestHNDFirstClass:
         visited = set(ctx.continents_visited)
         assert visited == {Continent.ASIA, Continent.N_AMERICA, Continent.EU_ME}
 
-    def test_na_at_6_segment_limit(self):
-        """N_America has exactly 6 intra-continental segments (at the limit)."""
+    def test_na_flights_exclude_surface(self):
+        """N_America has 6 intra-continental segments, but one is the JFK->PHL
+        surface sector. Rule 3015 4(h) limits free FLIGHT segments within a
+        continent, so 5 count toward North America's 6."""
         itin = _load(self.FIXTURE)
         ctx = build_context(itin)
-        assert ctx.segments_per_continent.get(Continent.N_AMERICA, 0) == 6
+        assert ctx.segments_per_continent.get(Continent.N_AMERICA, 0) == 5
 
     def test_surface_sector_counted(self):
-        """JFK->PHL surface sector is intra-continental and counted."""
+        """JFK->PHL surface sector is intra-continental and counts toward the
+        16 (Rule 3015 4(h): "including surface segments between any 2 airports")."""
         itin = _load(self.FIXTURE)
         ctx = build_context(itin)
         # Segment 4 (0-indexed) is JFK->PHL surface
         assert itin.segments[4].is_surface
         assert ctx.is_intercontinental[4] is False
+        assert ctx.segment_total == len(itin.segments)
 
     def test_eastbound_direction(self):
         """TC3->TC1->TC2->TC3 = eastbound."""

@@ -1,0 +1,15 @@
+# Rule 3015 4(j): "Ground transportation services operated by/for BA/QF may not be included."
+ticket:
+  type: DONE4
+  cabin: business
+  origin: LHR
+  departure: "2027-04-01"
+  plating_carrier: BA
+segments:
+  - {from: LHR, to: NRT, carrier: JL, date: "2027-04-01", type: stopover}
+  - {from: NRT, to: SYD, carrier: QF, date: "2027-04-05", type: stopover}
+  - {from: SYD, to: CBR, carrier: QF, date: "2027-04-08", type: surface}
+  - {from: CBR, to: MEL, carrier: QF, date: "2027-04-10", type: transit}
+  - {from: MEL, to: LAX, carrier: QF, date: "2027-04-10", type: stopover}
+  - {from: LAX, to: JFK, carrier: AA, date: "2027-04-14", type: stopover}
+  - {from: JFK, to: LHR, carrier: BA, date: "2027-04-18", type: final}

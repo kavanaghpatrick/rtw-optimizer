@@ -1,10 +1,10 @@
 # Challenge 6: "Transoceanic Surface + SWP Exemption"
-# Tests: TransoceanicSurfaceRule (SWP exception), direction, ocean crossings
+# Tests: transoceanic_surface (Rule 3015 4(g) SWP exception), direction, ocean crossings (4(a))
 # SYD origin, DONE4
-# AKL->LAX surface: TC3->TC1 = transoceanic #1, SWP origin -> 1 allowed (WARNING)
-# JFK->LHR surface: TC1->TC2 = transoceanic #2 -> VIOLATION
+# AKL->LAX surface: TC3->TC1 = transoceanic #1, SWP origin -> 1 allowed
+# JFK->LHR surface: TC1->TC2 = transoceanic #2 -> VIOLATION (4(g))
 # IST->BKK surface: TC2->TC3 = NOT restricted (allowed)
-# NOTE: Flown segments are all TC-internal, so OceanCrossing rule will fail too (no flown crossings)
+# The two surface sectors are the Pacific and Atlantic crossings for 4(a), so ocean_crossings passes
 
 ticket:
   type: DONE4
@@ -27,7 +27,7 @@ segments:
     to: LAX
     date: "2026-11-05"
     type: surface
-    notes: "SURFACE TC3->TC1 transoceanic #1 (SWP exempt = WARNING)"
+    notes: "SURFACE TC3->TC1 transoceanic #1 (the one the 4(g) SWP exception allows)"
 
   # N_America internal (flown)
   - from: LAX

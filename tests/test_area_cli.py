@@ -215,6 +215,20 @@ class TestErrorPaths:
         r = _invoke("validate")
         assert r.exit_code == 1, r.output
 
+    def test_new_cabin_follows_fare(self):
+        """Rule 3015 0 / 18(a): --cabin is optional and must match the fare."""
+        r = _invoke("new", "--slug", "eco", "--type", "LONE3", "--origin", "OSL")
+        assert r.exit_code == 0, r.output
+        r = _invoke("show")
+        assert "cabin=economy" in r.output, r.output
+        r = _invoke(
+            "new", "--slug", "bad", "--type", "LONE3",
+            "--cabin", "business", "--origin", "OSL",
+        )
+        assert r.exit_code == 1, r.output
+        r = _invoke("new", "--slug", "ione", "--type", "IONE3", "--origin", "OSL")
+        assert r.exit_code == 0, r.output
+
     def test_new_duplicate_slug(self):
         r = _invoke(
             "new", "--slug", "dup",

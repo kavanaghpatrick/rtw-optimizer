@@ -1,6 +1,6 @@
-# Rule §4(c): Open-jaw validation — FAIL case
+# Rule 3015 4(c): Open-jaw validation — FAIL case
 # Open jaw LHR→CDG: GB→FR = different countries, no bilateral pair
-# Tests: ReturnToOriginRule VIOLATION, OpenJawPairsRule VIOLATION
+# Tests: return_to_origin VIOLATION
 # Permitted pairs: same country, US-CA, HK-CN, MY-SG, MV-LK/IN, Middle East, Africa
 
 ticket:
