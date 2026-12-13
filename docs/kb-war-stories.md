@@ -3,6 +3,8 @@
 Source: 5-agent FlyerTalk research team, ~100 pages of threads scraped
 Date: 2026-03-30
 
+**Rule status**: These are community stories (Practice). Where a story states what the fare rule allows, it has been checked against the oneworld Explorer Rule 3015 filing dated 27 FEB 2026 (on 2026-12-13) and cited by paragraph id.
+
 ---
 
 ## Summary
@@ -19,7 +21,7 @@ Real-world booking narratives from FlyerTalk members documenting step-by-step ho
 **16 segments** including codeshare tricks for mileage optimization:
 - AA flights coded as AY/QR codeshares to boost TP earning from fare-based to 50%
 - LAX→LHR coded as BA/AY for 50% TPs
-- Surface sector CHC→NAN saves a flight segment
+- Surface sector CHC→NAN replaces a flight. It still counts toward the 16-segment total, but not toward the South West Pacific limit of 4 free-flight segments (Rule 3015 4(h)); a surface sector within the SWP is not transoceanic, so it is permitted (Rule 3015 4(g))
 - Costa Rica round-trip from LAX uses 2 segments for mini-vacation
 - **Outcome**: 21,000 TPs + ~100,000 Avios. BA Gold achieved.
 - Quote: "With nufnuf's expert hand, we managed to codeshare a fair bit into 50% earners"
@@ -78,7 +80,7 @@ Real-world booking narratives from FlyerTalk members documenting step-by-step ho
 - Active on FlyerTalk, treated as peer expert by other power users
 - EUR 75 flat fee
 
-### Propeller Travel (danielbk, UK)
+### Propeller Travel (UK agency)
 - Was "the go-to agent in British Airways world"
 - **2015 Crisis**: BA revoked ticketing privileges, alleging fare optimization abuse
   - Lost £68,000 in 6 weeks
@@ -93,7 +95,7 @@ Real-world booking narratives from FlyerTalk members documenting step-by-step ho
 - Proposed FlyerTalk RTW booking service April 2024
 
 ### DIY Disasters
-- QF phone agents charging $125/segment (should be per-transaction)
+- QF phone agents charging $125/segment (Rule 3015 16(a) items 1b, 2b: USD 125 per transaction)
 - AA agent destroyed ticket by unnecessary reissue
 - AA airport staff at LAX/ANC know "nothing" about OWE reissue
 - QF cancelled reservations mid-travel without notification
@@ -108,18 +110,18 @@ Real-world booking narratives from FlyerTalk members documenting step-by-step ho
 ### ToKo vs QF: The $10,065 Quote
 - QF quoted AUD 3,733 for a routing change on an ex-CAI ticket
 - Then revised to AUD 10,065
-- Should have cost $125 under Rule 16
+- After departure a ticketed-point change costs USD 125 per transaction with no fare difference (Rule 3015 16(a) item 2b); before departure any fare increase is added (item 1b)
 - Eventually resolved but required extensive rule-quoting
 
 ### pandaperth vs QF: The 3-Call Battle
-- QF refused free date change (should be free under Rule 16.2.a)
+- QF refused a date change with no fee (Rule 3015 16(a) item 2a states no fee when ticketed points stay the same; local service fees may apply, 16)
 - Won after 3 calls with 4 browser windows of documentation open
 - Had to quote exact rule text to agents who didn't know their own fare rules
 
 ### felix1224: Twitter DM Victory
 - Phone agents refused free date change
 - Switched to QF Twitter DMs
-- Won by quoting Rule 16 text in writing
+- Won by quoting Rule 3015 16 text in writing
 - **Lesson**: Written channels force agents to actually check rules
 
 ### CX Flights Vanishing from QF Tickets
@@ -135,10 +137,10 @@ Real-world booking narratives from FlyerTalk members documenting step-by-step ho
 - **Tip**: Track ticket numbers after every single change
 
 ### The Fly-First-to-Lock-Fare Strategy (Confirmed Working)
-- Multiple posters confirm: after first segment flown, base fare is permanently locked
+- Multiple posters confirm: after first segment flown, base fare is locked (consistent with Rule 3015 16(a) item 2, which charges no fare difference after departure unless a continent is added, item 2d)
 - pandaperth, felix1224, flyhurl all used this successfully
 - Book dummy dates for later segments, fly first leg ASAP, change dates for free
-- **Ticket validity**: 12 months from departure date, not purchase — effective 2-year window
+- **Maximum stay**: "Return travel from the last stopover point must commence no later than 12 months after departure" (Rule 3015 7). The clock starts at departure, not purchase; with tickets bought many months ahead, purchase to return can approach two years
 
 ---
 
@@ -175,17 +177,19 @@ Real-world booking narratives from FlyerTalk members documenting step-by-step ho
 5. **ExpertFlyer is a ceiling, not reality** — expect 30-50% of "available" segments to fail at booking
 6. **Codeshares affect YQ more than availability** — use for surcharge optimization
 7. **QR plating saves the most** but requires an agent
-8. **Quote Rule 16 text** when airlines try to overcharge for changes
+8. **Quote Rule 3015 16 text** when airlines try to overcharge for changes
 9. **Use Twitter/written channels** when phone agents refuse valid changes
 10. **Track ticket numbers** after every change — mileage credit depends on it
 11. **Monitor BA sales** — they trigger wholesale D-class releases
-12. **Dummy dates work** — book any date with D, change for free later
-13. **Surface sectors save segments** — use them strategically
+12. **Dummy dates work** — book any date with D, change later with no rule fee (Rule 3015 16(a) items 1a, 2a; flights after the first international flight may be open-dated, 5(a))
+13. **Surface sectors save flights, not segments** — they count toward the 16-segment total but not toward the per-continent free-flight limits (Rule 3015 4(h)); transoceanic surface between TC1 and TC2/TC3 is not permitted except once for SWP-origin tickets (Rule 3015 4(g))
 14. **The online booking tool is broken** — "very buggy," use desks or agents instead
 
 ---
 
 ## 7. Codeshare War Stories
+
+Codeshares are permitted only when both the marketing and operating carrier are Rule 3015 carriers, plus QF codes on JQ- and QQ-operated flights and the affiliate airlines listed under 4(j) (Rule 3015 4(j)).
 
 ### Success: DONE3 with 9/16 Codeshare Segments
 - "QF codes on every sector where bookable in D, AA codes on transpac (JL), transatl (QR), intra-Asia (CX)"

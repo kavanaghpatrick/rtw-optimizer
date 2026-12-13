@@ -111,7 +111,8 @@ report = validator.validate(itin)  # ValidationReport
 report.passed          # True/False
 report.results         # list[RuleResult] (all rules)
 report.violations      # list[RuleResult] (failures only)
-len(report.results)    # total rules checked
+len(report.results)    # checks: one rule can report several (e.g. one per continent)
+len({r.rule_id for r in report.results})  # distinct rules checked
 ```
 
 ## Route Building Knowledge
@@ -132,9 +133,12 @@ len(report.results)    # total rules checked
 - **BA**: D9 common on LHR-LAX (5+ daily flights)
 
 ### NTP Earning Rates (for route optimization)
-- **Tier 1 (50% distance)**: JL, QR, AY, FJ, RJ, S7, WY
-- **Tier 2 (25% distance)**: CX, QF, MH, SL
-- **Revenue-based (~0 on D-class)**: BA, AA, IB, AS
+Source of truth: `rtw/data/ntp_rates.yaml` (BA Club tier points; the marketing carrier decides the method). Rates below are for D class.
+- **50% of distance**: QR, JL, AY
+- **25% of distance**: CX, FJ, RJ, QF, MH, AS, AT, UL
+- **12.5% of distance**: WY (all business buckets; only First earns 25%)
+- **Spend-based (1 tier point per GBP of eligible spend, fare share + YQ)**: BA, AA, IB
+- Not on the fare: S7 (not named in Rule 3015)
 
 ### Proven LAX Westbound Routes
 - **V1 Direct** (4 seg): LAX→HND:JL → SYD:JL → DOH:QR → LAX:QR — 13,158 NTP, all D-class confirmed

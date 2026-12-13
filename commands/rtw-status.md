@@ -1,56 +1,69 @@
 ---
-description: Show project status and trip planning state
+description: Project status dashboard
+allowed-tools: Bash
 model: haiku
-allowed-tools: Bash(git *), Bash(python3 -m rtw*), Bash(uv run pytest*), Bash(ls *), Bash(wc *), Bash(cat *), Read
 ---
 
-# Project Status Dashboard
+Show a status dashboard for the RTW project. The MOST IMPORTANT thing is the **active trip from `~/.rtw/area.db`** -- previous sessions have missed this and given the user out-of-date advice. Always lead with the active trip.
 
-Show a quick orientation dashboard. Keep output compact and scannable.
+## Steps
 
-## Step 1: Git Status
+### 1. CRITICAL: Show the active live trip FIRST
 
-Run: `git branch --show-current` and `git log --oneline -5`
+```bash
+python3 -m rtw area show 2>&1
+```
 
-Show current branch and last 5 commits.
+This reads from `~/.rtw/area.db` (SQLite) and prints the active trip's metadata (slug, PNR, origin, ticket type, cabin) and ordered segments. If no trip is active, it will say so -- report that explicitly.
 
-## Step 2: Test Count
+Also list all trips so the user sees alternatives:
 
-Run: `uv run pytest --collect-only -q 2>&1 | tail -1`
+```bash
+python3 -m rtw area list 2>&1
+```
 
-Show total test count.
+### 2. Git state
 
-## Step 3: ExpertFlyer Credentials
+```bash
+git branch --show-current && git status --short | wc -l | xargs -I{} echo "{} uncommitted file(s)" && git log --oneline -3
+```
 
-Run: `python3 -m rtw login status --json 2>/dev/null || echo '{"has_credentials": false}'`
+### 3. Test suite size
 
-Show whether ExpertFlyer credentials are configured.
+```bash
+uv run pytest --collect-only -q 2>&1 | tail -3
+```
 
-## Step 4: Trip Planning State
+(Just want the "N tests collected" line, no execution.)
 
-Check if `.claude/rtw-state.local.md` exists. If it does, read it and show:
-- Current stage (planning, search-complete, analyzed, booking-ready)
-- Origin, ticket type, cities
-
-If no state file, show "No active trip plan. Run `/rtw-plan` to start."
-
-## Step 5: Last Search
-
-Check if `~/.rtw/last_search.json` exists. If it does, show its age (file modification time) and a 1-line summary.
-
-If the file is older than 24 hours, note: "Search results are stale — consider re-running `/rtw-search`."
-
-## Report Format
+## Output Format
 
 ```
-RTW Optimizer Status
-====================
-Branch:      [branch-name]
-Tests:       [N] collected
-ExpertFlyer: [configured / not configured]
-Trip state:  [stage or "no active plan"]
-Last search: [age, summary or "none"]
+RTW Project Status
+==================
 
-Recent commits:
-  [last 5 commits]
+ACTIVE TRIP
+-----------
+<output from `rtw area show` -- include PNR if set>
+
+If no active trip: "(no active trip -- run `rtw area new` to create one)"
+
+OTHER TRIPS
+-----------
+<output from `rtw area list`>
+
+GIT
+---
+Branch: <branch>
+Uncommitted: <N> file(s)
+Recent:
+  <sha> <msg>
+  <sha> <msg>
+  <sha> <msg>
+
+TESTS
+-----
+<N> tests collected
 ```
+
+Keep it scannable -- no narrative prose. The active trip section is what the user cares about most; surface its PNR and segment count prominently.

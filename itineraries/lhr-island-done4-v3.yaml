@@ -75,7 +75,7 @@ segments:
   carrier: QF
   type: stopover
   date: '2026-09-30'   # Wednesday
-- from: HNL            # GREEN: HNL-LAX 4x/day, D6 (AS). AA alt books H not D.
+- from: HNL            # GREEN: HNL-LAX 4x/day, D6 (AS). AA alt also books D (H only as last fallback, 5(b)).
   to: LAX
   carrier: AS
   type: stopover

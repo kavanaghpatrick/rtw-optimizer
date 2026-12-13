@@ -19,42 +19,42 @@ All four modules accept a parsed `Itinerary` (Pydantic v2 model) and produce str
 
 ### Architecture
 
-`CostEstimator` loads three YAML data files at initialization:
+`CostEstimator` uses three sources:
 
-- **`fares.yaml`** -- Base fares by origin city and ticket type (8 origins x 12 ticket types = 96 fares)
+- **`FareSource`** -- base fares from `rtw/data/fares.db` (the filed-fare dump built from `rtw_fares_all.xlsx` by `scripts/build_fares_db.py`; data built 10 Feb 2026), plus explicit overrides in `fares.yaml`
 - **`surcharges.yaml`** -- Per-carrier YQ estimates and plating carrier comparison data
 - **`carriers.yaml`** -- Carrier reference with `yq_estimate_per_segment` field
 
 ### Base Fare Lookup
 
-`get_base_fare(origin, ticket_type)` performs a simple dictionary lookup:
+`FareSource.get(origin, fare_basis)` returns a `FareQuote` (fare_usd, carrier, country, continent, source, note) or None:
 
-```
-fares.yaml -> origins -> {IATA code} -> fares -> {ticket_type}
-```
+1. The origin is turned into the city key fares are filed under (`fare_origin_key`: LHR/LGW -> LON, NRT/HND -> TYO).
+2. An override in `fares.yaml` wins if present. Each override must give `fare_usd` and name its `source`, or loading fails. There are none today.
+3. Otherwise the cheapest filed fare (MIN `fare_usd`) for that origin and fare basis in `fares.db`, with the carrier(s) that file it.
+4. No filed row: None. There are no estimates or multipliers.
 
-Returns `0.0` if the origin or ticket type is missing. The eight supported origin cities are:
+`fares.db` covers 324 origins. It files the Explorer bases AONE3-6, DONE3-6, IONE3 (135 origins) and LONE3-6, plus other round-the-world bases. `CostEstimator.get_base_fare()` returns 0.0 when nothing is filed. Some DONE4 examples (cheapest filed fare):
 
-| Origin | Currency | DONE4 Fare | Notes |
-|--------|----------|-----------|-------|
-| CAI | EGP | $4,000 | Cheapest; EGP devaluation advantage |
-| OSL | NOK | $5,400 | NOK weakness; easy London positioning |
-| JNB | ZAR | $5,000 | ZAR weakness; good if Africa on route |
-| CMB | LKR | $5,200 | SriLankan is oneworld |
-| NRT | JPY | $6,360 | Higher taxes/YQ |
-| LHR | GBP | $8,000 | High UK departure taxes |
-| SYD | AUD | $8,800 | Ex-Japan is roughly half price |
-| JFK | USD | $10,500 | Most expensive; consider positioning |
-
-All fares are stored as approximate USD equivalents.
+| Origin | DONE4 | Filed by |
+|--------|------:|----------|
+| KTM (cheapest) | $5,344 | AA/AS |
+| JNB | $5,585 | BA/QR |
+| OSL | $5,958 | AA/AS/FJ/RJ/UL/WY |
+| TYO | $5,967 | BA/CX/JL/QR |
+| CMB | $6,608 | AA/AS/AY/BA/CX/FJ/RJ |
+| CAI | $7,924 | BA/QR |
+| LON | $8,422 | BA/JL/QR |
+| SYD | $10,442 | BA/QR |
+| NYC | $12,179 | AA/AS/AY/CX/QR |
 
 ### FareLookupError
 
-When `estimate_total()` is called and `get_base_fare()` returns `$0.0` (missing data), the method raises `FareLookupError` with a message pointing to `fares.yaml`. The CLI catches this exception and displays it in an error panel with exit code 2.
+`estimate_total()` raises `FareLookupError` when no fare is filed for the origin and ticket type ("No filed fare for origin=... in rtw/data/fares.db (and no override in rtw/data/fares.yaml)"). The CLI shows it in an error panel and exits with code 2.
 
 ### YQ Surcharge Calculation
 
-`estimate_surcharges(itinerary, plating_carrier)` iterates over every segment and applies these rules:
+`estimate_surcharges(itinerary)` iterates over every segment and applies these rules (the plating carrier plays no part):
 
 1. **Surface segments**: $0 YQ (skipped entirely)
 2. **AA domestic (US-to-US)**: $0 YQ. US airports are determined dynamically from `airportsdata` at module load via `_US_AIRPORTS = {code for code, info in airports_db.items() if info.get("country") == "US"}`
@@ -82,21 +82,19 @@ Per-carrier YQ estimates (approximate USD per segment):
 
 ### Total Cost Estimation
 
-`estimate_total(itinerary, plating_carrier)` computes:
+`estimate_total(itinerary, plating_carrier=None)` computes:
 
 ```
 per_person = base_fare + total_yq
 total = per_person * passengers
 ```
 
-Returns a `CostEstimate` model with all components broken out. The `plating_carrier` parameter defaults to `"AA"` and affects the notes field (AA RTW desk recommended for flexibility).
+It returns a `CostEstimate` with the components broken out, plus `fare_carrier` (who files the base fare) and `fare_source` (where it came from, with the data date). The plating carrier is the ticket's own `plating_carrier` unless the caller passes one, and it only picks the plating note from `surcharges.yaml`. When the itinerary names none, the estimate shows "not set" and adds no plating note: Rule 3015 15 limits the ticket stock, so the tool does not invent a plating carrier. `rtw build` and the search YAML export leave `plating_carrier` out unless the user gives one (`rtw build --plating`). With more than one passenger the notes say every passenger is priced at the adult fare, while Rule 3015 19 charges a child aged 2-11 75% and an infant under 2 without a seat 10% (the model has a passenger count, not passenger types).
 
 ### Origin and Plating Comparison
 
-Two comparison methods support fare shopping:
-
-- **`compare_origins(ticket_type)`**: Returns all origins sorted cheapest-first for a given ticket type. Used in verbose CLI output.
-- **`compare_plating(itinerary)`**: Returns plating carrier options sorted by typical total YQ. The five plating options with typical DONE4 YQ totals: QR ($800), MH ($900), CX ($1,500), AA ($1,800), BA ($2,500).
+- **`compare_origins(ticket_type, continent=None)`**: every origin that files the ticket type, cheapest first, optionally limited to one continent. `cost --verbose` prints the five cheapest.
+- **`compare_plating(itinerary)`**: plating options from `surcharges.yaml` sorted by typical total YQ: QR ($800), MH ($900), CX ($1,500), AA ($1,800), BA ($2,500).
 
 ---
 
@@ -104,72 +102,52 @@ Two comparison methods support fare shopping:
 
 ### Architecture
 
-`NTPCalculator` loads two data files:
+`NTPCalculator` uses:
 
-- **`ntp_rates.yaml`** -- Earning rates by carrier and booking class
-- **`fares.yaml`** -- For default fare lookup when `total_fare_usd` is not provided
+- **`ntp_rates.yaml`** -- Earning rates by carrier and booking class, the BA bonus table and the short-haul definition
+- **`FareSource`** and **`CostEstimator`** -- the base fare and YQ for spend-based earning when `total_fare_usd` is not given
+- **`rtw.codeshare.earning_band()`** -- the single source of the earning method per marketing carrier, including codeshare exceptions
+- **`rtw.carriers.get_booking_class()`** -- the fare's primary Rule 3015 5(b) class on each carrier
+- **`DistanceCalculator`** -- haversine great-circle miles
 
-It also instantiates a `DistanceCalculator` (haversine great-circle distance via `airportsdata`).
+### Which carrier and class
+
+Earning follows the **marketing** carrier, taken from the flight number's prefix when `flight` is set (a mismatch with `carrier` is noted). Each segment's class is `Segment.booking_class` if set, else the `booking_class` argument, else the fare's primary 5(b) class for that carrier (D on DONE, I on IONE3, L on LONE, A on AONE, with the table's carrier exceptions). A segment booked in a 5(b) fallback such as B earns at that class's rate.
 
 ### Two Earning Methods
 
-BA New Tier Points use two distinct earning models depending on the marketing carrier:
+#### Spend-based (BA, AA, IB marketed)
 
-#### Revenue-Based (BA, AA, IB)
-
-Formula: **1 NTP per GBP 1 of eligible spend**
-
-The fare is allocated proportionally across segments by distance:
+Formula: **1 tier point per GBP 1 of eligible spend**. Eligible spend is the base fare plus estimated YQ, allocated across segments by distance:
 
 ```
-segment_share_usd = (segment_distance / total_itinerary_distance) * total_fare_usd
-segment_share_gbp = segment_share_usd * 0.79  (hardcoded USD-to-GBP rate)
+segment_share_usd = (segment_distance / total_itinerary_distance) * (fare + YQ)
+segment_share_gbp = segment_share_usd * 0.79   (hardcoded USD-to-GBP rate)
 ntp = segment_share_gbp
 ```
 
-BA segments receive an additional flat bonus per segment. For Club World (long-haul business), this is **+400 NTP** per segment. Other BA cabin bonuses are defined in `ntp_rates.yaml` (`ba_bonus` section) but currently only `club_world` is applied in code.
+BA-marketed segments add the BA bonus for the cabin and haul (`ba_bonus` in `ntp_rates.yaml`, lowest fare tier from 1 Apr 2026): Euro Traveller 75, Club Europe 175, World Traveller 150, World Traveller Plus 275, Club World 500, First 650. Short haul is up to 3,000 miles (2,000 on BA-operated flights) plus listed routes; First on a short-haul flight counts as Club Europe. No AA or IB bonus is modelled.
 
-The confidence level for revenue-based estimates is `"estimated"` because the fare allocation is an approximation.
+When no fare is filed for the origin, spend-based segments get 0 with confidence `"fare unknown"` rather than a guess. Otherwise confidence is `"estimated"`.
 
-#### Distance-Based (All Other Carriers)
+#### Distance-based (all other marketing carriers)
 
-Formula: **NTP = distance_miles * (rate_percentage / 100)**
+Formula: **NTP = distance_miles * (rate_percentage / 100)**. D-class rates:
 
-Rates vary by carrier and booking class. For D-class (typical RTW business booking):
+| Carrier | D-Class Rate |
+|---------|-------------|
+| QR, JL, AY | 50% |
+| CX, FJ, RJ, QF, MH, AS, AT, UL | 25% |
+| WY | 12.5% |
 
-| Carrier | D-Class Rate | NTP Tier |
-|---------|-------------|----------|
-| QR | 50% | Tier 1 (most generous) |
-| JL | 50% | Tier 1 |
-| AY | 50% | Tier 1 |
-| CX | 25% | Tier 2 |
-| FJ | 25% | Tier 2 |
-| RJ | 25% | Tier 2 |
-| QF | 25% | Tier 2 |
-| MH | 25% | Tier 2 |
-| AS | 25% | Tier 2 |
-| AT | 25% | Tier 2 |
-| UL | 25% | Tier 2 |
-| WY | 12.5% | Tier 3 (lowest for business) |
-
-The confidence level for distance-based estimates is `"calculated"` (deterministic).
-
-### Full Itinerary Calculation Flow
-
-`calculate(itinerary, booking_class, total_fare_usd)`:
-
-1. **Resolve total fare**: If `total_fare_usd` is not provided, look it up from `fares.yaml` using the itinerary's origin and ticket type. Falls back to CAI fares (cheapest origin) if the origin is missing, with a hardcoded $4,000 as last resort.
-2. **Pre-compute distances**: Calculate haversine great-circle miles for every segment (0 for surface sectors).
-3. **Per-segment calculation**: For each segment:
-   - Surface segments: 0 NTP, `"Surface sector -- no NTP earned"`
-   - Revenue-based carriers (BA, AA, IB): Distance-weighted fare allocation
-   - Distance-based carriers: Percentage of miles
-   - Unknown carriers: Distance-based with 0 rate (effectively 0 NTP)
+A First-cabin class on a carrier with no first cabin or no verified first rate is earned at the D rate, with a note. Confidence is `"calculated"`.
 
 ### Special Cases
 
-- **FJ ATR-72 segments**: When carrier is FJ, distance < 700 miles, and booking class is D, adds a note that D maps to Y cabin on ATR-72 aircraft but still earns at D-class rate.
-- **Unknown carriers**: Treated as distance-based with 0% rate, with an explanatory note.
+- **Surface segments**: 0, "Surface sector -- no NTP earned".
+- **Unknown carriers**: distance-based with 0 rate, with a note.
+- **Jetstar-operated QF flights**: the QF estimate is kept with a note that earning on Jetstar-operated flights is not confirmed.
+- **Codeshare caveats**: any caveat from `earning_band()` is added to the notes.
 
 ---
 
@@ -220,94 +198,65 @@ Higher estimated cost = more value extracted from the RTW ticket, because that s
 
 ### Architecture
 
-`BookingGenerator` loads two data files:
-
-- **`carriers.yaml`** -- For booking class resolution (delegates to `rtw/carriers.py`)
-- **`same_cities.yaml`** -- Airport groups for same-city transition warnings (15 city groups, e.g., LON = LHR/LGW/STN/LCY/LTN)
+`BookingGenerator` loads `carriers.yaml` (booking classes, through `rtw/carriers.py`) and `same_cities.yaml` (15 city groups, e.g. LON = LHR/LGW/STN/LCY/LTN). Rule references are to the 27 FEB 2026 filing.
 
 ### Output Structure
 
-`BookingScript` (Pydantic model) contains four sections:
+`BookingScript` (Pydantic model):
 
 | Field | Type | Content |
 |-------|------|---------|
 | `opening` | `str` | Phone greeting with ticket summary |
-| `segments` | `list[SegmentScript]` | Per-segment phone instructions + warnings |
-| `closing` | `str` | Post-booking checklist (7 items) |
-| `gds_commands` | `list[str]` | Amadeus GDS command sequence |
-| `warnings` | `list[str]` | Aggregated warnings from all segments + global warnings |
+| `segments` | `list[SegmentScript]` | Per-segment phone instructions + warnings (`booking_class`, `fallback_class`) |
+| `closing` | `str` | Post-booking checklist (9 items) |
+| `gds_commands` | `list[str]` | Amadeus entries (2) |
+| `warnings` | `list[str]` | Segment warnings plus global notes |
 
 ### Phone Script Generation
 
 #### Opening Script
 
-Summarizes the booking request: ticket type, passenger count, origin, departure date, plating carrier, and segment counts (flown + surface).
+Ticket type with continent count and cabin, passengers, origin, departure, plating carrier ("not set (agent to choose; see Rule 3015 15)" when none is given, never an invented one), and the segment count: flown + surface, plus same-city airport changes, which are surface sectors that use one of the 16 (4(h)).
 
 #### Per-Segment Instructions
 
-For each segment, generates:
-- Segment number, carrier, flight number, route, date, booking class
-- Through-flight via annotations (if `segment.via` is set)
-- FJ ATR-72 notes (if applicable)
-- Segment-level notes from the YAML file
+- Surface sectors: "ground transport, not a booked flight".
+- Flights: carrier, flight number, route, date and the fare's booking class. When the fare has lower classes, the line lists them in order (Rule 3015 5(b): the fare for the highest class used applies, no refund).
+- Through-flight via stops, a QR Middle East note for business fares (A class only where no business cabin is offered, 5(b) EXCEPTION), and the segment's own notes.
+
+#### Booking codes and downgrade order (Rule 3015 5(b))
+
+`fare_booking_class()` reads the column from the fare basis, never a separately entered cabin. `downgrade_classes()` gives the lower codes in order:
+
+| Fare | Own code | Then |
+|------|----------|------|
+| First (AONE*) | A (D on some carriers) | the business code, the economy code, then Y |
+| Business (DONE*) | D | the economy code (L), then B (H on AA) |
+| Business (IONE3) | I | the economy code only |
+| Economy (LONE*) | L | nothing lower |
+
+Codes equal to the fare's own code, or repeated, are dropped.
 
 #### Closing Checklist
 
-Seven verification items:
-1. Confirm all flown segments ticketed
-2. Verify plating carrier
-3. Confirm passenger count on all segments
-4. Request fare quote for ticket type
-5. Verify total matches expected fare + YQ
-6. Ask about change/cancellation flexibility
-7. Confirm first segment date lock (if departure date is set)
+Nine items: confirm the flown segments are ticketed; verify or agree the plating carrier (ticket stock, Rule 3015 15); passenger count; fare quote for the ticket type; total vs fare + YQ; change and cancellation flexibility; the OSI YY OW RTW element (5(a)); the 5(a) ticketing deadlines; and the 16(a) change terms (same ticketed points: free except the fare difference when the first flight changes and the fare has gone up; a ticketed-point change: USD 125 per transaction plus any fare increase).
 
-### Booking Class Resolution
+### Warnings
 
-Delegated to `rtw/carriers.py:get_booking_class()`:
-
-| Cabin | Class | Exception |
-|-------|-------|-----------|
-| Business | D | AA uses H class |
-| Economy | L | All carriers |
-| First | A | All carriers |
-
-### Warning System
-
-The booking generator produces six categories of warnings:
-
-#### 1. Same-City Transition Warnings
-Triggered when consecutive segments involve different airports in the same city group (e.g., arriving LHR, departing LGW). The passenger must physically transfer between airports.
-
-#### 2. Married Segment Warnings
-Triggered when a transit segment connects to the next segment on the same date. Warns that changing one flight may cancel both if booked as married segments. Suggests requesting separate PNRs.
-
-#### 3. Iberia Mainline Verification
-Triggered for any IB segment touching MAD. Warns to verify the operating carrier is mainline Iberia (IB), not Iberia Express (I2), which may not be eligible.
-
-#### 4. Through-Flight Via-Stop Warnings
-Triggered when a segment has `via` airports set. Warns that the through-flight must be booked as a single segment and cannot be split without reissue and potential fees.
-
-#### 5. Hub O&D Control Warnings
-Triggered for CX (hub: HKG) and QR (hub: DOH) segments. Two sub-cases:
-- **Segment doesn't touch hub**: Warns D-class may be married through the hub.
-- **Segment terminates at hub**: Warns about origin-destination revenue management. Suggests presenting the routing to the agent as connected (e.g., "SYD to NRT via HKG") rather than standalone (e.g., "SYD to HKG").
-
-#### 6. Global Warnings
-- **First segment date lock**: After ticketing, the first segment date is fixed while other dates remain flexible. Added whenever a departure date is present.
+1. **Same-city transition** (arrive LHR, depart LGW): the passenger must change airports, and the change is a surface sector that uses one of the 16 (4(h)).
+2. **Same-day connection** after a transit segment: if the airline sells the two flights as married segments, one cannot be rebooked or cancelled without the other. Cited as a practice (Amadeus Service Hub, married segments), not a Rule 3015 term.
+3. **Through flight** with via stops: one flight number is one segment of the 16 (4(h)); booking it as two flights adds a segment and a ticketed point, and a later change of ticketed points costs USD 125 per transaction (16(a)).
+4. **CX (HKG) and QR (DOH) segments**: if the flight does not touch the hub, a connection sold through the hub may be married segments; if it ends at the hub and the class will not sell alone, ask the agent to sell it together with the onward flight. Same practice source.
+5. **Global notes**: the first flight's date can still change before departure, at the fare difference if the fare has gone up (16(a)); the endorsement "VALID ON ONEWORLD ONLY / NON REF" (18(b)); which PNR line `FXP/S{N}RW` targets; and why only two GDS entries are shown.
 
 ### GDS Command Generation
 
-Generates an Amadeus GDS command sequence:
+Only the two first-party-verified Amadeus entries (docs/kb-owe-rtw-gds-firstparty.md):
 
-1. **`FQD`** -- Fare display (round-trip same city with RTW designator): `FQD{origin}{origin}/VRW/D{date}`
-2. **`SS`** -- Sell segment entries for each flown segment: `SS {class}1 {flight} {date} {city_pair}`
-3. **`ARNK`** -- "Arrival Not Known" for surface sectors
-4. **`FXP`** -- Price the itinerary
-5. **`OSI YY OW RTW`** -- Other service information (oneworld RTW flag)
-6. **`/R,VC-{plating}`** -- Plating carrier override
+1. **`FQD{origin}{origin}/VRW/{date}`** -- display the published RTW fare (`/VRW` is the round-the-world global indicator).
+2. **`FXP/S{N}RW/A-{fare_basis}`** -- price as a round-the-world specified fare: the RW indicator on the first flown segment's PNR line (passenger-name lines and ARNK lines count) and the Explorer fare basis forced. Bare `FXP` is not used, because the fare is filed with auto-pricing off.
 
-Date format is GDS-standard: `15MAR` (no year). Flight numbers default to `{carrier}0000` when not specified in the itinerary.
+Segment sells (SS), ARNK, the OSI element and the validating-carrier element are left out of the GDS list until confirmed on a live terminal; the phone script carries the per-segment details. Dates use the GDS format `15MAR`.
 
 ---
 
@@ -322,12 +271,12 @@ YAML itinerary file
    _load_itinerary()  [cli.py - parses YAML into Itinerary model]
        |
        +---> CostEstimator.estimate_total()      --> CostEstimate
-       |         reads: fares.yaml, surcharges.yaml, carriers.yaml
+       |         reads: fares.db + fares.yaml overrides, surcharges.yaml, carriers.yaml
        |         uses: airports_db (for US domestic check)
        |
        +---> NTPCalculator.calculate()            --> list[NTPEstimate]
-       |         reads: ntp_rates.yaml, fares.yaml
-       |         uses: DistanceCalculator (haversine)
+       |         reads: ntp_rates.yaml; fare via FareSource, YQ via CostEstimator
+       |         uses: DistanceCalculator (haversine), codeshare.earning_band, carriers.get_booking_class
        |
        +---> SegmentValueAnalyzer.analyze()       --> list[SegmentValue]
        |         uses: DistanceCalculator (haversine)
@@ -347,14 +296,14 @@ YAML itinerary file
 
 | Dependency | Used By | Purpose |
 |-----------|---------|---------|
-| `fares.yaml` | Cost, NTP | Base fare lookup |
+| `fares.db` (+ `fares.yaml` overrides) | Cost, NTP | Base fare lookup through FareSource |
 | `carriers.yaml` | Cost, Booking | YQ estimates, booking classes |
 | `surcharges.yaml` | Cost | Per-carrier YQ, plating comparison |
 | `ntp_rates.yaml` | NTP | Earning rates by carrier/class |
 | `same_cities.yaml` | Booking | Same-city airport groups |
 | `DistanceCalculator` | NTP, Value | Great-circle distance |
 | `airports_db` | Cost, Distance | Airport coordinates and country data |
-| `rtw.carriers` | Booking | Booking class resolution |
+| `rtw.carriers` | Booking, NTP, Verify | Rule 3015 5(b) booking classes and fallbacks |
 
 ### The `analyze` Pipeline
 
@@ -375,14 +324,14 @@ All output models are passed through `rtw/output/get_formatter()` which returns 
 
 ## Key Design Decisions
 
-1. **No cross-module dependencies**: Cost, NTP, Value, and Booking all operate independently on the Itinerary model. This keeps each module testable in isolation.
+1. **Few cross-module dependencies**: Cost, Value and Booking operate independently on the Itinerary model. NTP reuses Cost (fare and YQ for spend-based earning) and codeshare (earning method).
 
-2. **Data-driven configuration**: All rates, fares, and surcharges live in YAML files rather than hardcoded values (except Value module thresholds). This allows updates without code changes.
+2. **Data-driven configuration**: Rates and surcharges live in YAML and fares in `fares.db`, not in code (except the Value thresholds and the 0.79 USD-to-GBP rate).
 
 3. **Dual-source YQ lookup**: Surcharges check `carriers.yaml` first, then fall back to `surcharges.yaml`. This allows per-carrier overrides while maintaining a separate surcharge reference.
 
-4. **Conservative NTP estimation**: Revenue-based NTP uses distance-weighted fare allocation (an approximation), marked with `confidence: "estimated"`. Distance-based NTP is deterministic, marked `confidence: "calculated"`.
+4. **Conservative NTP estimation**: Spend-based NTP uses distance-weighted allocation of fare + YQ (an approximation), marked `confidence: "estimated"`, or `"fare unknown"` with 0 when no fare is filed. Distance-based NTP is deterministic, marked `confidence: "calculated"`.
 
-5. **Defensive booking warnings**: The booking generator is deliberately cautious, flagging potential issues (married segments, O&D control, same-city transfers, Iberia Express) even when they may not apply. Better to over-warn than miss a booking risk.
+5. **Sourced booking notes**: Rule 3015 terms in the script cite their paragraph; GDS practice (married segments) cites its first-party source (Amadeus Service Hub); GDS entries are limited to the two that first-party agent references show.
 
-6. **AA H-class exception**: American Airlines uses H class instead of D for oneworld Explorer business. This is handled in the shared `rtw/carriers.py` module, which both Booking and Verify modules use.
+6. **One booking-code table**: Rule 3015 5(b) codes live in `carriers.yaml` and are read only through `rtw/carriers.py`, shared by Booking, NTP and Verify. Business (DONE) is D on every carrier except AY domestic (Y) and NU international (E); H is only AA's last-resort fallback, and B every other carrier's.

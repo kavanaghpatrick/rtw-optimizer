@@ -1,51 +1,50 @@
 ---
-description: Generate phone booking script with GDS commands
-argument-hint: [itinerary-file]
-allowed-tools: Bash(python3:*), Read, Write
+description: Generate phone booking script
+allowed-tools: Bash, Read
+argument-hint: [itinerary.yaml path]
+model: sonnet
 ---
 
-# RTW Booking Script Generator
+Generate the phone-agent booking script + GDS commands for an itinerary. The user invoked `/rtw-booking` with: `$ARGUMENTS`.
 
-Generate a complete phone booking script for calling the AA RTW desk, including GDS commands.
+## Resolve target
 
-## Step 1: Resolve Itinerary File
+1. If `$ARGUMENTS` is a path to an existing YAML file, use it.
+2. If `$ARGUMENTS` is a slug (e.g. `lhr-eastbound`), try `itineraries/<arg>.yaml`.
+3. If `$ARGUMENTS` is empty, list `itineraries/*.yaml` and ask the user to pick.
 
-If `$ARGUMENTS` is provided, use that as the itinerary file path.
+If the path doesn't exist, surface a clear error and list candidates from `itineraries/`.
 
-If no argument, check `.claude/rtw-state.local.md` for an `itinerary_file` field.
+## Before generating the script
 
-If neither, show error: "No itinerary file. Run `/rtw-plan` first or provide a file: `/rtw-booking path/to/itinerary.yaml`"
+Run a quick validation pass first — there's no point handing the agent a script for an invalid itinerary:
 
-## Step 2: Validate First
-
-Run: `python3 -m rtw validate [FILE] --plain --quiet`
-
-If validation fails with violations, warn the user:
-"WARNING: This itinerary has rule violations. The booking agent may reject it. Fix violations first with `/rtw-analyze [FILE]`."
-
-## Step 3: Generate Booking Script
-
-Run: `python3 -m rtw booking [FILE] --plain`
-
-Present the full output including:
-- Opening script (what to say to the agent)
-- Each segment with carrier, route, and booking class
-- Closing checklist
-- GDS commands (Amadeus format)
-- Any warnings
-
-## Step 4: Tips
-
-Add these tips after the script:
-
-```
-Booking Tips:
-- Call AA RTW desk: 1-800-433-7300 (say "round the world")
-- Best times: Tue-Thu mornings (less wait)
-- Have a backup date for each segment
-- Ask agent to hold for 24hrs before ticketing
-- Confirm plating carrier is AA for best flexibility
-- Save the PNR — you'll need it for all changes
+```bash
+python3 -m rtw validate <FILE> 2>&1 | head -30
 ```
 
-Update `.claude/rtw-state.local.md` with `stage: booking-ready`.
+If validation has **errors** (not warnings), stop and tell the user to fix before booking. If only warnings, mention them and proceed.
+
+## Generate the script
+
+```bash
+python3 -m rtw booking <FILE>
+```
+
+This prints:
+- A natural-language script the user can read to a BA / oneworld phone agent
+- Two Amadeus entries: the RTW fare display (`FQD.../VRW/...`) and the forced RTW pricing entry (`FXP/S{N}RW/A-{fare basis}`)
+- For each flight, the fare's booking class (Rule 3015 5(b): D for DONE fares on almost every carrier) and the lower classes the fare may drop to
+- A closing checklist: plating carrier on the Rule 3015 15 stock list, the OSI YY OW RTW element and ticketing deadlines (5(a)), change terms (16(a)), and the endorsement (18(b))
+
+## After running
+
+1. Remind the user to verify booking-class availability first (`python3 -m rtw verify` against the same saved search) — booking a script for unavailable inventory wastes the agent's time.
+2. Mention the BA Executive Club Gold Line / oneworld booking desk as the recommended channel.
+3. If the itinerary has surface sectors, flag them — agents sometimes miss them and quote a flown-only fare.
+
+## Conventions
+
+- Always invoke as `python3 -m rtw`, never bare `rtw`.
+- Do not edit the itinerary file — booking is read-only.
+- Output the CLI's script verbatim; don't paraphrase the GDS commands (any change breaks the agent's paste).

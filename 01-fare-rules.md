@@ -1,404 +1,361 @@
-# oneworld Explorer Fare Rules - Comprehensive Reference
+# oneworld Explorer fare rules: a plain-language guide to Rule 3015
 
-## 1. Product Overview
+This guide restates the oneworld Explorer fare rule, RWR2 Rule 3015 as filed on 27 February 2026, in plain words. It follows the filing paragraph by paragraph.
 
-The **oneworld Explorer** is a continent-based round-the-world fare product offered by the oneworld alliance. Unlike the mileage-based Global Explorer, pricing is determined by:
-- **Cabin class** (Economy / Business / First)
-- **Number of continents** visited (3 to 6)
+The filing is the authority, not this guide. The PDF is `docs/first-party/oneworld-explorer-rule3015-2026-02-27.pdf`, with a text copy next to it (`.txt`). Where this guide and the filing differ, the filing wins. The machine-readable version, holding the exact text of every paragraph and the validator rules that check it, is `rtw/data/rule3015_2026.yaml`.
 
-There is **no overall mileage cap** - the constraint is segment count and per-continent limits.
-
-**Rule reference**: Rule 3015 (oneworld Explorer)
+Cite the filing by its own paragraph ids: `Rule 3015 4(h)`, or several at once, `Rule 3015 4(c), 4(d)`. Sub-items are cited by their paragraph (the USA exception is part of 4(f)). Older material in this repo used a different numbering taken from an earlier version of this guide; that numbering no longer exists.
 
 ---
 
-## 2. Fare Basis Codes
+## 0 Application and other conditions
 
-Format: `[Cabin Letter]ONE[Number of Continents]`
+The fare covers first, business and economy round-the-world and open-jaw travel on services operated by these 16 airlines:
 
-| Prefix | Cabin | Examples |
-|--------|-------|----------|
-| **L** | Economy | LONE3, LONE4, LONE5, LONE6 |
-| **D** | Business | DONE3, DONE4, DONE5, DONE6 |
-| **A** | First | AONE3, AONE4, AONE5, AONE6 |
+| Code | Airline | Code | Airline |
+|------|---------|------|---------|
+| AA | American Airlines | MH | Malaysia Airlines |
+| AS | Alaska Airlines | NU | Japan Transocean Air |
+| AT | Royal Air Maroc | QF | Qantas |
+| AY | Finnair | QR | Qatar Airways |
+| BA | British Airways | RJ | Royal Jordanian |
+| CX | Cathay Pacific | UL | SriLankan Airlines |
+| FJ | Fiji Airways | WY | Oman Air |
+| IB | Iberia | JL | Japan Airlines |
 
-**Important**: The number represents continents, not segments. DONE5 = Business class, 5 continents.
+Carriers limit how many seats they sell at this fare, so it will not be available on every flight. The ticket must be bought before the journey starts.
 
-### DRNE5 / RNE Variants
-The "RNE" suffix appears to be a restricted/non-endorsable variant. Research is inconclusive on exact differences from standard DONE5. When your agent sees DRNE5 instead of DONE5, it may be a regional filing variant - the underlying rules should be identical.
+The price depends on two things: the highest cabin travelled, and the number of continents in the trip. The continent of origin counts, and so does any continent the trip passes through.
 
-### Cabin Class Rule (Critical)
-**Only one cabin class per ticket.** The fare for the highest class used on ANY segment applies to the ENTIRE ticket. You cannot mix business and economy on the same ticket - if even one segment is booked in D class, the whole ticket is priced as DONE.
+| Continents | Economy | Business | First |
+|:---:|:---:|:---:|:---:|
+| 3 | LONE3 | IONE3 or DONE3 | AONE3 |
+| 4 | LONE4 | DONE4 | AONE4 |
+| 5 | LONE5 | DONE5 | AONE5 |
+| 6 | LONE6 | DONE6 | AONE6 |
 
-There is no premium economy fare on oneworld Explorer. Economy tickets allow paid upgrades on individual segments.
+IONE3 is offered from some markets only.
 
----
+Travel between the South West Pacific and Europe/Middle East on a single flight number, or by surface, counts as travelling via Asia. The filing's examples are London to Sydney, Melbourne or Perth, and Doha to Adelaide, Auckland, Canberra, Melbourne, Perth or Sydney. All three continents (South West Pacific, Asia, Europe/Middle East) are counted.
 
-## 3. Continent Definitions
+There are six continents, in three tariff conferences (TC):
 
-oneworld divides the world into **6 continents** mapped to IATA Tariff Conferences:
+| TC | Continents |
+|----|-----------|
+| TC1 | North America, South America |
+| TC2 | Europe/Middle East, Africa |
+| TC3 | Asia, South West Pacific |
 
-### Tariff Conference 2 (TC2)
-| Continent | Includes |
-|-----------|----------|
-| **Europe/Middle East** | All of Europe, Middle East, **Egypt**, Libya, Sudan, Algeria, Morocco, Tunisia, Russia west of Urals, Armenia, Azerbaijan, Georgia, Moldova, Yemen |
-| **Africa** | Sub-Saharan Africa (South Africa, Kenya, etc.) - does NOT include North Africa |
+The filing adds these definitions:
 
-### Tariff Conference 3 (TC3)
-| Continent | Includes |
-|-----------|----------|
-| **Asia** | Japan, China, Hong Kong, Taiwan, SE Asia, India, Russia east of Urals |
-| **South West Pacific (SWP)** | Australia, New Zealand, Fiji, Pacific Islands (Kiribati, Tuvalu, Samoa, New Caledonia, Vanuatu, Tonga, etc.) |
+- Europe/Middle East has two zones. Europe includes Algeria, Morocco, Russia west of the Urals and Tunisia. Middle East includes Egypt, Libya and Sudan.
+- Asia includes Kazakhstan, Kyrgyzstan, Russia east of the Urals, Tajikistan, Turkmenistan and Uzbekistan.
+- North America includes the Caribbean, Central America and Panama.
 
-### Tariff Conference 1 (TC1)
-| Continent | Includes |
-|-----------|----------|
-| **North America** | USA, Canada, **Mexico**, Caribbean, Bermuda, Central America, Panama, **Hawaii** |
-| **South America** | All of South America south of Panama |
+The filing names nothing else, so the tool follows the IATA area map for places it does not mention (see Interpretations).
 
-### Key Classifications to Remember
-- **Egypt (CAI)** = Europe/Middle East (NOT Africa)
-- **Qatar (DOH)** = Europe/Middle East
-- **Jordan (AMM)** = Europe/Middle East
-- **Mexico (MEX)** = North America
-- **Hawaii (HNL)** = North America
-- **Fiji (NAN)** = South West Pacific
-- **Kiribati (TRW)** = South West Pacific
-- **Tuvalu (FUN)** = South West Pacific
-- **Samoa (APW)** = South West Pacific
+The baggage allowance is two checked pieces of 23 kg each; individual carriers may allow more. Passenger expenses are "not permitted". Fare amounts are not in the rule; they are filed in the reservation systems.
 
----
+## 4 Flight application and routings
 
-## 4. Segment Rules
+The fare applies only on flights of the 16 airlines listed under paragraph 0.
 
-### Overall Limit
-- **Minimum**: 3 segments
-- **Maximum**: 16 segments (including surface sectors)
+### 4(a) Oceans
 
-### Per-Continent Limits (after departing origin continent)
-| Continent | Max Flight Segments |
-|-----------|-------------------|
-| Europe/Middle East | 4 |
+The trip must cross both the Atlantic and the Pacific, and each ocean only once.
+
+### 4(b) Direction
+
+Travel must keep going in one direction between TC1, TC2 and TC3, eastbound or westbound. Going back and forth inside a continent is allowed, with one exception: no backtracking between Hawaii and other points in North America.
+
+### 4(c) Where the trip starts and ends
+
+A trip may start anywhere a fare is published and must end at the same point. The exception is an origin-destination surface segment, which is allowed only:
+
+- within the country of origin
+- within the Middle East
+- between the United States and Canada
+- between Hong Kong and China
+- between Malaysia and Singapore
+- within Africa
+- between the Maldives and Sri Lanka or India
+
+So a trip may leave from London and come home to Manchester, or start with a train from Edinburgh to London, because both ends are in the country of origin.
+
+### 4(d) Not via the origin
+
+The trip may not pass through the point of origin along the way.
+
+### 4(e) Intercontinental departures and arrivals
+
+Each continent allows one intercontinental departure and one intercontinental arrival, with these exceptions:
+
+1. North America allows two.
+2. Asia allows two.
+3. Europe/Middle East allows two for travel to, from or via Africa. If the trip goes to and from Europe in both directions, it may not include Mauritius or South Africa.
+
+Africa, South America and the South West Pacific have no exception, so each can be entered and left only once.
+
+### 4(f) The country of origin
+
+The trip may have only one international departure from, and one international arrival into, the country of origin. For a trip starting in the USA, two are allowed when one arrival and departure is a transfer without a stopover. Travel between the USA and Canada does not count as international. No country may have more than four international transfers.
+
+### 4(g) Surface sectors
+
+Surface sectors along the way are allowed, at the passenger's own expense. Surface sectors across an ocean between TC1 and TC2, or between TC1 and TC3, are not allowed. The exception is a trip starting in the South West Pacific, which may use one such ocean surface sector.
+
+### 4(h) Number of segments
+
+The whole trip must have at least 3 and at most 16 segments. Surface segments between any two airports count toward the 16, including a change of airport in the same city (arriving at Narita and leaving from Haneda, for example).
+
+Flights within each continent are limited:
+
+| Continent | Flights within the continent |
+|-----------|:---:|
 | Africa | 4 |
 | Asia | 4 |
-| South West Pacific | 4 |
-| North America | **6** |
+| Europe/Middle East | 4 |
+| North America | 6 |
 | South America | 4 |
+| South West Pacific | 4 |
 
-### What Counts as a Segment
-- **Flight segment**: A direct flight between two airports (may include technical stops en route)
-- **Surface segment**: Landing at one airport and departing from a different airport by ground transport. **Surface segments count toward the 16-segment limit and per-continent limits.**
+These limits count flights only. A surface sector uses one of the 16 segments but not one of these.
 
-### Intercontinental Departures/Arrivals
-- Only **one intercontinental departure** and **one intercontinental arrival** permitted in each continent
-- **Exceptions** (Rule 3015 §4(e)):
-  - **Two** permitted in North America
-  - **Two** permitted in Asia (unconditional since April 2025 update; previously required SWP↔EU_ME bridge)
-  - **Two** permitted in Europe/Middle East for travel to/from/via Africa (if both IC flights are Africa↔Europe Zone, SA and Mauritius excluded)
-  - **Two** permitted for US-origin when one arrival-departure is a transfer without stopover (§4(f))
+### 4(i) City pairs
 
----
+The same city pair may not be flown twice in the same direction. Tokyo to Taipei and later Taipei to Tokyo is fine; Tokyo to Taipei twice is not.
 
-## 5. Direction of Travel & Ocean Crossings
+### 4(j) Codeshares and affiliated airlines
 
-### Continuous Forward Direction
-Travel must be in a **continuous forward direction** between Tariff Conferences: TC1 - TC2 - TC3 (or reverse). You choose eastbound or westbound and must maintain that direction between TCs.
+A flight sold under the code of one of the 16 airlines and operated by one of them is allowed. Other codeshares are not, except Qantas flights operated by Jetstar (JQ) and Qantas flights operated by Alliance Airlines (QQ).
 
-### Within a Continent
-**Backtracking within a continent is permitted** (with some exceptions - see below).
+These affiliated airlines may also be used:
 
-### Ocean Crossings
-- Must cross both the **Atlantic** and **Pacific** oceans
-- Only **one crossing of each ocean** is permitted
-- Ocean crossings must be **flown** (not surface sectors)
-- **Exception**: For itineraries originating in SWP, one transoceanic surface sector between TC1-TC2 or TC1-TC3 is permitted
+| Airline | Affiliates |
+|---------|-----------|
+| Alaska Airlines | Horizon Air, SkyWest Airlines |
+| American Airlines | American Eagle (operated by Envoy Air, Piedmont Airlines, PSA Airlines, Republic Airways, SkyWest Airlines) |
+| British Airways | BA CityFlyer, BA Euroflyer |
+| Fiji Airways | Fiji Link |
+| Finnair | Nordic Regional Airlines |
+| Iberia | Air Nostrum, Iberia Express |
+| Japan Airlines | J-Air, Hokkaido Air System, Japan Air Commuter |
+| Qantas | QantasLink operated by Airlink, Eastern Australia, National Jet Systems, Network Aviation, Sunstate Airlines |
+| Royal Air Maroc | Royal Air Maroc Express |
 
-### Backtracking Exceptions
-- **Hawaii**: Backtracking between Hawaii and other points in North America is NOT permitted
-- **Alaska**: Only one flight TO Alaska and one flight FROM Alaska permitted
+Ground transport run by or for British Airways or Qantas cannot be part of the ticket.
 
----
+### 4(k) USA and Canada coast to coast, and Alaska
 
-## 6. Stopover Rules
+Within the USA and Canada, only one nonstop or single-plane transcontinental flight is allowed. A transcontinental flight is one between a state in column A and a state in column B:
 
-### Definition
-- **Stopover**: More than 24 hours between scheduled arrival and departure
-- **Transfer/Transit**: 24 hours or less between flights
+| Column A | Column B |
+|----------|----------|
+| Arizona, California, Nevada, Oregon, Washington | Connecticut, Florida, Georgia, Indiana, Kentucky, Maryland, Massachusetts, Michigan, New Jersey, New York, North Carolina, Ohio, Pennsylvania, South Carolina, Tennessee, Virginia, Washington DC |
 
-### Requirements
-- **Minimum**: 2 stopovers required in the entire itinerary
-- **Origin continent limit**: Maximum 2 stopovers in continent of origin
-- **Country of origin**: Maximum 1 stopover per direction in the country of origin
+Only one flight into Alaska and one flight out of Alaska are allowed.
 
-### Multiple Stopovers at Same City
-- You can stop at the same place up to **4 times** (5 in North America)
-- No restriction on multiple stopovers at the same place (except point of origin)
+### 4(l) Within Australia
 
-### Return to Origin
-- You **cannot return to your country of origin** until the end of the journey
-- **Exception**: US-origin passengers may transit the USA once without a stopover
+Only one nonstop or single-plane flight is allowed between the points of each of these four sets:
 
----
+- Broome (BME) and Brisbane, Melbourne or Sydney
+- Darwin (DRW) and Canberra, Melbourne or Sydney
+- Karratha (KTA) and Brisbane, Melbourne or Sydney
+- Perth (PER) and Brisbane, Canberra, Cairns, Sydney or Melbourne
 
-## 7. Surface Sector Rules
+There is no exception for any origin.
 
-### Permitted Surface Sectors
-- Intermediate surface sectors are permitted **at the passenger's expense**
-- Surface sectors between the following pairs do NOT count toward segment limits (origin-destination exception):
-  - Within country of origin
-  - Within Middle East
-  - USA / Canada
-  - Hong Kong / China
-  - Malaysia / Singapore
-  - Within Africa
-  - Maldives / Sri Lanka / India
+## 5 Reservations and ticketing
 
-### Prohibited Surface Sectors
-- **First segment cannot be a surface sector** — the itinerary must begin with a flown segment. The ticket origin is defined by the departure point of the first flight. (Source: oneworld booking rules, confirmed via FlyerTalk community)
-- **Transoceanic surface sectors** between TC1-TC2 and TC1-TC3 are **NOT permitted**
-- Exception: SWP-origin itineraries may have one transoceanic surface sector
+### 5(a) Reservations and ticketing deadlines
 
-### Avoiding Wasted Segments
-Surface segments like LGA-JFK or LHR-LGW waste a segment. Strategy: find routing where such segments are eliminated.
+The first international flight and every flight before it must be reserved before the trip starts. Later segments may be left open-dated.
 
----
+The ticket must then be issued by these deadlines:
 
-## 8. City Pair Restrictions
+| Reserved | Ticket by |
+|----------|-----------|
+| 29 or more days before departure | 25 days before departure |
+| 8 to 28 days before departure | 3 days after reserving, or 7 days before departure, whichever comes first |
+| 7 days or less before departure | 24 hours after booking, and no later than one hour before departure |
 
-- **Same city pair cannot be flown more than once in the same direction**
-- This means NRT-TPE and TPE-NRT are fine (different directions), but NRT-TPE twice is not
+The booking must carry the element `OSI YY OW RTW`, or the reservation may be cancelled.
 
----
+### 5(b) Booking codes
 
-## 9. Australia-Specific Restrictions
-
-Only **one nonstop/single-plane service flight** permitted between specific city pairs:
-- BNE/CBR/CNS/SYD/MEL ↔ PER
-- CBR/MEL/SYD ↔ DRW
-- BNE/MEL/SYD ↔ BME/KTA
-
-Exceptions apply for Perth and New Zealand origins with specific Africa connections.
-
----
-
-## 10. North America Transcontinental Restrictions
-
-- Only **one nonstop transcontinental flight** permitted within USA/Canada (defined as travel between Eastern and Western state groupings)
-- Only one flight to Alaska and one from Alaska
-- No backtracking between Hawaii and mainland
-
----
-
-## 11. Northern/Southern Hemisphere Revisit Rule
-
-- Northern hemisphere continents can be visited **twice**
-- Southern hemisphere continents can be visited **only once**
-- To revisit a northern continent, you must travel to its **southern hemisphere neighbor** and return
-- You can stopover in the northern continent both before and after traveling south
-
-### Europe/Middle East Zone Rule
-If both intercontinental flights are between Africa and the Europe Zone, then **South Africa and Mauritius cannot be included** in the itinerary.
-
----
-
-## 12. Ticket Validity & Stay Requirements
-
-- **Maximum stay**: 12 months from departure (return travel from last stopover must commence within 12 months)
-- **Minimum stay**: 10 days
-- Airlines allow booking up to 1 year in advance
-- Date changes are free (don't trigger re-pricing after first flight departure)
-
----
-
-## 13. Booking Classes (Rule 3015 §5(b))
-
-### Booking Codes (oneworld Explorer Rule 3015, 27 FEB 2026 filing)
-| Carrier / flights | First (AONE*) | Business (DONE*) | Business (IONE3) | Economy (LONE*) |
-|-------------------|:---:|:---:|:---:|:---:|
-| AA BA CX MH QF QR | A | D | I | L |
-| AS AT FJ IB RJ UL | D | D | I | L |
-| AY International flights | D | D | I | L |
-| AY Domestic flights | Y | Y | Y | L |
-| JL International flights | A | D | I | L |
-| NU International flights | E | E | E | L |
-| JL NU Domestic Flights | A | D | I | L |
+| Carrier and flights | First (AONE) | Business (DONE) | Business (IONE3) | Economy (LONE) |
+|---------------------|:---:|:---:|:---:|:---:|
+| AA, BA, CX, MH, QF, QR | A | D | I | L |
+| AS, AT, FJ, IB, RJ, UL | D | D | I | L |
+| AY international flights | D | D | I | L |
+| AY domestic flights | Y | Y | Y | L |
+| JL international flights | A | D | I | L |
+| NU international flights | E | E | E | L |
+| JL and NU domestic flights | A | D | I | L |
 | WY | A | D | I | L |
 
-Premium Economy (economy column): AA **P**; BA World Traveller Plus and IB Premium Economy **T**; CX QF **R**; JL NU **E**; RJ **W**.
+Premium economy codes (used with the paragraph 12 surcharge): AA P; BA World Traveller Plus and IB T; CX and QF R; JL and NU E; RJ W.
 
-NOTE (verbatim): "For flights where First or Business Class is not offered or available, passengers may travel in a lower class, in the applicable booking code for that lower class. Where the applicable booking class for the lower class is not available, passengers travelling on First Class fares may book Y Class. Passengers travelling on DONE* Business Class fares may book B Class (except AA) or H Class on AA. The fare for the highest class used applies, without compensation."
+Where first or business is not offered or not available on a flight, the passenger may travel in a lower cabin, in that cabin's own booking code. If that code is not available either, first-class passengers may book Y, and DONE business passengers may book B (any carrier except AA) or H (on AA). The fare for the highest class used still applies, with no refund for the lower cabin.
 
-EXCEPTION (verbatim): "For services within the Middle East, where no Business Class is offered, Business Class passengers may book and travel in A Class on QR, subject to availability. This provision does not apply on any flight where Business Class exists but is unavailable for booking."
+For services within the Middle East with no business cabin, business passengers may book and fly in A class on Qatar Airways, if available. This does not apply where business exists but is sold out.
 
-Group booking codes (group travel section, ticketing carrier's group policy applies; all of AA/AS/AT/AY/BA/CX/FJ/IB/JL/MH/NU/QF/QR/RJ/UL/WY): Business **I**, Economy **G**.
+So business on this fare books D on every carrier, AA included, except Finnair domestic (Y) and NU international (E). H on AA and B elsewhere are fallbacks only. A trip may mix cabins this way; it is priced on the highest cabin used.
 
-Summary for DONE* Business Class fares:
-- Primary booking class: **D** (every carrier except AY domestic = Y and NU international = E)
-- If D is not offered or not available: book the lower (economy) cabin's own code, **L**, first
-- If L is also unavailable: **B** class (except on American Airlines); on American Airlines: **H** class
-- The fare for the highest class used applies, without compensation for downgrade
+## 6 Minimum stay
 
-Summary for AONE* First Class fares:
-- Primary booking class: **A** on AA/BA/CX/MH/QF/QR/JL/WY; **D** on AS/AT/FJ/IB/RJ/UL and AY international; **Y** on AY domestic; **E** on NU international
-- If the First code is not offered or not available: book the lower cabin's own code (business **D**, or **I** where that applies)
-- If that is also unavailable: **Y** class on any carrier
+There is no minimum stay, except for fares that start in TC1 (North or South America). For those, the last international sector must start at least 10 days after the first international sector started.
 
-### Key Carrier Booking Classes (Business)
-| Airline | Business Classes |
-|---------|-----------------|
-| Qatar Airways (QR) | D, J, C, I, R |
-| British Airways (BA) | D, J, C |
-| Qantas (QF) | D, J, C |
-| Cathay Pacific (CX) | D, J, C |
-| Japan Airlines (JL) | D, J, C |
-| American Airlines (AA) | D, J (note: H class fallback for DONE) |
-| Fiji Airways (FJ) | D, J |
-| Royal Jordanian (RJ) | D, J, C |
+## 7 Maximum stay
 
----
+Return travel from the last stopover point must start no later than 12 months after departure.
 
-## 14. Changes & Cancellations
+## 8 Stopovers
 
-### Ticketed Point Changes (airports, connection changes)
-- USD 125 fee per change event
-- Add-ons recalculated
+Stopovers are allowed. The trip needs at least 2, and may have at most 2 in the continent of origin. The filing sets no other stopover limit.
 
-### Non-Ticketed Point Changes (dates, airline substitution)
-- No change fee (possible service fee)
-- May trigger re-price if made before departure and first segment affected
+## 9 Transfers
 
-### Capacity Changes
-- **Adding continents / upgrading class**: No fee; must pay recalculated fare
-- **Downgrading class**: No refund, USD 125 fee
+Unlimited online and interline transfers are allowed between the 16 airlines.
 
-### Cancellation
-- Fee applies; can cancel anytime
+## 10 Combinations
 
----
+Add-ons are not allowed, and the fare cannot be combined with other fares.
 
-## 15. Eligible Airlines (Current oneworld Members, as of 2025-2026)
+## 12 Premium economy surcharges
 
-### Full Members
-1. American Airlines (AA)
-2. British Airways (BA)
-3. Cathay Pacific (CX)
-4. **Fiji Airways (FJ)** - joined April 1, 2025
-5. Finnair (AY)
-6. Iberia (IB)
-7. Japan Airlines (JL)
-8. Malaysia Airlines (MH)
-9. Qantas (QF)
-10. Qatar Airways (QR)
-11. Royal Air Maroc (AT)
-12. Royal Jordanian (RJ)
-13. S7 Airlines (S7)
-14. SriLankan Airlines (UL)
+Economy passengers may fly in the premium economy cabin of AA, CX, IB, JL, NU, QF or RJ, or BA World Traveller Plus, by paying a charge per flight:
 
-**Note**: LATAM Airlines left oneworld in 2020 and joined SkyTeam. They are NOT eligible for oneworld Explorer tickets. This critically limits South America routing to connections via AA (MIA hub), BA, IB, or QR.
+| Flights | Charge |
+|---------|-------:|
+| South West Pacific to Africa, or to Europe/Middle East | USD 1,900 |
+| Australia to North America, or to South America | USD 1,700 |
+| South West Pacific (other than Australia) to North America, or to South America | USD 1,450 |
+| South East Asia to the South Asian subcontinent, or to Japan/Korea | USD 350 |
+| Within South East Asia, within Australia, within the South West Pacific (except New Zealand to French Polynesia), within the Middle East | USD 250 |
+| New Zealand to French Polynesia | USD 605 |
+| French Polynesia to North America, or to South America | USD 845 |
+| All other flights | USD 950 |
 
-### Affiliate Airlines (relevant)
-- **Fiji Link** - oneworld affiliate; extends network to Pacific islands including domestic Fiji routes plus Tonga, Samoa, Tuvalu, Vanuatu
-- Alaska Airlines (AS) - can be used on certain routes
+Book premium economy in P on AA, T on BA and IB, E on JL and NU, R on CX and QF, and W on RJ. The charge shows as a Q amount in the fare calculation after the flight it applies to. Child and infant discounts apply to it.
 
-### Note on Fiji Airways/Fiji Link
-Fiji Airways became a **full oneworld member on April 1, 2025** (previously oneworld Connect from 2018). Fiji Link as an affiliate extends to: Suva, Nadi, Labasa, Taveuni, Kadavu domestically; plus Tonga, Samoa, Tuvalu, Vanuatu regionally.
+## 15 Sales restrictions
 
----
+The ticket must be issued on the stock of AA, AS, AT, AY, BA, CX, FJ, IB, JL, MH, QF, QR, RJ, UL or WY. NU flies on the fare but cannot issue it.
 
-## 16. Continent Counting Rules
+When the trip includes a Qantas-coded flight operated by Jetstar, IB and WY stock cannot be used.
 
-- You pay per continent **visited**, including your origin continent
-- Even technical plane stops count (e.g., London-Sydney stopping in Singapore = you pay for Asia)
-- Non-stop trans-Asia flights (e.g., London-Perth) still charge for Asia continent
-- The continent of origin always counts as one of your continents
-- **Transits count as continent visits**: Even a 2-hour connection in Singapore counts Asia as visited for pricing purposes
+A ticket to, from or via Cuba may not include flights on American Airlines, American Eagle (Envoy Air, Piedmont Airlines, PSA Airlines, Republic Airways, SkyWest Airlines), Alaska Airlines or Horizon Air, because of US government restrictions. AA and AS will not honour such a ticket.
 
----
+The filing says nothing about which airline flies the first segment. Qatar Airways is a permitted ticket stock like the others. (oneworld's own website currently says a trip cannot begin through Doha on Qatar Airways; see Practical notes.)
 
-## 17. No Mileage Cap (oneworld Explorer)
+## 16 Voluntary changes, rerouting and penalties
 
-- oneworld Explorer has **NO maximum mileage limit** - it is purely continent-based
-- The **Global Explorer** (different product) IS distance-based with mileage caps
-- **Known bug**: The online booking tool sometimes erroneously applies the 34,000-mile Global Explorer limit to oneworld Explorer itineraries. **Workaround**: Book by phone through AA RTW desk (+1 800 843 3000) or a travel agent
+The fees below may be waived for the certified death or illness of the passenger, an immediate family member or a travelling companion. Local service fees may apply to any rebooking, rerouting, reissue or refund.
 
----
+### 16(a) Rebooking and rerouting
 
-## 18. Open Jaw Rules
+Before departure:
 
-### Origin-Destination Open Jaw
-The ticket requires returning to the same origin point, BUT surface segments are permitted within specific geographic regions:
+- Changes are allowed if the ticketed points stay the same. If the first flight is changed and fares have gone up since the ticket was issued, the difference is charged. If fares have gone down, nothing is refunded.
+- Changing ticketed points costs USD 125 per transaction, plus the fare difference if fares have gone up. Nothing is refunded if they have gone down.
 
-| Open Jaw Between | Permitted? |
-|------------------|-----------|
-| Within country of origin | YES |
-| Within the Middle East | YES |
-| Between USA and Canada | YES |
-| Between Hong Kong and China | YES |
-| Between Malaysia and Singapore | YES |
-| Within Africa | YES |
-| Between Maldives and Sri Lanka/India | YES |
-| Between any other countries | NO |
+After departure:
 
-### Intermediate Open Jaws
-Intermediate surface sectors (landing at one airport, departing from another en route) are always permitted. They count as one of the 16 segments.
+- Changes are allowed if the ticketed points stay the same.
+- Changing ticketed points costs USD 125 per transaction.
+- A no-show must be rebooked, at USD 125.
+- If a reroute adds continents, the ticket is recalculated and may be reissued at any Explorer fare whose rules the new trip meets (the rules on using it after travel has started are set aside). The rerouting fee applies when the new fare is the same or lower. Nothing is refunded. A higher fare is handled as an upgrade under 16(c).
+
+### 16(b) Cancellations and refunds
+
+- After the ticket is issued, cancelling or not showing up forfeits 10% of the fare on economy, and 5% on business or first.
+- If a visa or entry permit is refused, the fare is refunded in full on proof from the authority.
+- A partly used ticket refunds the fare paid minus the fare for the travel used, less the fee above.
+- Tickets sold in Venezuela must be refunded through the original issuing office there.
+
+### 16(c) Upgrading
+
+- Economy can be upgraded to a higher-tier Explorer fare, or to business or first, without a fee. Business can go to a higher tier or to first, and first to a higher tier, also without a fee.
+- Upgrading single flights to business or first is not allowed.
+- The fare may at any time be used as credit toward a higher fare from the point of origin, if that fare's conditions are met, with no fee. Reissued tickets are endorsed `NON REF/ XXX`, where XXX is the Explorer fare basis, and the original non-refundable amount stays non-refundable. If the upgraded ticket is later cancelled, the original fee applies.
+
+## 18 Ticket endorsements
+
+### 18(a) Fare basis codes
+
+First AONE, business IONE3 or DONE, economy LONE, followed by the number of continents.
+
+### 18(b) Endorsement
+
+The original and any reissued ticket must carry "Valid on oneworld only / non ref" in the endorsement box.
+
+## 19 Children
+
+- An accompanied child aged 2 to 11 pays 75% of the fare (fare basis plus CH).
+- An infant under 2 without a seat pays 10% (fare basis plus IN).
+- If an infant turns 2 during the trip, a child ticket must be bought for the whole journey.
+- For travel starting in Russia, an infant must have a seat: a child fare is required for the whole journey.
+- Unaccompanied children are not accepted on this fare.
+
+## 20, 21, 22 Discounts
+
+No tour conductor discounts (20), no agent discounts (21), and no other discounts (22).
+
+## 26 Group travel
+
+Groups may use the fare in business or economy only. A group needs at least 10 passengers, with a maximum of 30 in economy or 15 in business, and must travel together for the whole trip. There are no eligibility or documentation requirements. Names cannot be changed or added after the ticketing deadline. The ticketing carrier's group policy applies, and group booking codes are I for business and G for economy.
 
 ---
 
-## 19. Additional Rules
+## Not in the filing
 
-### QR as First Carrier (Booking Tool Limitation — NOT in Rule 3015)
-- The **oneworld online booking tool (xONEx) cannot issue tickets starting with QR** as the first carrier
-- This is **not** a fare rule — QR is listed as permitted ticket stock in Rule 3015 §15 alongside all other carriers
-- **Workaround**: Book via AA RTW desk (+1 800 843 3000) or a travel agent, who can manually set the validating carrier
-- QR can operate the first segment when another carrier (e.g., AA) is set as the validating carrier in the GDS
+Earlier versions of this guide, and of the tool, stated limits that the 27 February 2026 filing does not contain. None of these is a rule:
 
-### PNR Requirement
-- **OSI YY OW RTW** must be inserted into the PNR to avoid reservation cancellation
+- A limit on stopovers in each direction in the country of origin. Paragraph 8 has only the two limits above.
+- A cap on how many times one city may be visited. 4(i) only stops the same city pair being flown twice in the same direction.
+- A ban on coming back into the country of origin in the middle of the trip. What the filing limits is passing through the origin point itself (4(d)) and the international departures and arrivals of the origin country (4(f)).
+- A ban on starting with a surface segment. 4(c) allows one within the country of origin.
+- A 10-day minimum stay for every origin. Paragraph 6 applies it to TC1 origins only.
+- A 365-day maximum. Paragraph 7 says 12 months.
+- Surface sectors counting toward the per-continent flight limits. 4(h) counts them toward the 16 only.
+- Any rule about which airline flies the first segment.
+- AA business booking in H. AA books D like the other carriers; H is only its fallback (5(b)).
+- Any doubt about Iberia Express, which 4(j) lists as an Iberia affiliate.
+- A mileage limit. The fare is priced by continents and has none (the separate Global Explorer product is mileage-based).
+- The 2023 filing's limit on Qantas flights within the USA, and its exception to 4(l) for trips starting in Perth or New Zealand. Both were removed in 2026.
 
-### Children and Infants
-| Category | Discount |
-|----------|---------|
-| Child (2-11 years) with seat | **75% of adult fare** |
-| Infant (under 2) without seat | **10% of adult fare** |
-| Unaccompanied minors | **NOT accepted** |
+## Practical notes (not fare rules)
 
-### Guam Classification
-- **Guam = Asia (TC3 South East Asia sub-area)**, NOT North America, despite being a US territory
+These come from first-party sources other than the filing. They describe how to book, not what the fare allows.
 
-### International Transfer Limit
-- Maximum **4 international transfers** from any single country
-- USA-Canada is NOT counted as international for this rule
+- Reservation systems do not price this fare automatically in Amadeus or Galileo, so the agent has to name the fare. The Qantas fare-products card lists "Auto-pricing available: No" for Amadeus and Galileo and "Yes" for Sabre. The Qantas quick-reference card gives the entries: display the fares with `FQDSYDSYD/VRW/10APR` and price with `FXP/S2RW/A-LONE4` in Amadeus, where "'2' refers to the 1st flight sector in the itinerary" and the fare basis is the ticket's own; `FQ@LONE4` in Galileo; `WPRW` in Sabre. Source: Qantas, `docs/first-party/qantas-oneworld-fare-products.pdf` and `docs/first-party/qantas-oneworld-quick-reference-guide.pdf`. Both cards are older than the 2026 filing (their carrier lists include airlines that have since left oneworld), so use them for these entries only, never for the rules.
+- oneworld's Round the World page says, in its FAQ "Where Can I Fly With Round The World?": "Currently, it is not possible to begin your itinerary through Doha Hamad International Airport (DOH) through oneworld member Qatar Airways." Source: https://www.oneworld.com/round-the-world (checked 13 December 2026). This is not in the fare rule, so the tool warns when a trip starts on Qatar Airways but does not reject it.
+- The validator's practical checks, which warn but never fail a ticket, are listed with their sources under `practical_checks` in `rtw/data/rule3015_2026.yaml`.
 
-### Premium Economy
-- No separate Premium Economy fare tier on oneworld Explorer
-- Economy passengers can pay a per-segment surcharge (shown as "-Q-" in fare calculation) to fly Premium Economy on select carriers (AA, BA, CX, IB, JL, QF)
+## Interpretations
 
----
+Where the text allows more than one reading, the tool uses these. Each is recorded, with its evidence, under `interpretations` in `rtw/data/rule3015_2026.yaml`.
 
-## 20. Key "Gotcha" Rules Summary
-
-| Rule | Detail |
-|------|--------|
-| Egypt is NOT Africa | Egypt = Europe/Middle East continent |
-| Mexico is NOT South America | Mexico = North America continent |
-| Guam is NOT North America | Guam = Asia (TC3 South East Asia) |
-| Hawaii backtracking banned | Cannot return to US mainland after going to Hawaii |
-| Surface sectors count | Surface sectors count toward 16-segment and per-continent limits |
-| No mileage cap | oneworld Explorer has NO mileage limit (unlike Global Explorer) |
-| Highest class = whole ticket price | One business class segment on an economy ticket = whole ticket repriced to business |
-| First carrier cannot be QR | Qatar Airways cannot be the first flight |
-| Transit counts as continent visit | Even a 2-hour connection counts the continent for pricing |
-| No Premium Economy tier | PE is a per-segment surcharge on Economy |
-| 10-day minimum stay | Must be away at least 10 days |
-| AA business = D (H is only fallback) | All carriers book business in **D**, including AA. H is AA's *fallback* class when D is sold out (other carriers fall back to B). See §13. |
-
----
+- 4(l): the four Australian sets are separate, one flight allowed in each. Broome and Karratha are different sets, and no origin is exempt.
+- 0: surface travel between the South West Pacific and Europe/Middle East adds Asia, exactly as a single flight number does.
+- 4(h): surface sectors, including airport changes, count toward the 16 segments but not toward the per-continent flight limits.
+- 4(c) with 4(h): an origin-destination surface segment gives the same counts and verdict whether it is entered as a surface segment or as an open jaw. The text supports counting it toward the 16, since 4(c) calls it a surface segment. It never counts toward a per-continent flight limit.
+- 4(k): a flight within Alaska is neither a flight to Alaska nor a flight from Alaska.
+- 4(a) with 4(g): the one ocean surface sector allowed for a South West Pacific origin counts as that ocean's crossing.
+- 4(d): travel via the origin point is a violation. The USA exception belongs to 4(f) and does not lift 4(d).
+- 6: the minimum stay applies to TC1 origins only, measured from the start of the first international sector to the start of the last. The Qantas fare-products card says the same ("Originating the Americas: 10 days. All other: none").
+- 7: 12 months means 12 calendar months (the same date a year later), not 365 days.
+- 15: the stock list, the Jetstar stock exception and the Cuba restriction are all checked.
+- 0: Guyana, Suriname and French Guiana are counted as South America. The filing does not name them.
+- 0: Yekaterinburg (SVX), Chelyabinsk (CEK) and Vorkuta (VKT) are kept in Europe/Middle East as current behaviour, an interpretation kept from earlier releases. The filing says only "Russia west of the Urals" and "Russia east of the Urals", the IATA First Schedule uses the same words, and neither names these cities. Other Russian airports are split at 60 degrees east.
+- 0: Guam, the Marshall Islands, Micronesia, the Northern Mariana Islands and Palau are counted as Asia, following the IATA area map.
+- 4(e): in item 3, "Europe" means the Europe zone, so a Middle East connection does not bring in the South Africa and Mauritius ban.
+- 8: the filing does not define a stopover. The tool uses the usual meaning, a stay of more than 24 hours, and trusts each segment's stopover or transit label.
+- 8: an older Qantas quick-reference card adds a limit of one stopover in each direction in the country of origin. The 2026 filing does not have it, and the card lists airlines that have since left oneworld, so the limit is not applied.
 
 ## Sources
 
-- [oneworld Explorer Rule 3015 (official PDF)](https://www.oneworld.com/images/faqs/oneworldFAQPDF.pdf)
-- [FlyerTalk oneworld Explorer User Guide](https://www.flyertalk.com/forum/oneworld/2008084-oneworld-explorer-user-guide.html)
-- [Australian Frequent Flyer Guide](https://www.australianfrequentflyer.com.au/oneworld-explorer-rtw-guide/)
-- [Qantas Quick Reference Guide](https://www.qantas.com/content/dam/qac/oneworld-clue-cards/oneworld-quick-reference-guide.pdf)
-- [Qantas Rule 3015 (April 2025 update)](https://www.qantas.com/content/dam/qac/products-and-network/oneworld-explorer-16Apr2025.pdf)
-- [oneworld RTW page](https://www.oneworld.com/round-the-world)
+- oneworld Explorer RWR2 Rule 3015, filed 27 February 2026: `docs/first-party/oneworld-explorer-rule3015-2026-02-27.pdf` (MD5 614f6354fc830616487bd9b86d80afee) and its text copy `docs/first-party/oneworld-explorer-rule3015-2026-02-27.txt`. This replaces the earlier filing, which has been removed from the repo.
+- Qantas, oneworld fare products card and oneworld Explorer quick-reference guide (`docs/first-party/`), used only for the practical notes and the interpretations that cite them.

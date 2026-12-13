@@ -1,8 +1,10 @@
 # The Definitive oneworld Explorer RTW Booking Playbook (2026)
 
-**Synthesized from**: 50+ FlyerTalk threads, 2,500+ community posts, academic RM research, IATA Rule 3015, real booking data, and ExpertFlyer testing. Everything a first-timer or experienced RTW booker needs to maximize success, avoid blocks, and optimize cost.
+**Synthesized from**: 50+ FlyerTalk threads, 2,500+ community posts, academic RM research, the oneworld Explorer Rule 3015 filing dated 27 Feb 2026, real booking data, and ExpertFlyer testing. Everything a first-timer or experienced RTW booker needs to maximize success, avoid blocks, and optimize cost.
 
 **Last updated**: 2026-03-30
+
+> **Rule check (Dec 2026):** every statement here about what the fare allows, forbids, requires or counts was checked against the oneworld Explorer Rule 3015 filing dated 27 Feb 2026 and cites its paragraph ids (for example `Rule 3015 16(a)`). Desk, airline, availability and pricing advice is practice from the community sources named, not rule.
 
 ---
 
@@ -58,15 +60,25 @@ Fares are filed in local currency and converted at the prevailing exchange rate.
 
 ### Rule 3015 Core Constraints
 
-| Rule | Limit |
-|------|-------|
-| Maximum segments | 16 (including surface sectors) |
-| Per-continent segments | 4 (6 for North America) |
-| Intercontinental departures | 1 per continent (exceptions exist) |
-| Stopovers per continent | 2 (after departing origin continent) |
-| Direction of travel | Continuous forward between Tariff Conferences (TC1/TC2/TC3) |
-| Backtracking | Cannot return to a previously visited TC (with defined exceptions) |
-| Return to origin | Must return to origin city |
+| Rule | Limit | Rule 3015 |
+|------|-------|-----------|
+| Segments | 3 to 16 for the whole journey, surface segments between any 2 airports included | 4(h) |
+| Flights within one continent | 4 (6 in North America); counts free flight segments only, not surface sectors | 4(h) |
+| Ocean crossings | Travel must cross the Atlantic and the Pacific, once each | 4(a) |
+| Direction of travel | Continuous forward direction between TC1, TC2 and TC3 | 4(b) |
+| Backtracking | Allowed within a continent, except between Hawaii and other points in North America | 4(b) |
+| Intercontinental arrivals/departures | One of each per continent; two in North America; two in Asia; two in Europe/Middle East for travel to/from/via Africa (if travel is to/from Europe in both directions, no Mauritius/South Africa) | 4(e) |
+| Country of origin | One international departure and one international arrival (USA origin: two, when one arrival-departure is a transfer without stopover; USA-Canada travel is not international) | 4(f) |
+| International transfers | "No more than 4 international transfers from the one country permitted" | 4(f) |
+| Stopovers | At least 2 in total; at most 2 in the continent of origin; no other per-continent stopover limit | 8 |
+| Same city pair | Not flown more than once in the same direction | 4(i) |
+| Return to origin | End where you started, except for origin-destination surface segments in the listed zones (within the country of origin, within the Middle East, USA-Canada, HKG-China, Malaysia-SIN, within Africa, Maldives-Sri Lanka/India); travel may not be via the point of origin | 4(c), 4(d) |
+| Surface sectors | Intermediate surface allowed; no transoceanic surface TC1-TC2 or TC1-TC3, except one for journeys originating in the South West Pacific | 4(g) |
+| USA/Canada | One nonstop or single-plane transcontinental flight (between the column A and column B states); one flight to and one from Alaska | 4(k) |
+| Within Australia | One nonstop flight within each listed set (BME-BNE/MEL/SYD, DRW-CBR/MEL/SYD, KTA-BNE/MEL/SYD, PER-BNE/CBR/CNS/SYD/MEL) | 4(l) |
+| Minimum stay | Fares from TC1 (the Americas) only: the last international sector starts at least 10 days after the first international sector | 6 |
+| Maximum stay | Return travel from the last stopover must start no later than 12 months after departure | 7 |
+| Continents | Fare set by the highest class flown and the number of continents, including origin and continents transited; South West Pacific to Europe/Middle East on one flight number or by surface counts Asia too | 0 |
 
 ### First Segment Strategy
 
@@ -78,7 +90,7 @@ The first segment is the most important segment on the ticket. It must be:
 
 **The Oslo standard**: OSL-HEL on Finnair. Operates multiple times daily, good D-class availability, ultra-low YQ, connects to the entire AY long-haul network from Helsinki.
 
-**Why this matters**: Flying the first segment permanently locks your base fare. If you delay and the fare increases before you fly it, any change to the first segment triggers repricing at the new (higher) rate. One FlyerTalk user reported a $6,000+ repricing hit from changing their first segment date before flying it.
+**Why this matters**: Flying the first segment permanently locks your base fare. If you delay and the fare increases before you fly it, any change to the first segment costs the difference to the new (higher) fare (Rule 3015 16(a) item 1a). One FlyerTalk user reported a $6,000+ repricing hit from changing their first segment date before flying it.
 
 ### Carrier Selection: The YQ Hierarchy
 
@@ -122,7 +134,7 @@ The **marketing carrier** (2-letter code on your ticket) determines YQ, not the 
 
 ### Plating Carrier Decision
 
-The plating (validating) carrier determines YQ across the ENTIRE ticket. This is the airline whose ticket stock is used.
+The plating (validating) carrier determines YQ across the ENTIRE ticket. This is the airline whose ticket stock is used. The rule limits the choice to AA/AS/AT/AY/BA/CX/FJ/IB/JL/MH/QF/QR/RJ/UL/WY stock (not NU), and rules out IB and WY stock when a Jetstar-operated QF flight is on the ticket (Rule 3015 15). A ticket touching Cuba may not include AA/American Eagle or AS/Horizon flights at all (Rule 3015 15).
 
 | Plating Carrier | Total YQ (16-seg DONE4) | Flexibility | How to Book |
 |----------------|------------------------|-------------|-------------|
@@ -146,7 +158,7 @@ UK Air Passenger Duty (APD) adds GBP 244-253 per premium-class departure from a 
 
 **Strategies**:
 1. Originate from Oslo (saves base fare + APD)
-2. If routing through LHR mid-trip, keep ground time under 24 hours (transit, not stopover)
+2. If routing through LHR on the way out or back, keep ground time under 24 hours (transit, not stopover). A European-origin ticket can touch the UK only near the start or the end, or around a side trip to Africa: the Atlantic may be crossed only once (Rule 3015 4(a)) and each continent gets one intercontinental arrival and departure, two for Europe/Middle East with Africa travel (4(e)). A UK-origin ticket may not pass back through the UK at all (4(d), 4(f))
 3. If a UK stopover is unavoidable, depart on a short-haul European segment (Band A = GBP 32) rather than long-haul (Band B/C = GBP 244-253)
 4. Fly INTO the UK as your arrival point, never depart from it on a premium long-haul
 
@@ -316,7 +328,7 @@ CX offices handle RTW by email. Good paper trail, sometimes waive fees. One user
 ### What to Avoid
 
 - **BA**: Offline fares team with 2-day turnaround. Email-only changes. Highest YQ. Not recommended.
-- **QF**: Agents described as "hopeless" post-pandemic. Have cancelled reservations mid-call. Charge for free changes. Disputed Rule 16 text with customers. "Never get a QF-plated RTW."
+- **QF**: Agents described as "hopeless" post-pandemic. Have cancelled reservations mid-call. Charge for free changes. Disputed Rule 3015 16(a) text with customers. "Never get a QF-plated RTW."
 - **The oneworld online tool**: "Very buggy." Defaults to QF ticketing for ex-Europe bookings. Use desks or agents instead.
 
 ## 3.2 The Booking Call: Segment-by-Segment Method
@@ -368,7 +380,7 @@ If standalone LAX-HKG shows D0 at booking but LAX-BKK via HKG shows D-class:
 1. Book LAX-BKK via HKG (two segments: LAX-HKG + HKG-BKK)
 2. Both segments get D-class because the airline sees a connecting passenger
 3. If you actually want to stop in HKG, ensure the connection is >24 hours (stopover) if possible
-4. If you want to drop the onward HKG-BKK later, this is a $125 routing change
+4. If you want to drop the onward HKG-BKK later, this is a change of ticketed points: USD 125 per transaction (Rule 3015 16(a)), plus the fare difference if done before the first flight and the fare has risen
 
 ### The "Sacrificial Onward" Risk
 
@@ -391,11 +403,11 @@ For segments beyond the ~355-day booking window, or where D-class is unavailable
 
 | Rule | Detail |
 |------|--------|
-| Date changes are **free** | No fee, no repricing (except first segment before departure) |
+| Date changes are **free** | No fee while the ticketed points stay the same; the only fare difference is on a change to the first coupon before departure, if the fare has risen (Rule 3015 16(a) item 1a). Local service fees may apply. |
 | First segment: **NEVER a dummy** | Book on a real date, fly immediately to lock fare |
 | D-class must exist on the dummy date | Cannot book without confirmed inventory |
 | Chronological order required | Dummy dates must maintain segment sequence in the GDS |
-| 12-month validity from first flight | All segments must complete within this window |
+| 12-month maximum stay | Return travel from the last stopover must start no later than 12 months after the first departure (Rule 3015 7) |
 
 ### Practical Execution
 
@@ -421,12 +433,12 @@ When changing a dummy date to a real date, subsequent dummy dates may need to mo
 
 When you fly the first segment:
 - The base fare is **permanently locked** at the rate you booked
-- All subsequent changes (dates, routing) only recalculate taxes and surcharges, NOT the base fare
-- You start the 12-month validity clock (all segments must be completed within 12 months)
+- All subsequent changes (dates, routing) only recalculate taxes and surcharges, NOT the base fare — unless a reroute adds a continent, which forces a recalculation to the higher fare (Rule 3015 16(a) item 2d)
+- You start the 12-month maximum-stay clock: return travel from the last stopover must start no later than 12 months after this departure (Rule 3015 7)
 
 When you have NOT flown the first segment:
-- ANY change to the first segment (even a date change) can trigger full repricing
-- ANY routing change can trigger repricing if the published fare has increased
+- ANY change to the first segment (even a date change) costs the fare difference if the fare has risen (Rule 3015 16(a) item 1a)
+- ANY change of ticketed points costs USD 125 per transaction plus the fare difference if the fare has risen (Rule 3015 16(a) item 1b)
 - You are exposed to fare increases between booking and flying
 
 **Timeline**: Book Monday, fly Tuesday. The closer to booking, the less fare-increase risk.
@@ -460,7 +472,7 @@ As real travel dates enter the booking window (~330-355 days out), call the AA R
 1. Check D-class availability on your target date BEFORE calling
 2. Have 2-3 backup dates ready
 3. Call the AA RTW desk: "I'd like to change the date on my Oslo-to-Helsinki segment"
-4. Each date change is **free** (not a routing change)
+4. Each date change is **free** (not a routing change; ticketed points stay the same, Rule 3015 16(a))
 5. Confirm the change was processed and verify the full itinerary
 6. Allow 24-48 hours for cross-system synchronization, then verify with operating carriers
 
@@ -492,7 +504,7 @@ After the fare is locked (first segment flown), you can make routing changes ($1
 - Replace a QF long-haul segment with an AA codeshare on the same route: save ~$1,160
 - Replace a BA segment with an AY segment on a different route: save ~$310/segment
 - Bundle all desired routing changes into ONE call to pay only ONE $125 fee
-- Schedule changes by airlines give you free rerouting leverage (fee waived for involuntary changes)
+- Schedule changes by airlines give you free rerouting leverage (fee waived for involuntary changes; this is airline policy, not Rule 3015)
 
 ---
 
@@ -502,7 +514,7 @@ After the fare is locked (first segment flown), you can make routing changes ($1
 
 ## 5.1 The Golden Rules for Mid-Trip
 
-1. **NEVER no-show without calling first.** If you miss a segment without calling, all downstream segments are automatically cancelled within minutes. This is the coupon-order rule and it is merciless.
+1. **NEVER no-show without calling first.** If you miss a segment without calling, all downstream segments are automatically cancelled within minutes. This is the coupon-order rule in the airlines' conditions of carriage and it is merciless. Rule 3015 itself charges USD 125 to rebook after a no-show (16(a) item 2c).
 
 2. **Call BEFORE the scheduled departure time.** Once departure passes, the no-show cascade may already be triggered.
 
@@ -514,19 +526,22 @@ After the fare is locked (first segment flown), you can make routing changes ($1
 
 ## 5.2 Change Fee Summary
 
+All fees are from Rule 3015 16 unless marked as practice. Local service fees may apply on any rebooking, rerouting, reissue or refund.
+
 | Change | Fee | Conditions |
 |--------|-----|-----------|
-| Date/time change (any segment) | **Free** | Unlimited times, subject to D-class availability |
-| Carrier change (same route) | **Free** | E.g., SIN-HKG from CX to MH |
+| Date/time change (any segment) | **Free** | Ticketed points unchanged (16(a) items 1a, 2a). Before departure, a change to the first coupon costs the fare difference if the fare has risen. |
+| Carrier change (same route) | **Free** | E.g., SIN-HKG from CX to MH; ticketed points unchanged |
 | Flight number change | **Free** | Earlier/later flight, same day, same carrier |
-| Add/remove a city | **$125** per transaction | Bundle all routing changes into one call |
-| Reorder cities | **$125** per transaction | -- |
-| Drop a segment | **$125** per transaction | -- |
-| Add a segment | **$125** per transaction | Within 16-segment limit |
-| Stopover/transfer conversion | **$125** per transaction | -- |
-| Add a continent | **Repriced** | Full fare recalculation to higher tier |
-| Upgrade cabin | **Repriced** | Fare difference charged |
-| Downgrade cabin | **$125** | No refund of fare difference |
+| Add/remove a city | **$125** per transaction | Change of ticketed points (16(a) items 1b, 2b); before departure also the fare difference if the fare has risen. Bundle all routing changes into one call |
+| Reorder cities | **$125** per transaction | As above; the new routing must still meet every rule |
+| Drop a segment | **$125** per transaction | As above |
+| Add a segment | **$125** per transaction | Within the 16-segment limit (4(h)) |
+| Stopover/transfer conversion | **$0 or $125** (practice) | The filing doesn't say whether this is a change of ticketed points; many desks charge USD 125, some don't. The stopover count must still meet 8. |
+| No-show | **$125** | Rebooking after a no-show (16(a) item 2c) |
+| Add a continent | **Repriced** | Ticket recalculated and reissued to the applicable higher Explorer fare (16(a) item 2d); fare difference, no rerouting fee when the new fare is higher (16(c)) |
+| Upgrade the whole ticket to a higher class | **Fare difference** | No fee (16(c) items 1-3); upgrading single sectors to business/first is not permitted (16(c) item 4) |
+| Fly one segment in a lower class | **No refund** | Allowed when the higher class isn't offered or available (5(b) note); "the fare for the highest class used applies, without compensation" |
 
 **Critical**: The $125 fee is per TRANSACTION (one phone call), not per segment. Making 4 routing changes in one call = $125 total. Making the same changes across 2 calls = $250.
 
@@ -534,7 +549,7 @@ After the fare is locked (first segment flown), you can make routing changes ($1
 
 When an airline involuntarily changes your schedule (flight retimed, cancelled, equipment swap), you gain leverage:
 
-1. **Free routing changes**: The $125 fee is waived for involuntary changes
+1. **Free routing changes**: The $125 fee is waived for involuntary changes (airline involuntary-change policy, not Rule 3015)
 2. **Consolidate desired changes**: Bundle changes you wanted to make anyway with the involuntary rerouting -- all changes become free
 3. **Document the change**: Screenshot the schedule change notification as evidence in case the agent disputes the fee waiver
 4. **Travel waivers during disruptions**: Exploitable for free rerouting (documented working as recently as March 2026)
@@ -545,8 +560,8 @@ When an airline involuntarily changes your schedule (flight retimed, cancelled, 
 
 You CAN remove a middle segment, but:
 - Call BEFORE the departure time (otherwise all downstream segments are cancelled)
-- This is a routing change ($125 fee)
-- The remaining itinerary must still be Rule 3015 compliant
+- This is a routing change ($125 fee, Rule 3015 16(a))
+- The remaining itinerary must still be Rule 3015 compliant (for example at least 3 segments, 4(h), and at least 2 stopovers, 8)
 
 ### Dropping the Last Segment
 
@@ -559,7 +574,7 @@ If you plan to skip the last segment:
 
 ### Never Cancel Mid-Trip
 
-Cancelling an RTW ticket after partial use triggers the refund trap: the airline recalculates the value of segments flown at one-way point-to-point published fares. Because business class one-ways can cost $3,000-8,000+ per segment, the "used value" easily exceeds the total RTW fare. Result: zero refund, plus cancellation penalty.
+Cancelling an RTW ticket after partial use triggers the refund trap: the refund is the fare paid minus the fare for the travel already used, less the cancellation charge of 5% of the fare for business/first or 10% for economy (Rule 3015 16(b)). Because business class one-ways can cost $3,000-8,000+ per segment, the "used value" easily exceeds the total RTW fare. Result: zero refund.
 
 **Instead**: Keep the ticket active. Change remaining segments to destinations you want ($125), rebook to far-future dates (free), or simply let it expire.
 
@@ -567,7 +582,7 @@ Cancelling an RTW ticket after partial use triggers the refund trap: the airline
 
 ### When an Agent Refuses a Free Change
 
-1. **Quote Rule 16**: "Rule 16(a)2.a states changes are permitted provided ticketed points remain the same. This is a date change -- ticketed points are unchanged. No fee should apply."
+1. **Quote Rule 3015 16(a)**: "Rule 3015 16(a), item 2a (after departure; item 1a before departure), says changes are permitted provided ticketed points remain the same. This is a date change -- ticketed points are unchanged. The USD 125 charge doesn't apply." (A local service fee may still apply; the filing allows those.)
 2. **HUCA**: Hang Up, Call Again. Agent knowledge varies wildly.
 3. **Use written channels**: Twitter/X DM teams are often more knowledgeable than phone agents. They must actually check rules before responding in writing.
 4. **For QF specifically**: Have four browser windows open: fare rules (from purchase date), QF Conditions of Carriage, QF Schedule of Fees (which states "No Change Booking Fees will apply for changes to a booking in Business or First"), and your change log.
@@ -596,7 +611,7 @@ When disruptions hit:
 | Attribute | Detail |
 |-----------|--------|
 | **YQ** | ~$50/segment (international), $0 (US domestic) |
-| **D-class reliability** | Good on domestic. Uses H-class for OWE business. Can invoke capacity limitation clause. |
+| **D-class reliability** | Good on domestic. Books OWE business in D like the other carriers (Rule 3015 5(b)); H is only AA's fallback when business and L are both unavailable. Can invoke the capacity limitation clause (Rule 3015 0), as can any carrier. |
 | **RTW desk** | +1-800-247-3247. Gold standard. Best agents at 7 AM CT. |
 | **Key issues** | Blocks A/D on transcontinental (JFK-LAX/SFO). Losing visibility into partner inventory. |
 | **Codeshare value** | High -- AA code on BA/QF metal saves $270+/segment in YQ |
@@ -672,9 +687,9 @@ When disruptions hit:
 | **YQ** | ~$150/segment (non-linear: first segment carries bulk of charge, additional segments are incremental) |
 | **D-class reliability** | Aggressive MSC through DOH. Only 2 A-class seats on most flights. Even >24hr stopovers may not break MSC. |
 | **RTW desk** | Does not exist. Must book through a travel agent. |
-| **Key issues** | Cannot be first carrier on xONEx online tool. Explicitly monitors for dummy segments and POC violations. |
+| **Key issues** | Cannot be first carrier on the xONEx online tool, and oneworld.com's RTW FAQ says a trip can't currently begin through Doha on QR (booking practice, not a fare rule: Rule 3015 15 permits QR stock and the filing doesn't restrict the first carrier). Explicitly monitors for dummy segments and POC violations. |
 | **Plating** | Cheapest option (~$800 total YQ). Saves EUR 800-1,273 vs AA. Requires agent on Amadeus. |
-| **Booking strategy** | Use AY as first carrier (OSL-HEL), then QR on segment 2+. If QR-plated, all changes go through your agent. |
+| **Booking strategy** | Use AY as first carrier (OSL-HEL), then QR on segment 2+ (needed only on oneworld.com; by phone or through an agent QR can be first). If QR-plated, all changes go through your agent. |
 
 ## Fiji Airways (FJ) / Oman Air (WY)
 
@@ -741,7 +756,7 @@ When disruptions hit:
 
 ### 7. Not flying the first segment quickly to lock the fare
 
-**Consequence**: Exposure to fare increases. Changes to the first segment trigger repricing at the new (higher) rate. Fare increases of $500-2,000+ between filing periods are documented.
+**Consequence**: Exposure to fare increases. Changes to the first segment cost the difference to the new (higher) fare (Rule 3015 16(a) item 1a). Fare increases of $500-2,000+ between filing periods are documented.
 **Prevention**: Book today, fly tomorrow (or as soon as possible).
 
 ### 8. Making changes in multiple phone calls instead of bundling
@@ -800,9 +815,9 @@ ROLL (Phase 4-5)
   25. Check itinerary weekly; track ticket numbers after every change
 
 FLY (Phase 5)
-  26. Complete all segments within 12 months of first departure
+  26. Start return travel from the last stopover within 12 months of first departure (Rule 3015 7)
   27. Never no-show without calling
-  28. Handle disputes by quoting Rule 16
+  28. Handle disputes by quoting Rule 3015 16(a)
   29. For involuntary downgrades: rebook free or claim EU261/DOT compensation
   30. Skipping the last segment is practically safe (travel carry-on only)
 ```
@@ -821,4 +836,4 @@ FLY (Phase 5)
 
 ---
 
-*This document synthesizes research from 14 knowledge base articles, 50+ FlyerTalk threads, 2,500+ community posts, academic revenue management research, IATA Rule 3015, and real booking data points. It represents the collective knowledge of the most experienced RTW bookers in the world as of March 2026.*
+*This document synthesizes research from 14 knowledge base articles, 50+ FlyerTalk threads, 2,500+ community posts, academic revenue management research, the oneworld Explorer Rule 3015 filing dated 27 Feb 2026, and real booking data points. It represents the collective knowledge of the most experienced RTW bookers in the world as of March 2026.*

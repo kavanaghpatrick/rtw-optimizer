@@ -4,11 +4,15 @@ Knowledge base compiled from FlyerTalk threads, fare filings, and project data. 
 
 Sources: FlyerTalk threads #2133996 (cheapest Europe fares), #2107664 (carrier fees DONE4 ex-OSL), #2176618 (ex-OSL DONE4 help), #936102 (cheapest country to start), #1637682 (currency movements); project files `fares.yaml`, `surcharges.yaml`, `carriers.yaml`, `segment-bank-strategy.md`, `flyertalk-research-2026-03-30.md`, `12-rtw-optimization-guide.md`.
 
+**Rule status**: Fare-rule statements were re-checked on 2026-12-13 against the oneworld Explorer Rule 3015 filing dated 27 FEB 2026 (`docs/first-party/oneworld-explorer-rule3015-2026-02-27.pdf`) and cite its paragraph ids. Prices, taxes, currency effects and agent behaviour are practice from the sources above, not fare rules.
+
 ---
 
 ## 1. Complete Origin City Pricing Comparison
 
 ### DONE4 (Business, 4 Continents) Base Fare
+
+These are March 2026 forum and hand estimates, not filed fares. The same per-origin estimates were removed from `rtw/data/fares.yaml` on 2026-11-16 because they were 10-160% off the filed fares for 7 of 8 origins; the tool now reads filed fares from `rtw/data/fares.db`. Rule 3015 0 says only "Fares: Refer GDS", so price the real fare before deciding.
 
 | Rank | Origin | DONE4 (USD) | Currency Filed | Notes |
 |------|--------|-------------|----------------|-------|
@@ -58,7 +62,7 @@ For two DONE4 tickets (segment bank strategy), Oslo saves approximately **$5,840
 
 ### 2.1 Base Fare Filing Advantage
 
-Oneworld Explorer fares are filed with IATA in local currencies per origin country. The IATA published fare for Norway is approximately $2,374 lower than the UK filing. This is the single largest factor -- the base fare differential accounts for roughly 80% of the total saving vs London.
+Oneworld Explorer fares are filed in local currency per origin country and published in the GDS (Rule 3015 0: "Fares: Refer GDS"). The published fare for Norway is approximately $2,374 lower than the UK filing. This is the single largest factor -- the base fare differential accounts for roughly 80% of the total saving vs London.
 
 The fare differential exists because:
 - IATA fare filings reflect local market conditions and competitive dynamics.
@@ -85,7 +89,7 @@ Strategy: Fly INTO the UK. Never depart from the UK on a premium long-haul segme
 
 ### 2.3 NOK Currency Filing
 
-**Important correction**: The project's `fares.yaml` incorrectly lists Oslo's currency as `EUR`. Oslo fares are filed in **NOK (Norwegian Krone)**, not EUR.
+Oslo fares are filed in **NOK (Norwegian Krone)**, not EUR. (An earlier version of `fares.yaml` listed EUR; that table has since been removed and base fares come from `fares.db`.)
 
 This matters because:
 - NOK has been structurally weak against USD/GBP since 2020.
@@ -148,9 +152,9 @@ The positioning flight pays for itself many times over.
 
 ### 4.1 The QR First Carrier Problem
 
-Qatar Airways **cannot** be the first carrier when booking through the oneworld online tool. This is a tool limitation, not a fare rule (see `docs/research-qr-first-carrier.md` for full analysis). QR IS listed as permitted ticket stock in Rule 3015.
+oneworld.com's booking tool will not sell a trip that starts on Qatar Airways. Its own FAQ says "Currently, it is not possible to begin your itinerary through Doha Hamad International Airport (DOH) through oneworld member Qatar Airways." This is a booking-channel limit (Practice: oneworld.com Round the World FAQ), not a fare rule: Rule 3015 has no first-carrier provision and lists QR as permitted ticket stock (Rule 3015 15). See `docs/research-qr-first-carrier.md`.
 
-Implications for Oslo: The natural routing OSL-DOH on QR cannot be the first segment when using the online booking tool. When booking via AA RTW desk or a travel agent, QR CAN be the first operating carrier if a different airline (e.g., AA) is the validating/plating carrier.
+Implications for Oslo: the natural routing OSL-DOH on QR cannot be the first segment on oneworld.com. Booked by phone with an airline RTW desk or through a travel agent, QR can operate the first flight, with the ticket issued on another carrier's stock or on QR stock.
 
 ### 4.2 Popular First Segment: OSL-HEL on Finnair
 
@@ -161,11 +165,11 @@ OSL → HEL (AY, ~2h) → onward connections from Helsinki
 ```
 
 Why Finnair OSL-HEL works:
-- **Finnair is oneworld** -- legitimate first carrier, no restrictions.
+- **Finnair is a Rule 3015 carrier** (Rule 3015 0) -- no booking-channel limits on starting with AY.
 - **Ultra-low YQ**: AY charges approximately $10/segment, the lowest in the alliance.
 - **Helsinki is a major hub**: Excellent connections to Asia (HEL-HKG, HEL-NRT, HEL-SIN, HEL-BKK, HEL-DEL).
 - **Solves the QR problem**: AY is first carrier, then you can fly QR on segment 2+.
-- **Good D-class availability**: AY guarantees 2 J seats per long-haul flight.
+- **Good D-class availability**: forum reports say AY releases 2 J seats per long-haul flight (Practice; carriers set D-class seats at their discretion, Rule 3015 0 Capacity Limitations).
 
 ### 4.3 Recommended First Segment Routings
 
@@ -180,7 +184,7 @@ Why Finnair OSL-HEL works:
 
 ### 4.4 Fare Lock Strategy
 
-Once you fly the first segment (e.g., OSL-HEL), the base fare is permanently locked. This is critical:
+Before departure, changing the first flight coupon, or any ticketed point, charges the difference if the fare has risen since ticketing (Rule 3015 16(a) items 1a, 1b). After the first flight, changes that keep the ticketed points are permitted with no fee stated, and ticketed-point changes cost USD 125 with no fare difference (16(a) items 2a, 2b), unless the change adds a continent, which recalculates the fare (16(a) item 2d). In practice this means the base fare is locked once you fly the first segment (e.g., OSL-HEL):
 - If NOK weakens further after booking, your fare stays the same (good).
 - If NOK strengthens after booking but before flying, DO NOT change the first segment date (risk of repricing).
 - Fly the first segment as early as possible to lock the fare.
@@ -192,11 +196,11 @@ Once you fly the first segment (e.g., OSL-HEL), the base fare is permanently loc
 
 ### 5.1 The Requirement
 
-Rule 3015 requires the itinerary to return to the origin city. For ex-Oslo tickets, the last segment must arrive at OSL.
+Travel "must terminate at the same point" it started (Rule 3015 4(c)). For ex-Oslo tickets the journey ends at OSL, with one escape: an origin-destination surface segment "within the country of origin" is permitted, so a ticket from OSL may end elsewhere in Norway (4(c) item a). Travel may not pass through Oslo mid-journey (Rule 3015 4(d)).
 
 ### 5.2 The Challenge
 
-Most interesting destinations are far from Oslo. Returning to Oslo "wastes" one of your 16 segments and a European stopover/transit slot on a short positioning flight back to OSL.
+Most interesting destinations are far from Oslo. Returning to Oslo "wastes" one of your 16 segments and one of the 4 Europe/Middle East free-flight segments (Rule 3015 4(h)) on a short positioning flight back to OSL. Arriving home is not a stopover, so it does not use one of the 2 origin-continent stopovers (Rule 3015 8).
 
 ### 5.3 Solutions
 
@@ -224,40 +228,44 @@ or:
 ... → DOH → LHR (QR, stopover in London) → LHR → ATH (BA, stopover in Athens) → ATH → HEL (AY) → HEL → OSL (AY)
 ```
 
-This uses more segments but extracts value from the return journey. The eastbound segment bank itinerary in `itineraries/osl-eastbound-segment-bank.yaml` shows this pattern: JFK-LHR (stopover), LHR-ATH (transit), ATH-HEL (transit), HEL-OSL (final).
+This uses more segments but extracts value from the return journey. Watch two limits: at most 2 stopovers in Europe/Middle East, the continent of origin (Rule 3015 8), and at most 4 Europe/Middle East free-flight segments (Rule 3015 4(h)). The second example above has stopovers in London and Athens, the full 2 allowed, so no other Europe/Middle East stop on the trip (including Doha, which is in the Middle East) can be a stopover. Its flights DOH-LHR, LHR-ATH, ATH-HEL and HEL-OSL are all within Europe/Middle East and already use the 4 free-flight segments, so the outbound OSL-HEL flight would make 5. As written it does not fit with an OSL-HEL first flight; one of the European flights has to go. The eastbound segment bank itinerary in `itineraries/osl-eastbound-segment-bank.yaml` shows the pattern: JFK-LHR (stopover), LHR-ATH (transit), ATH-HEL (transit), HEL-OSL (final).
 
 #### Option C: Drop the Last Segment (Risky)
 
-Some travelers plan to simply not fly the final segment back to Oslo. This is:
+Some travelers plan to simply not fly the final segment back to Oslo. Rule 3015 does not address this; the ticket must be built to return to origin (4(c)), and what happens to an unused last coupon is set by carriers' conditions of carriage. In practice it is:
 - **Practically tolerated**: No FlyerTalk member has reported fare recalculation being enforced for skipping the final segment.
-- **Theoretically risky**: The airline can recalculate on a point-to-point basis (could exceed RTW fare).
+- **Theoretically risky**: Carriers' conditions of carriage allow recalculation when coupons are not used as ticketed (could exceed RTW fare).
 - **Luggage issue**: Bags must be offloaded if passenger no-shows. Travel carry-on only on the penultimate leg.
 
 This is NOT recommended as a primary strategy but is a known fallback.
 
-#### Option D: Surface Sector Before Return
+#### Option D: Surface Sector Before Return (only within Norway)
 
-If you end up in a European city that is not Oslo:
+An origin-destination surface segment is permitted only in the cases listed in Rule 3015 4(c). For an Oslo origin the relevant one is "within the country of origin", so the trip may end at another Norwegian airport, with the last stretch to Oslo by surface:
 ```
-... → LHR (surface) OSL
+... → (another Norwegian airport) (surface) OSL
 ```
 
-A surface sector from London to Oslo uses one of your 16 segments but avoids flying an actual segment. You get yourself to Oslo independently (budget airline, train, etc.) and the RTW ticket records it as a surface sector.
+Ending in London and making your own way to Oslo (`... → LHR (surface) OSL`) is **not** permitted: London-Oslo is not within the country of origin and is not on the 4(c) list. A surface sector also counts toward the 16-segment total (Rule 3015 4(h)).
 
 ### 5.4 Impact on Continent Limits
 
-The return to Oslo uses EU/ME segments. Be careful with the 2-stopover limit in the origin continent:
-- Maximum 2 stopovers in EU/ME (continent of origin).
-- Transits (under 24 hours) do NOT count as stopovers.
-- The return journey's intermediate stops should be transits, not stopovers, to preserve the limit.
+The return to Oslo uses EU/ME segments. Two separate limits apply:
+- Maximum 2 stopovers in EU/ME, the continent of origin (Rule 3015 8). Transfers do not count. Rule 3015 does not define the threshold; the tool uses the usual 24-hour convention.
+- Maximum 4 free-flight segments within EU/ME (Rule 3015 4(h)), counting outbound and return European flights together.
+- The return journey's intermediate stops should be real connections, not stopovers, to preserve the stopover limit.
 
-Example from `osl-eastbound-segment-bank.yaml`:
+Pattern from `osl-eastbound-segment-bank.yaml`:
 ```
-JFK → LHR (stopover)     ← EU/ME stopover #1
-LHR → ATH (transit)      ← NOT a stopover (under 24h)
-ATH → HEL (transit)      ← NOT a stopover (under 24h)
-HEL → OSL (final)        ← Return to origin
+OSL → HEL (stopover)     ← EU/ME stopover #1, EU/ME segment 1
+...
+JFK → LHR (stopover)     ← EU/ME stopover #2 (intercontinental, not counted in the 4)
+LHR → ATH (transit)      ← must be a connection under 24h, EU/ME segment 2
+ATH → HEL (transit)      ← must be a connection under 24h, EU/ME segment 3
+HEL → OSL (final)        ← Return to origin, EU/ME segment 4 (limit reached)
 ```
+
+The example file's dates put 9 days in Athens and about a day in Helsinki while labelling them transits. Read that way the trip would have 3 or 4 Europe/Middle East stopovers and break Rule 3015 8. Treat the dates as placeholders: Athens and the second Helsinki stop must be same-day connections for the pattern to be legal.
 
 ---
 
@@ -490,13 +498,13 @@ See `docs/segment-bank-strategy.md` for the full playbook.
 
 1. **Position to Oslo**: Book a cheap flight LHR/LGW/STN to OSL for the day before your first segment.
 
-2. **First segment: OSL-HEL on Finnair**: Fly this immediately to lock the fare. AY OSL-HEL operates multiple times daily, D-class availability is generally good.
+2. **First segment: OSL-HEL on Finnair**: Fly this early so that later changes no longer reprice the fare (Rule 3015 16(a) items 1a, 1b vs 2a, 2b). AY OSL-HEL operates multiple times daily, D-class availability is generally good.
 
 3. **Continue eastbound or westbound**: From Helsinki, connect to your preferred routing:
    - Eastbound: HEL-HKG (AY), HEL-DOH (QR), HEL-NRT (AY/JL)
    - Westbound: HEL-LHR (AY/BA), then LHR-JFK (AA/BA)
 
-4. **Build remaining segments with dummy dates**: Book with placeholder dates, change for free later.
+4. **Build remaining segments with dummy dates**: Book with placeholder dates and change them later. Flights after the first international flight may be open-dated (Rule 3015 5(a)); date changes that keep the ticketed points carry no USD 125 fee (16(a) items 1a, 2a), though local service fees may apply (16).
 
 5. **Close the loop**: Final segment(s) return to OSL via any European routing. Common patterns:
    - LHR-OSL (BA)
@@ -522,7 +530,7 @@ From `itineraries/osl-eastbound-segment-bank.yaml`:
 10. HEL → OSL (AY, final)        EU/ME return
 ```
 
-Continents: EU/ME + Asia + NA = 3 (DONE3). 10 segments used of 16.
+Continents: EU/ME + Asia + NA = 3 (DONE3). 10 segments used of 16; EU/ME free-flight segments 4 of 4 (Rule 3015 4(h)); EU/ME stopovers HEL and LHR, 2 of 2 (Rule 3015 8), so ATH and the second HEL stop must be real connections (see 5.4).
 
 ### 9.4 Example Itinerary: Westbound DONE3 ex-OSL
 
@@ -540,7 +548,7 @@ From `itineraries/osl-westbound-segment-bank.yaml`:
 9. LHR → OSL  (BA, final)        EU/ME return
 ```
 
-Continents: EU/ME + NA + Asia = 3 (DONE3). 9 segments used of 16.
+Continents: EU/ME + NA + Asia = 3 (DONE3). 9 segments used of 16. The file's dates leave 3 days in London before LHR-OSL; that is a second EU/ME stopover (2 of 2 with the first London stay, Rule 3015 8), so DOH must stay a same-day connection.
 
 ---
 
@@ -556,17 +564,18 @@ If NOK strengthens significantly against USD/GBP, the advantage shrinks. Mitigat
 
 ### 10.3 D-Class Availability on Short Hops
 
-Short intra-European segments (OSL-HEL, HEL-OSL, LHR-OSL) have limited business class seats. AY typically guarantees 2 D-class seats per flight. Book early for the first and last segments.
+Short intra-European segments (OSL-HEL, HEL-OSL, LHR-OSL) have limited business class seats. Forum reports say AY typically releases 2 D-class seats per flight (Practice). Book early for the first and last segments.
 
 ### 10.4 Origin Continent Stopover Limit
 
-With Oslo as origin, EU/ME is the origin continent. Maximum 2 stopovers in EU/ME. The first segment (OSL-HEL) and return segments consume EU/ME capacity. Plan carefully:
+With Oslo as origin, EU/ME is the origin continent. Maximum 2 stopovers in EU/ME (Rule 3015 8), and at most 4 free-flight segments within EU/ME (Rule 3015 4(h)). The first segment (OSL-HEL) and the return segments use both. Plan carefully:
 - Make short connections transits (under 24h), not stopovers.
 - Save EU/ME stopovers for high-value cities (London, Athens, etc.).
+- Only one international departure from and one international arrival to Norway are allowed (Rule 3015 4(f)), and travel may not pass through Oslo mid-trip (Rule 3015 4(d)).
 
-### 10.5 12-Month Validity
+### 10.5 12-Month Maximum Stay
 
-All segments must be completed within 12 months of the first departure. For a segment bank strategy using two tickets, plan the first segment dates 12 months apart to maximize the window.
+"Return travel from the last stopover point must commence no later than 12 months after departure" (Rule 3015 7). The journey home from your last stopover must start within 12 calendar months of the first departure; it does not have to be finished by then. For a segment bank strategy using two tickets, plan the first segment dates 12 months apart to maximize the window.
 
 ---
 
@@ -585,9 +594,9 @@ All segments must be completed within 12 months of the first departure. For a se
 
 ## 12. Action Items for RTW Optimizer
 
-### 12.1 Bug Fix
+### 12.1 Bug Fix (resolved)
 
-`rtw/data/fares.yaml` lists Oslo currency as `EUR`. Should be `NOK`.
+`rtw/data/fares.yaml` used to list Oslo's currency as `EUR` instead of `NOK`. The per-origin table was removed on 2026-11-16; base fares now come from `rtw/data/fares.db`.
 
 ### 12.2 Feature Opportunities
 
@@ -595,4 +604,4 @@ All segments must be completed within 12 months of the first departure. For a se
 2. **Origin comparison command**: Enhance `rtw cost` to show total-cost-of-ownership including positioning and departure taxes.
 3. **Positioning flight estimator**: Given a home city and origin city, estimate positioning cost.
 4. **Currency exposure indicator**: Flag origins with volatile currencies and note the filing currency.
-5. **Close-the-loop validator**: Check that the final segment returns to origin and warn about EU/ME stopover limit consumption.
+5. **Close-the-loop validator**: Check that the final segment returns to origin (Rule 3015 4(c)) and warn about EU/ME stopover (Rule 3015 8) and segment (Rule 3015 4(h)) limit consumption.

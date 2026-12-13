@@ -12,7 +12,7 @@ The search engine finds valid round-the-world itinerary routes across oneworld c
 | File | Purpose |
 |------|---------|
 | `rtw/search/models.py` | Pydantic models: SearchQuery, RouteSegment, CandidateItinerary, ScoredCandidate, SearchResult |
-| `rtw/search/query.py` | Input parsing and validation (IATA codes, continent coverage, date range) |
+| `rtw/search/query.py` | Input parsing and validation (IATA codes, date range, ticket type; the cabin follows the fare). Continent coverage is left to the Validator |
 | `rtw/search/generator.py` | Combinatorial route generation with TC traversal and hub insertion |
 | `rtw/search/scorer.py` | Three-axis scoring (availability, quality, cost) with configurable weight presets |
 | `rtw/search/hubs.py` | Hub connection table loader -- reads `rtw/data/hubs.yaml` |
@@ -29,7 +29,7 @@ The search engine finds valid round-the-world itinerary routes across oneworld c
 
 ### Entry Point
 
-The CLI `search` command (`rtw/cli.py`, line 1241) orchestrates a six-phase pipeline:
+The CLI `search` command (`rtw/cli.py`, `def search`) orchestrates a six-phase pipeline:
 
 1. **Parse and validate** the query (cities, origin, dates, cabin, ticket type)
 2. **Generate candidates** -- combinatorial route building with optional nonstop filter
@@ -102,12 +102,12 @@ The validated user request. Fields:
 - `cities`: 3-8 IATA airport codes (must-visit list)
 - `origin`: Home airport (start and end point)
 - `date_from` / `date_to`: Travel window
-- `cabin`: CabinClass enum (first, business, economy)
-- `ticket_type`: TicketType enum (AONE4, DONE4, LONE4, etc.)
+- `ticket_type`: TicketType enum, the fare basis (AONE3-6, DONE3-6, IONE3, LONE3-6)
+- `cabin`: optional CabinClass; filled from `ticket_type` when left out, and rejected if it conflicts with the fare (Rule 3015 0, 18(a))
 - `top_n`: Max results to return (default 10)
 - `rank_by`: Weight preset ("availability", "cost", "quality")
 
-Validators: uppercases all codes, enforces `date_from < date_to`.
+Validators: uppercases all codes, enforces `date_from < date_to`, and ties the cabin to the fare. `parse_search_query()` does not pre-check continent coverage: hubs and the implied Asia can add continents, so whether a route reaches the fare's continent count is decided by the Validator's `continent_count` result on every generated route.
 
 ### RouteSegment
 
@@ -120,6 +120,7 @@ Wraps a full `Itinerary` model with metadata:
 - `route_segments`: List of RouteSegment with availability tracking
 - `hub_count`: Number of hub airports inserted (not user-requested cities)
 - `must_visit_cities`: The user's original city list
+- `segment_count` (property): segments counted toward the 16 (Rule 3015 4(h)), using the validator's `segment_total()`, so it matches the validator exactly
 
 ### ScoredCandidate
 
@@ -330,11 +331,11 @@ The search engine is the discovery phase. Its outputs connect to every downstrea
 
 ### State Persistence
 
-After search completes, results are saved via `SearchState().save(result)` to `~/.rtw/last_search.json`. This state file is consumed by `rtw verify` to know which itinerary to verify D-class availability on.
+After search completes, results are saved via `SearchState().save(result)` to `~/.rtw/last_search.json`. This state file is consumed by `rtw verify` to know which itinerary to verify booking-class availability on.
 
 ### Validation (already embedded)
 
-Every candidate passes through `Validator().validate()` during generation. Only zero-violation candidates survive. This means every search result is already Rule 3015 compliant.
+Every candidate passes through `Validator().validate()` during generation. Only zero-violation candidates survive. This means every search result already has no Rule 3015 violation (warnings may remain). The search keeps no copy of the rules.
 
 ### Cost Estimation
 
@@ -342,9 +343,9 @@ Every candidate passes through `Validator().validate()` during generation. Only 
 1. Display the RTW base fare in skeleton output
 2. Compute fare comparisons (RTW fare vs sum of individual segment prices)
 
-### D-class Verification (optional)
+### Booking-class Verification (optional)
 
-When `--verify-dclass` is passed, the CLI:
+When `--verify-dclass` is passed, the CLI verifies the fare's own Rule 3015 5(b) booking class (D for DONE fares), with the lower-class scan described in `kb-codebase-scraper.md`. It:
 1. Takes the top 3 ranked results
 2. Converts each to a verify option via `_scored_to_verify_option()`
 3. Passes to `DClassVerifier` backed by `ExpertFlyerScraper`
@@ -371,7 +372,7 @@ Search (generate + score + availability)
   |
   +--> SearchState saved to ~/.rtw/last_search.json
   |
-  +--> Optional: D-class verify via ExpertFlyer
+  +--> Optional: booking-class verify via ExpertFlyer
   |
   +--> Export as YAML itinerary
          |
@@ -380,7 +381,7 @@ Search (generate + score + availability)
          +--> ntp (BA tier points calculation)
          +--> value (per-segment value analysis)
          +--> booking (phone script + GDS commands)
-         +--> verify (D-class availability via ExpertFlyer)
+         +--> verify (booking-class availability via ExpertFlyer)
 ```
 
 ---

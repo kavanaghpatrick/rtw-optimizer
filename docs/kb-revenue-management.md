@@ -4,6 +4,8 @@ Knowledge base on how airline revenue management (RM) systems affect oneworld Ex
 
 Synthesised from FlyerTalk community expertise (81+ posts across 4 threads), web research on airline inventory systems, and IATA/ATPCO fare rule documentation.
 
+**Rule status**: Revenue management, married segments, POS/POC and waitlisting are airline practice, not fare rules. The only fare-rule statements here cite the oneworld Explorer Rule 3015 filing dated 27 FEB 2026 by paragraph id; they were re-checked on 2026-12-13.
+
 ---
 
 ## Table of Contents
@@ -162,7 +164,7 @@ D-class on a oneworld Explorer ticket represents one of the lowest revenue-per-s
 
 > "The last agent told me it might be that JL does not want to give away D class seats for those 'relatively cheap' RTW fares, not sure how valid this statement is though..." -- FlyerTalk poster
 
-This is entirely valid. Airlines have **explicit capacity limitation clauses** in the RTW fare rules allowing them to restrict D-class at their discretion.
+This is entirely valid. The fare rule has an **explicit capacity limitation clause** allowing carriers to restrict D-class at their discretion (Rule 3015 0, Capacity Limitations; see Section 9).
 
 ### 3.4 The Time Dimension
 
@@ -220,10 +222,10 @@ This involves repeatedly querying availability in different configurations until
 A well-established technique for RTW construction:
 
 1. Book with placeholder dates for segments beyond the booking window (or where availability is tight)
-2. Date changes are free on oneworld Explorer as long as routing stays the same
+2. Date changes carry no USD 125 fee as long as the ticketed points stay the same (Rule 3015 16(a) items 1a, 2a); local service fees may apply (Rule 3015 16), and before departure a change to the first coupon charges any fare increase (16(a) item 1a)
 3. Change to preferred dates as availability opens closer to departure
 
-This is not technically an RM workaround -- it is a legitimate use of the fare rules. But it separates the "build the routing" problem from the "find availability on specific dates" problem.
+This is not technically an RM workaround -- it is a legitimate use of the fare rules: flights after the first international flight "may be open-dated" (Rule 3015 5(a)). But it separates the "build the routing" problem from the "find availability on specific dates" problem.
 
 ### 4.4 Persistence and Timing
 
@@ -342,7 +344,7 @@ This is because the RM system values the through-journey differently. A passenge
 The only legitimate way to avoid MSC is to **increase connection time beyond 24 hours** (making the connection a stopover instead):
 
 - This changes the trip from MSC-controlled to segment-level availability
-- It uses a stopover, which is limited (3 per continent on DONE4)
+- Stopovers have no overall cap; the rule requires at least 2 and allows at most 2 in the continent of origin (Rule 3015 8). A stopover adds no segments, so neither the 16-segment total nor the per-continent free-flight allowance (Rule 3015 4(h)) changes
 - Sometimes even >24hr connections are still assessed as married (carrier-dependent)
 
 > "I've also explored the married segments but even when they put in connection greater than 24 hours still don't get availability." -- pianoperson, FlyerTalk
@@ -384,7 +386,7 @@ For RTW tickets, non-sequential construction is common and largely tolerated bec
 - Segments genuinely need to be added at different times (booking windows, date changes)
 - The fare is a fixed RTW fare, not an O&D-priced itinerary
 - Agents frequently modify RTW itineraries throughout the travel period
-- The $125 change fee covers any routing modification
+- Ticketed-point changes cost USD 125 per transaction (Rule 3015 16(a) items 1b, 2b); before departure any fare increase is added, and a change that adds a continent recalculates the fare (16(a) item 2d)
 
 The risk is primarily on connecting flights where MSC would apply.
 
@@ -392,9 +394,9 @@ The risk is primarily on connecting flights where MSC would apply.
 
 ## 9. The Capacity Limitations Clause
 
-The IATA Rule 3015 fare rules for oneworld Explorer include an explicit capacity limitation:
+The oneworld Explorer Rule 3015 filing (27 FEB 2026) includes an explicit capacity limitation in paragraph 0, under "Capacity Limitations":
 
-> "THE CARRIER SHALL LIMIT THE NUMBER OF PASSENGERS CARRIED ON ANY ONE FLIGHT ON FARES GOVERNED BY THIS RULE AND SUCH FARES WILL NOT NECESSARILY BE AVAILABLE ON ALL FLIGHTS. THE NUMBER OF SEATS WHICH THE CARRIER SHALL MAKE AVAILABLE ON A GIVEN FLIGHT WILL BE DETERMINED BY THE CARRIER'S BEST JUDGEMENT."
+> "The carrier shall limit the number of passengers carried on any one flight on fares governed by this rule and such fares will not necessarily be available on all flights. The number of seats which the carrier shall make available on a given flight will be determined by the carrier's best judgement."
 
 This clause gives each operating carrier unilateral authority to block D-class (or A-class) on any flight for any reason. It is the ultimate "get-out clause" that explains why even when all other filters are satisfied, a carrier can simply refuse to sell D-class.
 
@@ -438,7 +440,7 @@ This clause gives each operating carrier unilateral authority to block D-class (
 
 ### 10.5 American Airlines (AA)
 
-- Uses **H class** for OWE business (not D)
+- Business on AA books **D**, like every other Rule 3015 carrier except NU (Rule 3015 5(b)). H is only the last fallback: if business is not offered or not available, the economy code L applies, and if L is also unavailable a DONE passenger "may book ... H Class on AA" (5(b)). Older reports that AA books OWE business in H conflict with the 2026 filing; book D first
 - Blocks A/D-class on transcontinental routes (JFK-LAX, JFK-SFO) for RTW fares
 - Agents sometimes cannot see availability on their own metal
 - "There is a procedure by which there's someone they can ask to open the space for you, on a one-off basis"

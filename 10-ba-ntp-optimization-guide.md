@@ -84,7 +84,7 @@ The **marketing carrier** (the airline whose flight number appears on your ticke
 
 ## 4. Bonus Tier Points (Permanent from Nov 2025)
 
-From **25 November 2025**, BA permanently awards bonus NTPs per flight segment based on cabin class. These are **automatic** with no registration required.
+From **25 November 2025**, BA permanently awards bonus NTPs per flight segment based on cabin class. These are **automatic** with no registration required. From **1 April 2026** BA tiers the bonus by fare type. The figures below are the lowest (non-flex) tier from 1 April 2026, as in `rtw/data/ntp_rates.yaml` (`ba_bonus`), which the tool uses; flexible fare types earn more, and a further change is announced for 1 April 2027.
 
 | Cabin | Bonus NTP per segment |
 |-------|--------------------|
@@ -92,8 +92,8 @@ From **25 November 2025**, BA permanently awards bonus NTPs per flight segment b
 | Club Europe (short-haul business) | 175 |
 | World Traveller (long-haul economy) | 150 |
 | World Traveller Plus (premium economy) | 275 |
-| Club World (long-haul business) | 400 |
-| First | 550 |
+| Club World (long-haul business) | 500 (400 before 1 Apr 2026) |
+| First | 650 (550 before 1 Apr 2026) |
 
 ### CRITICAL: Bonus NTP Eligibility
 
@@ -119,8 +119,8 @@ BA does not use booking class percentages. The NTP earned depends entirely on ti
 
 **Example**: LHR-JFK return in Club World (average fare ~GBP 2,480 eligible spend):
 - Base: 2,480 NTP
-- Bonus: 2 x 400 = 800 NTP
-- **Total: 3,280 NTP**
+- Bonus: 2 x 500 = 1,000 NTP
+- **Total: 3,480 NTP**
 
 For your RTW: The BA segments (LHR-CAI, JFK-LHR) will earn based on the proportional fare allocated to those segments.
 
@@ -167,7 +167,7 @@ AA is treated identically to BA for NTP purposes: it is the total eligible spend
 
 **RTW relevance**: AA segments (LAX-MEX, MEX-MIA, MIA-JFK) will earn based on their proportional fare allocation. On RTW tickets, these tend to be shorter segments with lower proportional fares.
 
-**Note**: AA booking class H (the typical oneworld RTW business class) earns the same as J -- only the fare amount matters.
+**Note**: For AA the booking class does not change earning -- only the fare amount matters. On a oneworld Explorer business ticket, AA segments book in D like every other carrier; H is only AA's fallback when D and L are both unavailable (Rule 3015 5(b)).
 
 ### 5.5 Fiji Airways (FJ) -- Distance-Based
 
@@ -197,7 +197,7 @@ AA is treated identically to BA for NTP purposes: it is the total eligible spend
 | NAN-LAX | ~5,530 | **~1,383 NTP** | ~691 NTP |
 | NAN-HNL | ~2,780 | ~695 NTP | ~348 NTP |
 
-**CRITICAL NOTE**: The RTW oneworld Explorer ticket books in **D class** for business, which falls under Business Flexible (25%) -- NOT Business Low (12.5%). This is extremely important for NTP optimization.
+**CRITICAL NOTE**: The RTW oneworld Explorer ticket books FJ business in **D class** (Rule 3015 5(b)), which falls under Business Flexible (25%) -- NOT Business Low (12.5%). This is extremely important for NTP optimization.
 
 FJ has **no First Class** tier, so the maximum is Business Flexible at 25%.
 
@@ -272,7 +272,7 @@ On an RTW ticket, flights typically operate under their own code (not codeshares
 - BA LHR-CAI: Marketed by BA -> revenue-based
 - AA LAX-MEX: Marketed by AA -> revenue-based
 
-If a segment were booked as a BA codeshare on QR metal (e.g., BA code on a QR-operated flight), it would earn revenue-based AND qualify for bonus NTPs. However, on RTW tickets, codeshare opportunities are typically limited.
+If a segment were booked as a BA codeshare on QR metal (e.g., BA code on a QR-operated flight), it would earn revenue-based AND qualify for bonus NTPs. Rule 3015 4(j) allows this kind of codeshare: a flight sold under one of the 16 Explorer carriers' codes and operated by another of them. In practice, desks do not always offer the codeshare version of a flight.
 
 ### 6.5 Surface Sectors
 
@@ -280,9 +280,9 @@ Surface sectors (non-flown connections) earn **zero NTPs**. They are not flights
 
 ### 6.6 Bonus NTP on RTW Tickets
 
-The bonus NTP (75-550 per segment depending on cabin) applies ONLY to BA-marketed segments. On a typical RTW:
-- BA LHR-CAI: Would earn **400 bonus NTP** (Club World) or 550 (First)
-- BA JFK-LHR: Would earn **400 bonus NTP** (Club World)
+The bonus NTP (75-650 per segment depending on cabin) applies ONLY to BA-marketed segments. On a typical RTW:
+- BA LHR-CAI: Would earn **500 bonus NTP** (Club World) or 650 (First)
+- BA JFK-LHR: Would earn **500 bonus NTP** (Club World)
 - All other carrier segments: **No bonus NTP**
 
 ### 6.7 YQ/Fuel Surcharges on RTW Tickets
@@ -322,9 +322,9 @@ Assumptions:
 
 **Revenue-based segments (9-13)**: Depends on proportional fare allocation. If ~GBP 4,000 total fare is split roughly equally, and ~40% is allocated to the 5 revenue-based segments (AA+BA), that would be ~GBP 1,600 = ~1,600 NTP base + bonus NTPs on BA segments.
 
-**Bonus NTP on BA segments**: JFK-LHR (400) + LHR-CAI (400) = **800 NTP** (assuming Club World)
+**Bonus NTP on BA segments**: JFK-LHR (500) + LHR-CAI (500) = **1,000 NTP** (assuming Club World, lowest fare tier)
 
-### Rough Total Estimate: ~8,900 - 9,500 NTP per person
+### Rough Total Estimate: ~9,100 - 9,700 NTP per person
 
 This would comfortably achieve **Silver (7,500)** and approach but likely not reach **Gold (20,000)**.
 
@@ -361,7 +361,7 @@ The difference between Business Low and Business Flexible is often 2x:
 - QR D class: 50% vs QR I class: 25%
 - CX D class: 25% vs CX I class: 12.5%
 
-**Ensure the RTW ticket books in D class throughout** (which oneworld Explorer DONE4 typically does for business class).
+**Ensure the RTW ticket books in D class throughout**. Rule 3015 5(b) sets D for business on every carrier except Finnair domestic flights (Y) and NU international flights (E); a segment drops below D only when business is not offered or not available on that flight.
 
 ### 8.5 The V1 vs V2 NTP Comparison
 

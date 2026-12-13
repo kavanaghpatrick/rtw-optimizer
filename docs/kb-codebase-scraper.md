@@ -1,6 +1,6 @@
 # ExpertFlyer Scraper, Verification System, and Caching Layer
 
-Codebase reference for the RTW Optimizer's availability-checking subsystem. Covers the ExpertFlyer web scraper, the D-class verification orchestrator, the JSON file cache, and session/credential management.
+Codebase reference for the RTW Optimizer's availability-checking subsystem. Covers the ExpertFlyer web scraper, the booking-class verification orchestrator (`DClassVerifier`; the name is historical, it checks whatever class the fare books in), the JSON file cache, and session/credential management.
 
 ---
 
@@ -33,7 +33,7 @@ Parameters:
 - `alliance`: Always `none` (searches by carrier code, not alliance-wide).
 - `airLineCodes`: 2-letter carrier code, or empty string for all carriers.
 - `excludeCodeshares`: Always `false`.
-- `classFilter`: Booking class letter (default `D`; AA uses `H` for business).
+- `classFilter`: Booking class letter (default `D`, the DONE business code on almost every carrier; the verifier passes the fare's own Rule 3015 5(b) code, or a lower class when scanning fallbacks).
 - `pcc`: **Hardcoded to `USA (Default)`** -- see POS section below.
 - `resultsDisplay`: Always `single`.
 
@@ -41,7 +41,7 @@ Values are URL-encoded via `urllib.parse.quote_plus`.
 
 ### POS Configuration (Point of Sale)
 
-The `pcc` parameter is **hardcoded to `"USA (Default)"`** at line 295 of `expertflyer.py`. This means all availability queries are issued from a US point of sale. This matters because:
+The `pcc` parameter is **hardcoded to `"USA (Default)"`** in `_build_results_url()` in `expertflyer.py`. This means all availability queries are issued from a US point of sale. This matters because:
 
 - Airlines file different availability buckets per POS. D-class inventory visible from a US POS may differ from what a UK, Norway, or Qatar POS would see.
 - For RTW tickets originating from non-US cities (OSL, CAI, DOH), the actual GDS booking will use the agent's POS, which may not match the US default.
@@ -49,20 +49,14 @@ The `pcc` parameter is **hardcoded to `"USA (Default)"`** at line 295 of `expert
 
 **Implication**: Availability results are indicative but may not match what a booking agent in a different country would see. This is a known limitation, not a bug.
 
-### Auth0 Login Flow
+### Login Flow
 
-The `_login()` method performs programmatic login via ExpertFlyer's Auth0 integration:
+The `_login()` method logs in with the keyring credentials:
 
-1. Navigate to `https://www.expertflyer.com/auth/login`.
-2. Wait 3 seconds for Auth0 redirect.
-3. If already on `www.expertflyer.com` (already logged in), return immediately.
-4. If on `auth.expertflyer.com`:
-   - Wait for email/username input field (tries `input[name="email"]`, `input[name="username"]`, `input[type="email"]` in order).
-   - Fill email, click submit (Auth0 may split email/password into two screens).
-   - Wait 2 seconds, then fill password field.
-   - Click submit, wait 5 seconds for redirect.
-   - Verify URL is back on `www.expertflyer.com`.
-   - If not, wait 3 more seconds for delayed redirect.
+1. Navigate to `https://www.expertflyer.com/auth/login` (ExpertFlyer's first-party login page) and wait 3 seconds.
+2. Look for an email field (`input[autocomplete="email"]`, `input[name="email"]`, `input[name="username"]`, `input[type="email"]`). The presence of a login form, not the hostname, decides whether login is needed.
+3. No form: if the page is on `www.expertflyer.com` outside `/auth/`, treat it as already logged in; otherwise fail.
+4. Fill the email and password (email and password are on one screen; if no password field is shown, the older two-screen flow is handled by clicking continue first), then submit.
 5. Set `self._logged_in = True` on success.
 
 The browser context persists across queries -- login happens once per scraper lifecycle.
@@ -172,16 +166,21 @@ The `ExpertFlyerScraper` manages its own Playwright instance:
 
 ### Booking Class Resolution
 
-Per-carrier resolution via `rtw/carriers.py::get_booking_class()`:
+The class checked follows the ticket's fare basis (`fare`), per carrier, via `rtw.booking.fare_booking_class()` and `rtw/carriers.py` (Rule 3015 5(b)):
 
-| Cabin | Default Class | Exceptions |
-|-------|--------------|------------|
-| Business | D | AA -> H |
-| Economy | L | (none) |
-| First | A | (none) |
+| Fare | Class | Exceptions |
+|------|-------|------------|
+| Business (DONE*) | D | Y on AY domestic, E on NU international |
+| Business (IONE3) | I | Y on AY domestic, E on NU international |
+| Economy (LONE*) | L | (none) |
+| First (AONE*) | A | D on AS/AT/FJ/IB/RJ/UL and AY international, Y on AY domestic, E on NU international |
 | Surface (no carrier) | D | (safe default) |
 
-An explicit override (`booking_class` constructor param) bypasses per-carrier resolution entirely.
+An explicit override (`--class`) bypasses per-carrier resolution and turns off fallback scanning.
+
+### Lower-class (fallback) scan
+
+When the fare's class has no nonstop seats, fallback scanning is on and no override is set, the verifier scans the lower classes Rule 3015 5(b) allows (`_fallback_plan()`, from `rtw.booking.downgrade_classes()`): for a First fare the business step first, then the last economy step (B for DONE*, H on AA; Y for First; L for IONE3). Economy classes nest, so one query on the last step answers whether any permitted economy seat is left. The first lower class with seats (else the last scanned) is stored in `SegmentVerification.fallback`, with `fallback_cabin`. The fare for the highest class used still applies, without refund. `--no-fallback` turns this off.
 
 ### Segment-by-Segment Flow (`verify_option`)
 
@@ -191,26 +190,25 @@ For each segment in a `VerifyOption`:
 2. **Session expired flag**: If a previous segment caused `SessionExpiredError`, all remaining segments are marked `UNKNOWN` with message `"Session expired during batch"`. No further scraper calls are made.
 3. **Cache lookup**: Unless `no_cache=True`, checks the cache. Cache hits are returned with `from_cache=True`.
 4. **Scraper call**: Calls `ExpertFlyerScraper.check_availability()` with the resolved booking class. Times the call for debug logging.
-5. **Married segment check**: On successful scrape, runs `_check_married_pattern()` (see below).
-6. **Error handling**:
+5. **Lower-class scan**: if the fare's class has no nonstop seats, scans the 5(b) fallbacks (see above).
+6. **Connection note**: On successful scrape, runs `_check_married_pattern()` (see below).
+7. **Error handling**:
    - `SessionExpiredError`: Sets the `_session_expired` flag, marks segment as `UNKNOWN`.
    - Any other exception: Marks segment as `ERROR`, continues to next segment.
 
 Progress callback `progress_cb(completed, total, segment)` is invoked after each segment regardless of outcome.
 
-### Married Segment Detection (`_check_married_pattern`)
+### Connection-dependent availability (`_check_married_pattern`)
 
-Applies only to carriers in `_MARRIED_CHECK_HUBS`:
+Not a Rule 3015 matter. The notes cite a GDS practice source: Amadeus Service Hub, "Understanding married segments" (some airlines offer more availability on a flight sold as part of a connection, and married segments cannot be rebooked or cancelled one at a time). Which hubs are flagged is the tool's choice (`_MARRIED_CHECK_HUBS`):
 - **CX** (Cathay Pacific) at **HKG**
 - **QR** (Qatar Airways) at **DOH**
 
-Two detection patterns:
+Two patterns:
 
-**Pattern 1 -- Classic Married Segment** (neither endpoint is the hub):
-If nonstop flights show 0 seats but connecting flights (stops > 0) show availability, flags as `"D-class only via connection (likely married through {hub})"`.
+**Pattern 1** (neither endpoint is the hub): the nonstop is sold out but connections via the hub have seats. Note: "{class}-class only via connection through {hub}; those flights would be sold together as married segments (Practice: Amadeus Service Hub, married segments)."
 
-**Pattern 2 -- O&D Control Warning** (segment touches the hub):
-If the segment originates or terminates at the carrier's hub and seats > 0, warns that ExpertFlyer shows leg-level (AVS) availability but the airline's origin-destination revenue management may block standalone D-class on RTW fares. Recommends presenting to the agent as a connected routing.
+**Pattern 2** (the segment touches the hub and the flight shows seats): note that airlines may offer different availability when a flight is sold as part of a connection, so if the class will not sell on the segment alone, ask the agent to sell it together with the connecting flight via the hub.
 
 ### Batch Verification (`verify_batch`)
 
@@ -224,7 +222,7 @@ Simple sequential loop over multiple `VerifyOption` objects. No parallelism. Eac
 
 | Value | Meaning |
 |-------|---------|
-| `AVAILABLE` | D-class seats found (seats > 0) |
+| `AVAILABLE` | Seats found in the class checked (seats > 0) |
 | `NOT_AVAILABLE` | Query succeeded, zero seats |
 | `UNKNOWN` | Could not determine (session expired, scraper returned None) |
 | `ERROR` | Scraper failed after retries |
@@ -295,8 +293,10 @@ Wrapper for a single segment's verification state:
 | `carrier` | `Optional[str]` | Airline code |
 | `flight_number` | `Optional[str]` | |
 | `target_date` | `Optional[date]` | |
-| `dclass` | `Optional[DClassResult]` | Populated after verification |
-| `married_segment_note` | `Optional[str]` | Warning from married segment check |
+| `dclass` | `Optional[DClassResult]` | Populated after verification (the fare's class) |
+| `fallback` | `Optional[DClassResult]` | Lower-class result (5(b) downgrade), only when the fare's class had no nonstop seats |
+| `fallback_cabin` | `Optional[str]` | Cabin of the fallback class |
+| `married_segment_note` | `Optional[str]` | Connection-dependent availability note (practice source) |
 
 ### `VerifyOption` / `VerifyResult`
 
@@ -312,6 +312,8 @@ Wrapper for a single segment's verification state:
 | `percentage` | `confirmed / total_flown * 100` |
 | `fully_bookable` | All flown segments have nonstop D-class |
 | `connection_only_segments` | Segments with D-class only via connections |
+| `fallback_segments` | Segments where the fare's class is sold out but a lower class has seats |
+| `fallback_bookable` | Count of flown segments bookable only as a downgrade (5(b)) |
 
 ---
 
@@ -386,7 +388,7 @@ On successful scrape, stores the result via `DClassResult.model_dump(mode="json"
 
 ### Overview
 
-`SessionManager` handles browser session persistence via Playwright's `storage_state` mechanism. This is a **legacy/alternative** approach to the programmatic Auth0 login -- the main scraper now uses keyring credentials directly.
+`SessionManager` handles browser session persistence via Playwright's `storage_state` mechanism. This is a **legacy/alternative** approach to the programmatic login -- the main scraper now uses keyring credentials directly.
 
 ### Session File
 
@@ -470,7 +472,7 @@ Playwright is excluded from the batch cascade (too slow for multi-segment pricin
 
 `check_itinerary_availability()` is a simpler batch function that creates an `ExpertFlyerScraper` and checks each flown segment sequentially. Unlike the verifier, this function:
 - Does not use the cache
-- Does not detect married segments
+- Does not add connection notes or scan lower classes
 - Returns raw dicts, not `DClassResult` objects
 - Never raises (catches all exceptions)
 
@@ -485,16 +487,17 @@ CLI (rtw verify)
     |
     v
 DClassVerifier (verifier.py)
-    |-- Resolves booking class per carrier (carriers.py)
+    |-- Resolves the fare's booking class per carrier (booking.py -> carriers.py)
     |-- Checks ScrapeCache (cache.py)
     |-- Calls ExpertFlyerScraper (expertflyer.py)
     |     |-- _get_credentials() from keyring
-    |     |-- _login() via Auth0
+    |     |-- _login() via the /auth/login page
     |     |-- _build_results_url() with hardcoded USA POS
     |     |-- _fetch_and_parse() with Playwright
     |     |-- _parse_results_table() regex extraction
     |     |-- Rate limiting + retry with backoff
-    |-- Runs _check_married_pattern() for CX/QR
+    |-- Scans 5(b) lower classes when the fare's class is sold out
+    |-- Runs _check_married_pattern() for CX/QR (practice note)
     |-- Stores result in ScrapeCache
     |-- Reports progress via callback
     v
@@ -512,11 +515,11 @@ VerifyResult (models.py)
 
 2. **No parallel verification**: Segments are checked sequentially with rate limiting. A 16-segment itinerary takes ~80+ seconds minimum (5s per query).
 
-3. **ExpertFlyer shows leg-level availability**: EF queries AVS (availability status) which is leg-level inventory. Airlines using O&D revenue management (CX, QR) may show D-class available on EF but block it at booking time for certain origin-destination pairs.
+3. **ExpertFlyer shows leg-level availability**: Some airlines offer different availability on a flight when it is sold as part of a connection (Amadeus Service Hub, married segments), so a class shown open on ExpertFlyer may not sell on a segment by itself.
 
 4. **Seat count ceiling of 9**: ExpertFlyer displays availability as a single digit (0-9). Values above 9 are shown as 9. The `FlightAvailability.seats` field is constrained to `ge=0, le=9`.
 
-5. **Auth0 form selectors may break**: The login flow uses CSS selectors for Auth0's login form (`input[name="email"]`, `button[type="submit"]`). If ExpertFlyer or Auth0 changes their UI, login will fail.
+5. **Login form selectors may break**: The login flow finds the email, password and submit controls by CSS selectors. If ExpertFlyer changes its login page, login will fail (it moved from Auth0 to a first-party page in Oct 2026).
 
 6. **No headless detection evasion**: The scraper sets a standard Chrome user agent but does not employ advanced anti-detection measures (e.g., stealth plugin, WebGL spoofing). ExpertFlyer does not currently block headless browsers.
 

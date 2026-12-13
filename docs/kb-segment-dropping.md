@@ -1,18 +1,22 @@
 # Segment Dropping & Mid-Trip Changes on oneworld Explorer RTW Tickets
 
-Knowledge base covering the rules, risks, and strategies for dropping, skipping, rebooking, and managing segments on oneworld Explorer (Rule 3015) tickets. Compiled from FlyerTalk community reports, IATA fare rules, and real-world booking experiences.
+Knowledge base covering the rules, risks, and strategies for dropping, skipping, rebooking, and managing segments on oneworld Explorer (Rule 3015) tickets. Compiled from FlyerTalk community reports, the oneworld Explorer Rule 3015 filing dated 27 FEB 2026, and real-world booking experiences.
 
-**Sources**: FlyerTalk oneworld Explorer User Guide (#2008084, 60+ pages), origin/return thread (#1417740), checked luggage thread (#2146157), cancellation/refund thread (#2183904), downgrade/re-upgrade thread (#2170176), skip-segments thread (TravelBuzz #1594089), Rule 3015 (April 2025 update), AA RTW desk data points.
+**Sources**: FlyerTalk oneworld Explorer User Guide (#2008084, 60+ pages), origin/return thread (#1417740), checked luggage thread (#2146157), cancellation/refund thread (#2183904), downgrade/re-upgrade thread (#2170176), skip-segments thread (TravelBuzz #1594089), Rule 3015 (27 FEB 2026 filing, `docs/first-party/oneworld-explorer-rule3015-2026-02-27.pdf`), AA RTW desk data points.
+
+**Rule status**: Re-checked against the 27 FEB 2026 filing on 2026-12-13. Fare-rule statements cite its paragraph ids ("Rule 3015 16(a) item 2c" = paragraph 16(a), "2. After departure", item "c"). Most of this page is **Practice**: coupon sequence, throwaway segments, baggage and passenger-rights rules come from carriers' conditions of carriage, IATA baggage practice and national regulations, not from Rule 3015.
 
 ---
 
 ## 1. The Coupon-Order Rule (Sequential Use Requirement)
 
-### The Rule
+### The Rule (Practice: carriers' conditions of carriage)
 
-Airline tickets contain electronic "coupons" for each flight segment. IATA rules require coupons to be used in sequential order. If a passenger fails to use a coupon (no-show), the airline's system automatically cancels all remaining downstream coupons.
+Airline tickets contain electronic "coupons" for each flight segment. Carriers' conditions of carriage require coupons to be used in sequential order. If a passenger fails to use a coupon (no-show), the airline's system automatically cancels all remaining downstream coupons.
 
-**This is the single most important rule for RTW ticket holders.**
+Rule 3015 itself only prices the no-show: "No Show requires rebooking at a charge of USD 125" after departure (Rule 3015 16(a) item 2c), and a cancellation/no-show after ticketing forfeits 10% of an economy fare or 5% of a business/first fare (Rule 3015 16(b) item 1).
+
+**This is the single most important booking practice for RTW ticket holders.**
 
 ### How It Works on RTW Tickets
 
@@ -34,7 +38,7 @@ If you cannot make a flight:
 1. **Call the AA RTW desk BEFORE the scheduled departure time** (+1-800-247-3247)
 2. Request protection on the next available flight, or request the segment be removed
 3. Get explicit confirmation that remaining segments are preserved
-4. If removing a segment, this is a routing change ($125 fee) -- bundle with any other desired routing changes to pay only once
+4. If removing a segment, this is a ticketed-point change ($125 per transaction, Rule 3015 16(a) items 1b, 2b) -- bundle with any other desired routing changes to pay only once
 
 ### Surface Sectors and No-Shows
 
@@ -44,13 +48,13 @@ Surface sectors (ground transport between cities) create a grey area. The GDS te
 
 ## 2. Dropping the Last Segment
 
-### Daniel's "Indigestion" Principle
+### The "Indigestion" Principle
 
-This refers to the well-known FlyerTalk observation (attributed to "Daniel" and other experienced posters like Dr. HFH) that dropping the final segment of an RTW ticket is practically tolerated, though not officially sanctioned.
+This refers to the well-known FlyerTalk observation (experienced posters in thread #1417740, including Dr. HFH) that dropping the final segment of an RTW ticket is practically tolerated, though not officially sanctioned.
 
 ### The Theory (What the Rules Say)
 
-Under IATA fare rules, the airline theoretically has the right to recalculate the fare on a point-to-point basis if the passenger does not complete the journey as ticketed. For an RTW ticket, this means:
+Rule 3015 requires the ticket to be built to return to its origin (4(c)) but says nothing about an unused final coupon. The right to reprice comes from carriers' conditions of carriage, which let the airline recalculate the fare if the passenger does not use the coupons as ticketed. For an RTW ticket, this means:
 
 - If you skip the last segment (e.g., SIN-OSL on a ticket originating in OSL), the airline could recalculate individual sector fares for every segment you did fly
 - Point-to-point business class fares on long-haul routes can easily exceed the entire RTW fare
@@ -72,7 +76,7 @@ Under IATA fare rules, the airline theoretically has the right to recalculate th
 | **Checked luggage** | If you have checked bags on the penultimate flight, they will be tagged through to the final destination. See section 3. |
 | **Carry-on only** | Travel carry-on only on the penultimate segment if you plan to skip the last segment |
 | **Tax refund** | You may be able to claim a refund on airport taxes for the unused segment (varies by airline and jurisdiction) |
-| **Fare lock** | The base fare is already locked after flying the first segment -- skipping the last does not trigger repricing |
+| **Fare lock** | Practice: after the first flight Rule 3015 16(a) mentions no fare difference, and skipping the last coupon has not been reported to trigger repricing |
 | **Immigration** | If you exit the airport at the penultimate destination without continuing, ensure you have the right visa/entry clearance for that country |
 
 ### When Dropping the Last Segment Makes Sense
@@ -98,13 +102,15 @@ RTW tickets involve multiple carriers across a single ticket. Baggage handling f
 
 #### Baggage Allowance Confusion
 
+Rule 3015 0 sets the floor: "Two free pieces of 23 kilos each shall be permitted for checked bags. Additional allowances may apply. Refer to individual carrier websites." Everything below about which carrier's allowance applies is IATA/carrier practice.
+
 | Situation | Allowance Applied |
 |-----------|-------------------|
 | Single carrier, single segment | That carrier's business class allowance |
 | Multi-carrier connection | Most Significant Carrier (MSC) principle determines the allowance for the entire journey |
 | Different carriers on different days | Each journey segment uses its own carrier's allowance |
 
-The "Most Significant Carrier" for a connected journey is typically the carrier operating the longest international segment. On a business class RTW ticket, most oneworld carriers allow 2x32kg (or 2x23kg on AA domestic), so the practical impact is minimal.
+The "Most Significant Carrier" for a connected journey is typically the carrier operating the longest international segment. On a business class RTW ticket, most oneworld carriers allow 2x32kg (or 2x23kg on AA domestic), and the fare rule guarantees at least 2x23kg (Rule 3015 0), so the practical impact is minimal.
 
 #### When Skipping a Segment Creates Luggage Problems
 
@@ -136,53 +142,57 @@ The "Most Significant Carrier" for a connected journey is typically the carrier 
 
 ### The Three Tiers of Changes
 
-#### Tier 1: Free Changes (No Fee, No Repricing)
+#### Tier 1: Changes With No Rule Fee
+
+"Changes are permitted provided ticketed points remain the same", with no fee stated (Rule 3015 16(a) items 1a, 2a). "Local service fees may apply" (Rule 3015 16), and before departure a change to the first coupon charges any fare increase (16(a) item 1a).
 
 | Change | Conditions |
 |--------|------------|
-| **Date/time changes** | Any segment, any number of times, subject to D-class availability |
+| **Date/time changes** | Any segment, any number of times, subject to availability in the 5(b) booking code |
 | **Carrier substitution (same route)** | E.g., switching SIN-HKG from CX to MH (same airports) |
 | **Flight number changes** | E.g., earlier/later flight same day, same carrier, same route |
 
-**Key insight**: Date changes are free and unlimited. This is the foundation of the "dummy dates" strategy -- book with placeholder dates, change to actual dates when ready.
+**Key insight**: Date changes carry no rule fee and are unlimited. This is the foundation of the "dummy dates" strategy -- book with placeholder dates, change to actual dates when ready.
 
 #### Tier 2: $125 Fee Changes (Routing Changes, No Repricing After First Flight)
 
 | Change | Fee | Notes |
 |--------|-----|-------|
-| **Add/remove a city** | $125 per event | E.g., adding a HKG stopover |
-| **Reorder cities** | $125 per event | E.g., swapping NRT and HKG order |
-| **Stopover <-> transfer conversion** | $125 per event | Changing >24h stay to <24h or vice versa |
-| **Drop a segment** | $125 per event | Removing a flight from the itinerary |
-| **Add a segment** | $125 per event | Adding a new flight (within 16-segment limit) |
+| **Add/remove a city** | $125 per transaction | E.g., adding a HKG stopover |
+| **Reorder cities** | $125 per transaction | E.g., swapping NRT and HKG order |
+| **Stopover <-> transfer conversion** | $125 per transaction | Changing >24h stay to <24h or vice versa (Practice: treated as a ticketed-point change) |
+| **Drop a segment** | $125 per transaction | Removing a flight from the itinerary |
+| **Add a segment** | $125 per transaction | Adding a new flight (within the 16-segment limit, Rule 3015 4(h)) |
 
-**Critical consolidation rule**: The $125 fee is per change EVENT, not per segment changed. Bundle all routing changes into a single phone call = one $125 fee. Making the same changes across two calls = two $125 fees.
+"Changes to ticketed points are permitted at a charge of USD 125 per transaction" (Rule 3015 16(a) items 1b, 2b). Before departure, any fare increase is charged as well (item 1b).
 
-**Per-person**: The fee is $125 per person. Two travelers making the same changes = $250 total.
+**Critical consolidation rule**: The $125 fee is per change transaction, not per segment changed. Bundle all routing changes into a single phone call = one $125 fee. Making the same changes across two calls = two $125 fees.
+
+**Per-person** (Practice): The fee is applied per ticket, so $125 per person. Two travelers making the same changes = $250 total.
 
 #### Tier 3: Repricing Triggers (Fare Recalculation)
 
 | Change | Cost |
 |--------|------|
-| **Adding a continent** | Base fare recalculated to higher tier (e.g., DONE3 to DONE4) + taxes. No separate change fee. |
-| **Upgrading cabin class** | Fare recalculated to higher cabin. No separate change fee. |
-| **Downgrading cabin class** | $125 fee. **No refund** of fare difference. |
-| **Changing first segment before flying it** | Risk of full repricing. Reported cases of $6,000+ increases. |
+| **Adding a continent** | Ticket recalculated to the higher tier (e.g., DONE3 to DONE4) + taxes. The USD 125 rerouting fee applies only if the resulting fare is not higher (Rule 3015 16(a) item 2d). |
+| **Upgrading cabin class** | New fare "without fee"; whole ticket only, not by sector (Rule 3015 16(c)). |
+| **Downgrading cabin class** | Not addressed by Rule 3015. Practice: $125 fee, **no refund** of fare difference. |
+| **Changing first segment before flying it** | The fare difference is charged if the fare has risen since ticketing (Rule 3015 16(a) item 1a). Reported cases of $6,000+ increases. |
 
 ### The "Fly First to Lock Fare" Strategy
 
 This is one of the most important strategies for RTW ticket management:
 
-**Before flying the first segment**: The entire fare structure is "live" and subject to repricing. Any change to the routing, including the first segment, can trigger the system to recalculate the base fare at current published rates. If fares have increased since booking, this can cost thousands.
+**Before flying the first segment**: The fare is "live". A ticketed-point change, or any change to the first coupon, charges the difference if the published fare has risen since ticketing (Rule 3015 16(a) items 1a, 1b). Date changes to later coupons do not. If fares have increased since booking, this can cost thousands.
 
-**After flying the first segment**: The base fare is permanently locked. Only taxes and surcharges are recalculated on subsequent changes.
+**After flying the first segment**: The rule mentions no fare difference (16(a) items 2a, 2b), so in practice the base fare is locked; only taxes and surcharges are recalculated. The exception is a change that adds a continent (16(a) item 2d).
 
 | Timing | Change first segment | Change later segments |
 |--------|---------------------|----------------------|
-| **Before first flight** | HIGH RISK -- triggers repricing | Routing: $125, Dates: free |
-| **After first flight** | N/A (already flown) | Routing: $125, Dates: free. Base fare locked. |
+| **Before first flight** | HIGH RISK -- fare difference if the fare has risen | Routing: $125 + fare difference if risen; Dates: no rule fee |
+| **After first flight** | N/A (already flown) | Routing: $125, Dates: no rule fee. Base fare locked unless a continent is added. |
 
-**Strategy**: Fly the first segment as early as possible, even if the rest of the itinerary is not finalized. Use a short, cheap segment from your origin city as the first flight. Once flown, you have 12 months to complete the itinerary with fare-lock protection.
+**Strategy**: Fly the first segment as early as possible, even if the rest of the itinerary is not finalized. Use a short, cheap segment from your origin city as the first flight. Once flown, travel home from your last stopover must start within 12 months of that first departure (Rule 3015 7).
 
 **Real-world report**: A FlyerTalk user changed their first segment date before flying and was hit with a $6,000+ repricing. The base fare had increased between original booking and the change date.
 
@@ -209,10 +219,12 @@ Involuntary downgrades on RTW tickets occur when:
 
 ### Your Rights Under EU261/US DOT
 
+These are passenger-rights laws, not Rule 3015. The fare rule itself gives no compensation for a lower-class segment: "The fare for the highest class used applies, without compensation" (Rule 3015 5(b)). Figures below are summaries, not checked against the regulations' text.
+
 | Regulation | Applies When | Compensation |
 |------------|-------------|--------------|
-| **EU 261/2004** | EU departure or EU carrier arrival | Fare difference refund + possible fixed compensation (EUR 250-600) |
-| **US DOT** | US departure or US carrier | Fare difference refund (200-400% of one-way fare for 1-4h delay) |
+| **EU 261/2004** | EU departure or EU carrier arrival | Partial fare refund for a downgrade; fixed compensation (EUR 250-600) applies to denied boarding |
+| **US DOT** | US departure or US carrier | Refund of the fare difference for a downgrade; 200-400% of the one-way fare is denied-boarding compensation, a separate case |
 | **Montreal Convention** | International flights | Airline liable for damages from denied boarding |
 
 ### Re-Upgrading on RTW Tickets
@@ -225,7 +237,7 @@ The key question from the FlyerTalk thread: if you are involuntarily downgraded 
 
 2. **Different flight, same route**: If another carrier flies the route with D-class available, request a carrier change. This is free (same-route carrier substitution).
 
-3. **Accept downgrade + compensation**: Fly in economy on that segment, claim the fare difference. On an RTW ticket, the "fare difference" calculation is complex -- it is not simply the difference between J and Y one-way fares, but rather the pro-rated difference based on the RTW fare structure.
+3. **Accept downgrade + compensation**: Fly in economy on that segment. The fare rule gives nothing back: "The fare for the highest class used applies, without compensation" (Rule 3015 5(b)). Any refund comes from passenger-rights law or the carrier. On an RTW ticket, the "fare difference" calculation is complex -- it is not simply the difference between J and Y one-way fares, but rather the pro-rated difference based on the RTW fare structure.
 
 4. **Post-departure upgrade**: If D-class opens up after ticketing but before the flight, some carriers will process a free upgrade:
    - CX has reissued with "NO ADC" (no additional charge) when D became available
@@ -237,33 +249,36 @@ The key question from the FlyerTalk thread: if you are involuntarily downgraded 
 1. **Do not accept the downgrade at the gate without documenting it**: Get written confirmation of the involuntary nature and the downgrade details
 2. **Call the AA RTW desk immediately**: Request rebooking to restore business class, either on a different date or different carrier
 3. **If no D-class available on any option**: Accept the downgrade, fly in economy, and file for compensation under EU261 or DOT rules
-4. **Do not attempt to "upgrade" the whole ticket**: The RTW ticket is priced at the cabin of the highest segment. Adding a higher cabin triggers full repricing. The re-upgrade only applies to restoring the original booked cabin.
+4. **Do not attempt to "upgrade" the whole ticket**: The fare is set by the highest class travelled (Rule 3015 0), and upgrading by sector is not permitted (Rule 3015 16(c) item 4), so a higher cabin means repricing the whole ticket. The re-upgrade only applies to restoring the original booked cabin.
 
 ### Downgrading by Choice
 
 If you voluntarily want to downgrade a specific segment (e.g., a short domestic hop where business class adds no value):
 
-- **Not possible on RTW tickets**: The entire ticket is one cabin class. You cannot selectively downgrade individual segments.
-- **Downgrading the entire ticket**: $125 fee, no refund of fare difference. This is almost never worthwhile.
+- **Only where business is not offered or available**: Rule 3015 5(b) lets you travel in a lower class, in that class's booking code, when first or business "is not offered or available", with no compensation. It does not provide for choosing economy when business is available.
+- **Downgrading the entire ticket**: Not addressed by Rule 3015. Practice: $125 fee, no refund of fare difference. This is almost never worthwhile.
 
 ---
 
 ## 6. Cancellation and Refund Rules
 
+Rule 3015 16(b) sets the penalties. "Local service fees may apply on ... refund" (Rule 3015 16).
+
 ### Before First Flight Departure
 
 | Action | Fee | Refund |
 |--------|-----|--------|
-| **Full cancellation** | Cancellation penalty applies (varies by issuing airline, typically $200-500) | Base fare minus penalty + refundable taxes |
-| **Within 24 hours of booking** | Usually free (US DOT 24-hour rule for US-originating tickets) | Full refund |
-| **Partial cancellation (remove segments)** | $125 routing change fee | No refund for removed segments; taxes may adjust |
+| **Full cancellation** | Forfeit 5% of the ticketed fare (business/first) or 10% (economy), Rule 3015 16(b) item 1 | Fare minus the forfeit + refundable taxes |
+| **Visa or entry permit refused** | None, with official documentation attached to the refund request (Rule 3015 16(b) item 2) | Full refund |
+| **Within 24 hours of booking** | Usually free if the US DOT 24-hour rule covers the purchase (a US regulation, not Rule 3015) | Full refund |
+| **Partial cancellation (remove segments)** | $125 ticketed-point change (Rule 3015 16(a) item 1b), plus any fare increase | No refund for removed segments; taxes may adjust |
 
 ### After First Flight Departure
 
 | Action | Fee | Refund |
 |--------|-----|--------|
-| **Cancel remaining segments** | Cancellation penalty | Pro-rated refund of unused segments minus penalty (complex calculation) |
-| **Refund of unused portion** | Penalty deducted | Calculated as: (total fare paid) - (fare for segments used, at applicable one-way rates) - (cancellation penalty). This can result in zero refund if used segments' point-to-point fares exceed the RTW fare. |
+| **Cancel remaining segments** | The same 5%/10% forfeit | "the difference between the fare paid and the fare for the transportation used less the fee specified in (1) above" (Rule 3015 16(b) item 3) |
+| **Refund of unused portion** | 5%/10% forfeit deducted | (fare paid) - (fare for the transportation used) - (5%/10% forfeit). In practice the used part is priced at one-way fares, so this can result in zero refund if used segments' point-to-point fares exceed the RTW fare. |
 
 ### Tax Refunds
 
@@ -274,7 +289,7 @@ If you voluntarily want to downgrade a specific segment (e.g., a short domestic 
 
 ### The Refund Trap
 
-**Warning**: If you cancel an RTW ticket after partial use, the airline recalculates the value of segments already flown at one-way point-to-point published fares. Because business class one-way fares are extremely expensive (often $3,000-8,000+ per long-haul segment), the "used fare" can easily exceed the total RTW fare paid. In this case, the refund is zero.
+**Warning**: If you cancel an RTW ticket after partial use, the refund is the fare paid minus "the fare for the transportation used" minus the 5%/10% forfeit (Rule 3015 16(b) item 3). In practice airlines price the segments already flown at one-way point-to-point published fares. Because business class one-way fares are extremely expensive (often $3,000-8,000+ per long-haul segment), the "used fare" can easily exceed the total RTW fare paid. In this case, the refund is zero.
 
 **Example**: You paid $6,000 for a DONE4 ticket and flew 4 long-haul segments before cancelling. The airline calculates:
 - Segment 1 (OSL-DOH): one-way J = $3,500
@@ -282,7 +297,7 @@ If you voluntarily want to downgrade a specific segment (e.g., a short domestic 
 - Segment 3 (SIN-SYD): one-way J = $2,200
 - Segment 4 (SYD-NRT): one-way J = $3,100
 - Total "used" value: $11,600 (exceeds the $6,000 RTW fare)
-- Refund: $0 (plus forfeiture of cancellation penalty)
+- Refund: $0
 
 This is why partial-use cancellation is almost never financially sensible on RTW tickets.
 
@@ -290,7 +305,7 @@ This is why partial-use cancellation is almost never financially sensible on RTW
 
 Rather than cancelling, consider:
 1. **Change remaining segments** to destinations you actually want ($125 fee)
-2. **"Park" the ticket**: Rebook remaining segments to far-future dates, decide later (date changes are free)
+2. **"Park" the ticket**: Rebook remaining segments to later dates, decide later (date changes carry no rule fee, Rule 3015 16(a) item 2a). Stay within the maximum stay: travel home from the last stopover must start within 12 months of the first departure (Rule 3015 7)
 3. **Use remaining segments for short trips**: Even domestic flights within North America use segment value
 4. **Let it expire**: If fewer than ~3 segments remain and none are useful, simply let the ticket expire. The loss is minimal compared to cancellation penalty + zero refund.
 
@@ -300,17 +315,19 @@ Rather than cancelling, consider:
 
 ### Why This Works
 
-The oneworld Explorer fare is filed as a published fare in the IATA fare database. Published fares are subject to periodic increases. When you book an RTW ticket, the fare is "stored" but not permanently locked until the first coupon is "lifted" (i.e., the first flight is flown).
+The oneworld Explorer fare is a published fare (Rule 3015 0: "Fares: Refer GDS"). Published fares are subject to periodic increases. Before departure, changing the first coupon or any ticketed point charges any fare increase (Rule 3015 16(a) items 1a, 1b); after departure the rule mentions no fare difference unless a continent is added (16(a) items 2a, 2b, 2d). So the fare is effectively locked once the first coupon is "lifted" (i.e., the first flight is flown).
 
 ### The Sequence
 
 ```
 1. Book RTW ticket at current published fare
 2. Fly first segment as soon as possible (even a short domestic hop)
-3. Base fare is now permanently locked at the rate you booked
-4. Make any routing changes needed ($125 per event, but no repricing)
-5. Change dates freely (no fee)
-6. Complete itinerary within 12 months of first departure
+3. Base fare is now locked at the rate you booked (16(a) item 2;
+   adding a continent still recalculates, item 2d)
+4. Make any routing changes needed ($125 per transaction, no repricing, item 2b)
+5. Change dates freely (no rule fee, item 2a; local service fees may apply)
+6. Start travel home from the last stopover within 12 months of the
+   first departure (Rule 3015 7)
 ```
 
 ### Optimal First Segment
@@ -327,7 +344,7 @@ Fare increases are unpredictable. FlyerTalk reports of fare increases ranging fr
 
 ### The "Segment 1 Date Change" Trap
 
-**Critical warning**: Changing the DATE of the first segment before flying it has been reported to trigger repricing. The safest approach:
+**Critical warning**: Changing the DATE of the first segment before flying it charges any fare increase since ticketing (Rule 3015 16(a) item 1a), and has been reported to cost thousands. The safest approach:
 - Book segment 1 with a date you can actually fly
 - Fly it
 - Then make all other changes
@@ -335,7 +352,7 @@ Fare increases are unpredictable. FlyerTalk reports of fare increases ranging fr
 If you must change the first segment date:
 - Do it as close to the original booking date as possible (before the next fare filing)
 - Confirm with the agent that the base fare has not changed
-- If the fare has increased, consider cancelling within 24 hours and rebooking (if within the 24-hour window)
+- If the fare has increased, consider cancelling within 24 hours and rebooking, if the US DOT 24-hour rule covers your purchase (a US regulation; otherwise Rule 3015 16(b) item 1 forfeits 5% or 10% of the fare)
 
 ---
 
@@ -345,11 +362,11 @@ If you must change the first segment date:
 
 | # | Tip | Why |
 |---|-----|-----|
-| 1 | **Fly first segment immediately** | Locks base fare permanently |
-| 2 | **Use dummy dates for uncertain segments** | Date changes are free; avoids committing to dates you might change |
-| 3 | **Bundle all routing changes into one call** | One $125 fee covers unlimited simultaneous routing changes |
-| 4 | **Book one segment at a time with the agent** | Prevents married-segment restrictions on availability |
-| 5 | **Keep 24+ hour gaps at international connections** | Creates stopovers (not transits), prevents segment marriage |
+| 1 | **Fly first segment immediately** | Locks base fare (Rule 3015 16(a) items 1a, 1b vs 2a, 2b) |
+| 2 | **Use dummy dates for uncertain segments** | Date changes carry no rule fee; flights after the first international flight may be open-dated (Rule 3015 5(a)) |
+| 3 | **Bundle all routing changes into one call** | One $125 fee per transaction covers all simultaneous routing changes (16(a) items 1b, 2b) |
+| 4 | **Book one segment at a time with the agent** | Practice: prevents married-segment restrictions on availability |
+| 5 | **Keep 24+ hour gaps at international connections** | Practice: creates stopovers (not transits), prevents segment marriage. Stopovers are unlimited except at most 2 in the continent of origin (Rule 3015 8) |
 | 6 | **Save PNR and e-ticket numbers offline** | Essential for any mid-trip phone calls to the booking desk |
 
 ### During the Trip
@@ -357,7 +374,7 @@ If you must change the first segment date:
 | # | Tip | Why |
 |---|-----|-----|
 | 1 | **Check itinerary on AA.com weekly** | Airlines make silent schedule changes that can cascade |
-| 2 | **NEVER no-show without calling first** | All downstream segments cancelled (coupon-order rule) |
+| 2 | **NEVER no-show without calling first** | Practice: all downstream segments cancelled (coupon-order rule). Rule 3015 16(a) item 2c charges USD 125 to rebook |
 | 3 | **Call before departure time, not after** | Once departure passes, the no-show cascade may already be triggered |
 | 4 | **Carry a printed itinerary with all PNR/ticket numbers** | Airport agents at foreign airports may need the full reference |
 | 5 | **Have travel agent contact as backup** | AA RTW desk is not 24/7; a TA can cover off-hours emergencies |
@@ -368,7 +385,7 @@ If you must change the first segment date:
 
 When an airline involuntarily changes your schedule, you gain leverage:
 
-1. **Free routing changes**: If QR changes your DOH-SIN flight time significantly, you can request a free rerouting (routing change fee waived for involuntary schedule changes)
+1. **Free routing changes** (Practice: carrier schedule-change policy, not Rule 3015): If QR changes your DOH-SIN flight time significantly, you can request a free rerouting (routing change fee waived for involuntary schedule changes)
 2. **Consolidate desired changes**: Bundle changes you wanted to make anyway with the involuntary rerouting = all changes are free
 3. **Document the involuntary change**: Screenshot the schedule change notification as evidence in case the agent disputes the fee waiver
 
@@ -379,15 +396,15 @@ If you need to make urgent changes while travelling:
 | Situation | Action |
 |-----------|--------|
 | Missed connection (airline's fault) | Airline must rebook you; contact operating carrier at the airport |
-| Missed connection (your fault) | Call AA RTW desk immediately; request protection on next flight; $125 fee likely waived as goodwill |
-| Medical emergency | Call AA desk; request date change (free) to postpone segment; get medical documentation |
-| Want to extend a stopover | Call AA desk; change dates (free); confirm D-class on new date |
-| Want to skip a segment | Call AA desk BEFORE departure; request segment removal ($125); remaining itinerary preserved |
+| Missed connection (your fault) | Call AA RTW desk immediately; request protection on next flight. A no-show rebooking is USD 125 under Rule 3015 16(a) item 2c, often waived as goodwill (Practice) |
+| Medical emergency | Call AA desk; request date change (no rule fee) to postpone segment; get medical documentation. Rule 3015 16 lets fees be waived for "certified death/illness of the passenger or passenger's immediate family member or accompanying passenger" |
+| Want to extend a stopover | Call AA desk; change dates (no rule fee); confirm D-class on new date; stay within the 12-month maximum stay (Rule 3015 7) |
+| Want to skip a segment | Call AA desk BEFORE departure; request segment removal ($125, Rule 3015 16(a) item 2b); remaining itinerary preserved |
 | Airport closed / natural disaster | IRROPS protection applies; airline must rebook at no charge |
 
-### The "Flat Tire" Rule
+### The "Flat Tire" Rule (Practice)
 
-There is no alliance-wide "flat tire" rule on oneworld. However:
+There is no alliance-wide "flat tire" rule on oneworld, and Rule 3015 has none. However:
 
 - **Single-ticket protection**: If you miss a connection because the operating carrier's inbound flight was late, the operating carrier must rebook you on the next available flight at no charge
 - **Self-connecting**: If you booked a stopover (>24h) between two segments, you have no protection if you miss the second flight -- this is treated as a new journey
@@ -399,18 +416,18 @@ There is no alliance-wide "flat tire" rule on oneworld. However:
 
 | I want to... | Can I? | Cost | Risk |
 |--------------|--------|------|------|
-| Skip the last segment | Yes (practically) | $0 | Theoretical repricing (never enforced per FT data) |
-| Skip a middle segment | NO -- not without calling | N/A | All downstream segments cancelled |
-| Remove a middle segment | Yes, call before departure | $125 | Must restructure routing to remain Rule 3015 compliant |
-| Change dates on any segment | Yes | Free | Subject to D-class availability |
-| Change carrier on same route | Yes | Free | Subject to D-class availability |
-| Add a new city/segment | Yes (if under 16 segments) | $125 | Taxes/surcharges recalculate |
-| Add a continent | Yes | Fare recalculation (DONE3->DONE4 etc.) | Can be $1,000+ fare increase |
-| Downgrade cabin | Yes | $125 | No refund of fare difference |
-| Cancel entire ticket (pre-departure) | Yes | Cancellation penalty ($200-500) | Base fare refund minus penalty |
-| Cancel entire ticket (mid-trip) | Yes | Cancellation penalty | Likely $0 refund (point-to-point recalculation) |
-| Get re-upgraded after involuntary downgrade | Yes, if D-class available | Free (involuntary) | May require date or carrier change |
-| Lock the base fare permanently | Fly first segment | $0 (cost of first flight taxes only) | Must fly within booking period |
+| Skip the last segment | Yes (practically) | $0 | Theoretical repricing under conditions of carriage (never enforced per FT data) |
+| Skip a middle segment | NO -- not without calling | N/A | Practice: all downstream segments cancelled; USD 125 to rebook (Rule 3015 16(a) item 2c) |
+| Remove a middle segment | Yes, call before departure | $125 (16(a) items 1b, 2b) | Must restructure routing to remain Rule 3015 compliant |
+| Change dates on any segment | Yes | No rule fee (16(a) items 1a, 2a) | Subject to D-class availability; first coupon before departure: fare difference if risen |
+| Change carrier on same route | Yes | No rule fee | Subject to D-class availability |
+| Add a new city/segment | Yes (up to 16 segments, Rule 3015 4(h)) | $125 | Taxes/surcharges recalculate |
+| Add a continent | Yes | Fare recalculation (DONE3->DONE4 etc.), 16(a) item 2d | Can be $1,000+ fare increase |
+| Downgrade cabin | Not in Rule 3015; Practice: yes | $125 (Practice) | No refund of fare difference |
+| Cancel entire ticket (pre-departure) | Yes | Forfeit 5% (business/first) or 10% (economy), 16(b) item 1 | Fare refund minus the forfeit |
+| Cancel entire ticket (mid-trip) | Yes | Same forfeit, 16(b) item 3 | Fare paid minus fare for transportation used minus forfeit; often $0 in practice |
+| Get re-upgraded after involuntary downgrade | Yes, if D-class available | No rule fee (date or carrier change) | May require date or carrier change |
+| Lock the base fare | Fly first segment | $0 (cost of first flight taxes only) | Must fly within booking period |
 
 ---
 
@@ -432,7 +449,7 @@ There is no alliance-wide "flat tire" rule on oneworld. However:
 | Thread | Topic | Key Contributors |
 |--------|-------|-----------------|
 | [#2008084](https://www.flyertalk.com/forum/oneworld/2008084-oneworld-explorer-user-guide.html) | Master User Guide (60+ pages) | Dr. HFH, dutch_122, dvs7310 |
-| [#1417740](https://www.flyertalk.com/forum/oneworld/1417740-point-origin-return-question.html) | Origin/return, dropping last segment | Daniel, Dr. HFH |
+| [#1417740](https://www.flyertalk.com/forum/oneworld/1417740-point-origin-return-question.html) | Origin/return, dropping last segment | Dr. HFH and others |
 | [#2146157](https://www.flyertalk.com/forum/oneworld/2146157-checked-luggage-rtw-ticket.html) | Checked luggage on RTW | Community |
 | [#2183904](https://www.flyertalk.com/forum/oneworld/2183904-rtw-ticket-cancellation-refund.html) | Cancellation and refunds | Community |
 | [#2170176](https://www.flyertalk.com/forum/oneworld/2170176-rtw-oneworld-downgraded-one-flight-possible-re-upgrade.html) | Downgrade and re-upgrade | Community |

@@ -6,6 +6,8 @@ Knowledge base compiled from FlyerTalk community research, HMRC published rates,
 **Sources**: FlyerTalk threads (APD avoidance, APD master, XONEX APD, OW Explorer taxes), HMRC guidance, project research (`docs/flyertalk-research-2026-03-30.md`)
 **Scraped data**: `/tmp/ft_apd_avoid.json` (70 posts from FT APD avoidance thread)
 
+> **Rule check (Dec 2026):** APD is UK tax law, not part of the fare rule. The few statements here about what the oneworld Explorer fare allows were checked against the Rule 3015 filing dated 27 Feb 2026 and cite its paragraph ids (for example `Rule 3015 16(a)`).
+
 ---
 
 ## 1. What Is APD and When Does It Trigger?
@@ -78,7 +80,7 @@ The April 2026 rates represent a significant increase from previous years, drive
 APD on a oneworld Explorer ticket is assessed **per qualifying UK departure**, not once per ticket. This means:
 
 - **Origin LHR, no return to UK mid-trip**: 1x APD (on the first departure)
-- **Origin LHR, stopover in LHR mid-trip**: 2x APD (departure at start + departure after stopover)
+- **Origin LHR, UK stop mid-trip**: not possible on one ticket. Rule 3015 4(d) says travel may not be via the point of origin, and 4(f) allows only one international departure from and one international arrival into the country of origin (the extra allowance in 4(f) is for USA origins only).
 - **Origin OSL, transit through LHR <24hrs**: 0x APD
 - **Origin OSL, stopover in LHR >=24hrs**: 1x APD (on departure from LHR stopover)
 
@@ -105,10 +107,11 @@ TAX  ...           -- other airport/country taxes
 
 ### Multiple UK departures within one RTW
 
-If your itinerary includes:
+A legal ex-OSL westbound ticket can touch the UK at the start and at the end. It can't come back to Europe in the middle (one Atlantic and one Pacific crossing, Rule 3015 4(a); one intercontinental arrival and departure per continent, 4(e)), except around a side trip to Africa, where Europe/Middle East gets two of each (4(e) item 3). If your itinerary includes:
 - OSL-LHR (arrive LHR) -- LHR-JFK (depart LHR same day, <24hrs): **0 APD** on LHR departure (transit)
-- JFK-LHR (arrive LHR) -- stay 3 days -- LHR-NRT: **1x APD Band C = £253** (stopover, then long-haul departure)
+- ... North America, the Pacific, Asia ...
 - NRT-LHR (arrive LHR) -- LHR-OSL (depart next morning, <24hrs): **0 APD** (transit)
+- NRT-LHR (arrive LHR) -- stay 3 days -- LHR-OSL: **1x APD Band A = £32** in premium (stopover, then short-haul departure)
 
 ---
 
@@ -131,7 +134,7 @@ Oslo (OSL) is the preferred origin for UK-based travelers because:
 - Return to OSL, then position OSL-LHR separately
 
 **Important caveats**:
-- **QR cannot be first carrier** on a oneworld Explorer ticket (affiliate, not full member for ticketing purposes). Use Finnair OSL-HEL as first segment, then connect to QR.
+- **QR as the first flight**: the oneworld online booking tool won't ticket an itinerary whose first flight is QR, and oneworld.com's Round the World FAQ says a trip can't currently begin through Doha on Qatar Airways. That is a booking practice, not a fare rule: QR is a full oneworld member, Rule 3015 15 lists QR stock as permitted, and the filing says nothing about which carrier flies first. Start with Finnair OSL-HEL and connect to QR, or ask the AA RTW desk or an agent whether they can ticket a QR start (practice; sources: oneworld.com RTW FAQ, `docs/research-qr-first-carrier.md`).
 - The positioning flights are an additional cost/complexity
 - If you return via LHR as a transit (<24hrs), still zero APD
 
@@ -154,7 +157,7 @@ Ireland is not subject to UK APD. If you need to include a European departure:
 If your routing passes through the UK mid-trip:
 
 - **Design connections under 24 hours**: Arrive LHR, connect to next flight within 24 hours = no APD
-- **Example**: NRT-LHR arrive 06:00, LHR-JFK depart 18:00 same day = transit, no APD
+- **Example**: NRT-LHR arrive 06:00, LHR-JFK depart 18:00 same day = transit, no APD (this order works on a ticket that starts outside Europe, e.g. in Asia or the South West Pacific; a European-origin ticket can't, because after LHR-JFK it would have to cross the Atlantic a second time to get home, and Rule 3015 4(a) allows one crossing)
 - **Risk**: If your connection flight is cancelled/delayed and you end up staying >24hrs, APD may be charged retroactively (see Section 9)
 
 ### Strategy 4: Fly INTO UK, Not OUT
@@ -165,7 +168,7 @@ UK has **zero landing fees** (in terms of APD -- landing charges exist but are a
 
 - Route: ... JFK-LHR (arrive, end trip) instead of ... LHR-JFK (depart)
 - For RTW: ensure UK segments are inbound arrivals, not outbound departures where possible
-- If you must touch UK mid-trip, make it a sub-24hr transit
+- If you must touch the UK on the way, make it a sub-24hr transit
 
 ### Strategy 5: Short-Haul UK Departure (Lower Band)
 
@@ -175,7 +178,7 @@ If you must depart from the UK with a stopover:
 
 - **Route via a nearby European city**: LHR-CDG (Band A, £32 premium) then CDG-NRT, instead of LHR-NRT (Band C, £253 premium)
 - **Saving**: £253 - £32 = £221 on that single departure
-- **Caveat**: The LHR-CDG must be a separate departure on the ticket, and CDG-NRT needs to be its own segment. On a 16-segment RTW, using a segment just for APD avoidance may not be worth the segment slot. Evaluate carefully.
+- **Caveat**: The LHR-CDG must be a separate departure on the ticket, and CDG-NRT needs to be its own segment. The ticket allows 16 segments in total and 4 flights within Europe/Middle East (Rule 3015 4(h)), so using a segment just for APD avoidance may not be worth the slot. Evaluate carefully.
 
 ### Strategy 6: Scottish Highlands Exemption (See Section 5)
 
@@ -227,20 +230,21 @@ Other exempt airports (Kirkwall, Sumburgh, Stornoway, Benbecula, Barra, Tiree, C
 | LHR | LHR-DXB (first segment, J) | Yes | £244 | Band B |
 | OSL | OSL-HEL-DOH... (transit LHR <24hrs) | No | £0 | Transit exemption worked |
 | LHR | LHR-CDG (short hop, J) | Yes | £32 | Band A -- much cheaper! |
-| LHR | Return LHR stopover 3 days, then LHR-SYD | Yes | £253 | Second APD on same ticket |
-| OSL | Mid-trip LHR stopover 2 days, then LHR-JFK | Yes | £244 | Stopover triggered APD |
-| OSL | Mid-trip LHR transit 6hrs, then LHR-JFK | No | £0 | Transit <24hrs |
+| OSL | OSL-LHR, LHR stopover 2 days, then LHR-JFK | Yes | £244 | Stopover triggered APD |
+| OSL | OSL-LHR, LHR transit 6hrs, then LHR-JFK | No | £0 | Transit <24hrs |
+
+An earlier version of this table listed an ex-LHR ticket with a second LHR stopover mid-trip, followed by a second long-haul UK departure. That routing isn't allowed on one ticket under the 27 Feb 2026 filing: travel may not be via the point of origin (Rule 3015 4(d)), and only one international arrival into and one departure from the country of origin is allowed (4(f)).
 
 ### Total APD impact scenarios (DONE4, J class)
 
 | Scenario | Total APD | Notes |
 |----------|----------|-------|
 | Ex-LHR, 1 departure, Band C | £253 | Minimum for LHR origin long-haul |
-| Ex-LHR, return via LHR stopover, Band B+C | £497 | Two UK departures |
-| Ex-LHR, 2 LHR stopovers mid-trip | £750+ | Three total UK departures |
+| Ex-LHR, first flight LHR-CDG (Band A) | £32 | Short-haul first departure (Strategy 5) |
+| Ex-LHR, UK stopover mid-trip | not allowed | Rule 3015 4(d) and 4(f): no travel via the point of origin; one international departure and arrival for the country of origin |
 | Ex-OSL, no UK stopovers | £0 | Best case |
-| Ex-OSL, 1 LHR transit mid-trip | £0 | Transit exemption |
-| Ex-OSL, 1 LHR stopover mid-trip, Band B | £244 | One qualifying departure |
+| Ex-OSL, 1 LHR transit on the way out or back | £0 | Transit exemption |
+| Ex-OSL, 1 LHR stopover on the way out, then LHR-JFK (Band B) | £244 | One qualifying departure |
 
 ---
 
@@ -326,8 +330,8 @@ The base fare differential is actually the larger factor (~$2,600), but APD adds
 **Scenario**: You booked LHR as a 2-day stopover (APD paid), but change plans and connect within 24hrs instead.
 
 - **To get APD refunded**: You would need to have the ticket reissued with the new timings showing <24hr connection. The new pricing would exclude APD.
-- **Reissue fee**: oneworld Explorer tickets have a $125 reissue fee, and some agents may charge a service fee on top.
-- **Worth it?**: If Band B/C premium APD (£244--253), yes. After the $125 reissue fee, you save ~£100--130.
+- **Reissue fee**: Rule 3015 16(a) charges no fee for a change that keeps the same ticketed points and USD 125 per transaction for a change of ticketed points (local service fees may apply either way). The filing doesn't say whether switching a stop between stopover and transfer is a change of ticketed points, and desks differ in practice, so expect either no fee or USD 125, plus any agent service fee. Before the first flight is flown, a change to the first coupon also costs the fare difference if the fare has gone up.
+- **Worth it?**: If Band B/C premium APD (£244--253), yes. Even if the desk charges USD 125 (about £95--100), you save roughly £140--160.
 - **GDS process**: Agent re-prices the ticket, new tax calculation excludes `GB` tax for that segment, difference is refunded to form of payment.
 
 ---
@@ -366,7 +370,7 @@ Are you based in the UK?
 ### Checklist: Minimizing APD on any RTW routing
 
 - [ ] **Origin**: Choose non-UK origin (OSL preferred) to avoid initial APD
-- [ ] **UK mid-trip**: If routing through UK, keep ground time **under 24 hours** (transit, not stopover)
+- [ ] **UK on the way out or back**: If routing through UK, keep ground time **under 24 hours** (transit, not stopover). A UK-origin ticket may not pass back through the UK at all (Rule 3015 4(d), 4(f))
 - [ ] **Segment design**: If UK stopover is unavoidable, consider short-haul UK departure (Band A = £32 in J) rather than long-haul (Band B/C = £244--253)
 - [ ] **Return**: End trip at non-UK airport if possible; position back separately
 - [ ] **GDS verification**: Ask agent to confirm `GB` tax amount in pricing breakdown before ticketing
@@ -386,7 +390,7 @@ Are you based in the UK?
 ### Current implementation status
 
 The RTW optimizer project currently:
-- Models base fares by origin city (including LHR vs OSL differential) in `rtw/data/fares.yaml`
+- Looks up base fares by origin city (including the LHR vs OSL differential) in `rtw/data/fares.db`, the filed-fare data; `rtw/data/fares.yaml` holds only source-annotated overrides (none today)
 - Calculates YQ surcharges per segment in `rtw/cost.py`
 - Does NOT yet model APD or other government taxes per segment
 

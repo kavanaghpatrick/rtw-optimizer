@@ -3,6 +3,8 @@
 Source: 5-agent FlyerTalk research team, 15 threads, 2,500+ posts analyzed
 Date: 2026-03-30
 
+> **Rule check (Dec 2026):** the fare-rule statements below were checked against the oneworld Explorer Rule 3015 filing dated 27 Feb 2026 and cite its paragraph ids. Desk, airline and pricing observations are practice from the FlyerTalk threads listed at the end.
+
 ---
 
 ## The Current State of RTW Booking
@@ -27,10 +29,10 @@ The gap between ExpertFlyer availability and actual bookability is **wider than 
 9. **Book hub transits as connected routings** — tell the agent "LAX to Bangkok via Hong Kong" not "LAX to Hong Kong, then Hong Kong to Bangkok."
 
 ### Phase 3: Post-Booking Optimization
-10. **Fly the first segment early** to lock the base fare permanently.
-11. **Set ExpertFlyer alerts** for segments booked in economy — upgrade for free when D opens.
+10. **Fly the first segment early** to lock the base fare permanently. Before it is flown, changing the first coupon costs the fare difference if the fare has gone up (Rule 3015 16(a) item 1a).
+11. **Set ExpertFlyer alerts** for segments booked in economy — switch back to D for free when it opens (same ticketed points, Rule 3015 16(a)).
 12. **Monitor equipment changes** — these trigger D-class resets and can open availability.
-13. **Bundle changes** into single calls — $125 is per transaction, not per segment.
+13. **Bundle changes** into single calls — the USD 125 for changing ticketed points is per transaction, not per segment (Rule 3015 16(a)).
 14. **Exploit schedule changes** for free rerouting when airlines change times.
 
 ---
@@ -68,14 +70,14 @@ The gap between ExpertFlyer availability and actual bookability is **wider than 
 - **AA metal instead of partner** — on routes AA operates, their desk has better D access
 
 ### Tier 2: Medium Risk, Medium Success
-- **Accept downgrade to economy** — book in Y, set EF alerts, re-book free when D opens
+- **Accept downgrade to economy** — book in L, or in B (H on AA) if L is also gone (Rule 3015 5(b) note; Y is the fallback for first-class fares, not business), set EF alerts, re-book free when D opens
 - **Different routing** — LAX-SEA-HKG instead of LAX-HKG if standalone is blocked
 - **HUCA** — Hang Up, Call Again. Agent knowledge varies wildly at every desk.
 
 ### Tier 3: Higher Risk
 - **Close-in releases** — unreliable. JL may release at ~90 days, QR only 2 A-class seats, BA flash availability during sales.
 - **Travel waivers during disruptions** — exploitable for free rerouting (documented Mar 2026)
-- **Connected routing to unlock hub O&D** — book onward from hub to unlock D-class, change later ($125)
+- **Connected routing to unlock hub O&D** — book onward from hub to unlock D-class, change later (USD 125 for the change of ticketed points, Rule 3015 16(a))
 
 ---
 
@@ -119,8 +121,8 @@ The gap between ExpertFlyer availability and actual bookability is **wider than 
 - Post-COVID knowledge drain at airline call centers
 
 ### Getting Easier
-- Asia two-visit rule liberalized (2023+)
-- Fiji Airways and Oman Air joined oneworld (new routing options)
+- Two intercontinental arrivals and two departures allowed in Asia, with no condition (Rule 3015 4(e)2). The 2023 text made the second Asia pair conditional (one of them for travel between the South West Pacific and Europe); the 2026 filing removed that condition
+- Fiji Airways (FJ) and Oman Air (WY) are eligible carriers in the 27 Feb 2026 filing (new routing options)
 - Free date changes still working
 - AA codeshare flexibility improved
 - Equipment changes trigger D-class resets (worth monitoring)
@@ -129,7 +131,7 @@ The gap between ExpertFlyer availability and actual bookability is **wider than 
 ### New Discoveries (Last 6 Months)
 - **Economy search first** workaround for online tool's 34K-mile bug (Jan 2026)
 - **Travel waivers** exploitable during disruptions (Mar 2026)
-- **Ticket validity**: 12 months from departure date, not purchase — effective 2-year window with dummy dates
+- **Maximum stay**: return travel from the last stopover must start no later than 12 months after the first departure (Rule 3015 7, calendar months), not 12 months from purchase — with dummy dates booked inside the ~330-361 day schedule window this gives close to a 2-year window from purchase to the end of travel
 - **CargoHoldFlyer** on FlyerTalk offering Sabre GDS access for $150/booking
 
 ---

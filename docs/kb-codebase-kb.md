@@ -37,8 +37,8 @@ The schema uses 8 core tables plus 3 FTS5 virtual tables:
 
 All FTS tables are kept in sync via AFTER INSERT/UPDATE/DELETE triggers.
 
-**Current DB Stats** (as of 2026-03-30):
-- 16 articles, 674 sections, 915 findings, 1348 questions, 182 tags
+**Current DB Stats** (rebuilt from scratch 2026-12-13):
+- 28 articles, 982 sections, 937 findings, 1964 questions, 241 tags
 
 ### Ingestion Pipeline (`scripts/ingest_kb.py`)
 
@@ -113,23 +113,38 @@ All commands support `--json` for machine-readable output (designed for Claude C
 
 ### KB Articles Currently Ingested
 
-| Slug | Category | Tier | Words |
-|------|----------|------|-------|
-| kb-apd-avoidance | cost | reference | 3,565 |
-| kb-codeshare-strategies | availability | reference | 1,146 |
-| kb-current-playbook-2026 | availability | playbook | 1,185 |
-| kb-definitive-playbook-2026 | cost | playbook | 7,431 |
-| kb-dummy-dates-strategy | availability | research | 4,497 |
-| kb-expertflyer-accuracy | availability | reference | 2,866 |
-| kb-gds-segment-stitching | booking | reference | 3,766 |
-| kb-hub-od-control | availability | research | 1,380 |
-| kb-married-segments | availability | deep-dive | 5,651 |
-| kb-oslo-origin | cost | reference | 4,526 |
-| kb-rebooking-rules | rules | reference | 5,909 |
-| kb-revenue-management | availability | deep-dive | 4,324 |
-| kb-segment-dropping | rules | reference | 4,162 |
-| kb-war-stories | cost | war-story | 1,527 |
-| kb-yq-surcharge-optimization | cost | reference | 3,987 |
+Every `docs/kb-*.md` file is one article, including these `kb-codebase-*` references. Category and tier are inferred by keyword matching, so they are rough.
+
+| Slug | Category | Tier |
+|------|----------|------|
+| kb-apd-avoidance | cost | reference |
+| kb-booking-edge-cases | availability | research |
+| kb-codebase-architecture | cost | reference |
+| kb-codebase-cli | availability | reference |
+| kb-codebase-cost | cost | reference |
+| kb-codebase-kb | cost | reference |
+| kb-codebase-models | cost | reference |
+| kb-codebase-output | cost | reference |
+| kb-codebase-rules | rules | reference |
+| kb-codebase-scraper | availability | reference |
+| kb-codebase-search | cost | playbook |
+| kb-codebase-tests | cost | reference |
+| kb-codeshare-strategies | availability | reference |
+| kb-current-playbook-2026 | availability | playbook |
+| kb-definitive-playbook-2026 | cost | playbook |
+| kb-dummy-dates-strategy | availability | research |
+| kb-expertflyer-accuracy | availability | reference |
+| kb-gds-segment-stitching | booking | reference |
+| kb-hawaiian-airlines-oneworld | cost | deep-dive |
+| kb-hub-od-control | availability | research |
+| kb-married-segments | availability | deep-dive |
+| kb-oslo-origin | cost | reference |
+| kb-owe-rtw-gds-firstparty | booking | reference |
+| kb-rebooking-rules | rules | reference |
+| kb-revenue-management | availability | deep-dive |
+| kb-segment-dropping | rules | reference |
+| kb-war-stories | cost | war-story |
+| kb-yq-surcharge-optimization | cost | reference |
 
 ---
 
@@ -211,33 +226,23 @@ Validates the Claude Code configuration files (CLAUDE.md, settings.json, command
 python3 scripts/validate_harness.py
 ```
 
-### `scripts/scrape_worldvia_reddit.py` -- WorldVia Research Scraper
-
-Async Playwright scraper that searches Reddit and Google for WorldVia / Travel Quest Network agent experiences. Runs in 5 phases:
-1. Reddit search pages (old.reddit.com for easier parsing)
-2. Google searches for review sites
-3. Reddit thread content extraction (posts + comments)
-4. Direct Reddit URL attempts with broader queries
-5. Review site scraping (BBB, HostAgencyReviews, Glassdoor)
-
-Output saved to `scripts/worldvia_research.json`.
-
 ---
 
 ## 4. Data Files (`rtw/data/`)
 
 | File | Format | Purpose | Size/Content |
 |------|--------|---------|--------------|
-| `carriers.yaml` | YAML | oneworld carrier reference: name, eligibility, YQ tier, booking class, NTP method | 17 carriers (AA through WY) |
-| `fares.yaml` | YAML | Base fares by origin city (CAI, OSL, LHR, etc.) for AONE/DONE/LONE x 3-6 continents | ~8 origin cities |
-| `continents.yaml` | YAML | Airport-to-continent overrides (edge cases like CAI=EU_ME, GUM=Asia, Hawaii=N_America) + country-to-continent defaults | 211 lines |
-| `surcharges.yaml` | YAML | Per-carrier YQ estimates (USD/segment), plating carrier comparisons | JL: $12 to QF: $334 |
+| `carriers.yaml` | YAML | Carrier reference: eligibility under Rule 3015, 5(b) booking codes and fallbacks, 4(j) affiliates, YQ tier, NTP method | 20 entries: 16 eligible, plus HA, JQ, LA, S7 |
+| `fares.yaml` | YAML | Source-annotated base-fare overrides that win over `fares.db` | none today |
+| `rule3015_2026.yaml` | YAML | Rule 3015 spec: the 27 FEB 2026 filing clause by clause, enforcing rule ids, practice checks, interpretations, superseded wording | 32 clauses |
+| `continents.yaml` | YAML | Country lists per continent (Rule 3015 0, else IATA sub-areas), Middle East zone, Urals longitude, 3 Urals airport overrides, segment limits | 388 lines |
+| `surcharges.yaml` | YAML | Per-carrier YQ estimates (USD/segment), plating carrier comparisons | AY: $10 to QF: $334 |
 | `hubs.yaml` | YAML | Hub connection table for route generation: inter-TC hub pairs with carrier and priority | TC1-TC2, TC2-TC3, etc. |
-| `same_cities.yaml` | YAML | Airport groups treated as same city (TYO: NRT/HND, LON: LHR/LGW/STN/LCY/LTN, etc.) | ~15 city groups |
+| `same_cities.yaml` | YAML | Airport groups treated as one city (TYO: NRT/HND, LON: LHR/LGW/STN/LCY/LTN, etc.) | 15 city groups |
 | `ntp_rates.yaml` | YAML | BA New Tier Points earning rates: revenue-based carriers + distance-based by booking class | Per carrier, per booking class |
-| `through_flights.yaml` | YAML | Known through-flights with cross-continent impact (QF1/2 SYD-SIN-LHR, BA15/16, etc.) | Cross-continent and same-continent categories |
-| `kb_schema.sql` | SQL | Knowledge base schema definition (tables, indexes, FTS5, triggers) | 255 lines |
-| `knowledge.db` | SQLite | Populated KB database | 16 articles, 674 sections, 915 findings |
+| `through_flights.yaml` | YAML | Reference list of through-flights with via stops (QF1/2 SYD-SIN-LHR, BA15/16, etc.); the validator reads each segment's `via` instead | Cross-continent and same-continent categories |
+| `kb_schema.sql` | SQL | Knowledge base schema definition (tables, indexes, FTS5, triggers) | 254 lines |
+| `knowledge.db` | SQLite | Populated KB database | 28 articles, 982 sections, 937 findings |
 | `fares.db` | SQLite | Fare filing database from Excel source | 34,693 fares, 631 cheapest, 634 summary |
 | `rtw_fares_all.xlsx` | Excel | Source fare data (3 sheets: All Fares, Cheapest by Fare Type, Summary) | Input for build_fares_db.py |
 | `templates/` | YAML | Itinerary templates: `done4-eastbound.yaml`, `done5-eastbound.yaml` | Pre-built route templates |
@@ -248,7 +253,7 @@ Output saved to `scripts/worldvia_research.json`.
 
 ### Three Consumer Paths
 
-1. **CLI users** -- `python3 -m rtw kb search/carrier/ask/...` with Rich-formatted tables and panels. Registered as a Typer subcommand group in `rtw/cli.py` (line 57-67).
+1. **CLI users** -- `python3 -m rtw kb search/carrier/ask/...` with Rich-formatted tables and panels. Registered as a Typer subcommand group (`kb_app`) in `rtw/cli.py`.
 
 2. **Claude Code agents** -- Same CLI with `--json` flag for machine-readable output. Agents call `python3 -m rtw kb search "query" --json` via the Bash tool and parse the JSON response. The `context_brief` command is particularly designed for agents building booking scenarios.
 

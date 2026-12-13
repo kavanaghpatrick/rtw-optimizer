@@ -2,7 +2,9 @@
 
 Knowledge base covering the dummy dates strategy -- the technique of booking RTW segments with placeholder dates and changing them later for free. This is one of the most important operational strategies for RTW ticket construction.
 
-**Sources**: FlyerTalk oneworld Explorer User Guide (#2008084, pages 1-15), oneworld Explorer Ticket FAQs (#338667), segment dropping KB, GDS stitching KB, revenue management KB, segment bank strategy, Oslo origin KB, host agency research (Propeller Travel / Daniel), IATA Rule 3015 (April 2025 update), real-world booking data points.
+**Sources**: FlyerTalk oneworld Explorer User Guide (#2008084, pages 1-15), oneworld Explorer Ticket FAQs (#338667), segment dropping KB, GDS stitching KB, revenue management KB, segment bank strategy, Oslo origin KB, host agency research (Propeller Travel / Daniel), oneworld Explorer Rule 3015 (filing dated 27 Feb 2026), real-world booking data points.
+
+> **Rule check (Dec 2026):** every statement here about what the fare allows or charges was checked against the Rule 3015 filing dated 27 Feb 2026 and cites its paragraph ids. The dummy-date technique itself, GDS behaviour and agent workflows are practice from the FlyerTalk sources named.
 
 ---
 
@@ -16,7 +18,7 @@ The dummy dates strategy is the practice of booking oneworld Explorer RTW segmen
 
 Airlines sell seats up to **approximately 355-365 days** before departure. This creates a fundamental problem for RTW tickets:
 
-- An RTW ticket spans up to **12 months** of travel from first departure
+- An RTW ticket allows up to **12 months** of travel: return travel from the last stopover must start no later than 12 months after the first departure (Rule 3015 7)
 - At booking time, flights toward the end of the itinerary may be **12+ months in the future**
 - Those flights simply do not exist in any airline's reservation system yet
 
@@ -75,6 +77,13 @@ The traveler's actual trip would run January through August 2025, but segments 3
 
 This is the **most critical distinction** in RTW ticket management. Getting it wrong can cost thousands.
 
+What the fare rule itself says (Rule 3015 16(a)):
+- **Before departure**: changes are permitted provided ticketed points remain the same; if the **first flight coupon** is changed and the fare has risen since issue, the difference is charged (no refund if it fell) (item 1a). Changes to ticketed points cost USD 125 per transaction, plus the difference if the fare has risen (item 1b).
+- **After departure**: changes are permitted provided ticketed points remain the same (item 2a); changes to ticketed points cost USD 125 per transaction (item 2b); a no-show requires rebooking at USD 125 (item 2c); a reroute that adds continents is recalculated to the higher Explorer fare (item 2d).
+- **Always**: local service fees may apply on rebooking, rerouting, reissue or refund.
+
+The filing doesn't define "ticketed points". The tiers below follow it, and mark where they rely on community reading.
+
 ### Tier 1: Free Changes (No Fee, No Repricing)
 
 | Change | Conditions |
@@ -89,22 +98,22 @@ This is the **most critical distinction** in RTW ticket management. Getting it w
 
 | Change | Fee |
 |--------|-----|
-| Add/remove a city | $125 per event |
-| Reorder cities | $125 per event |
-| Stopover-to-transit conversion (or vice versa) | $125 per event |
-| Drop a segment | $125 per event |
-| Add a segment | $125 per event |
+| Add/remove a city | $125 per transaction |
+| Reorder cities | $125 per transaction |
+| Stopover-to-transit conversion (or vice versa) | $125 per transaction at many desks (practice; the filing doesn't say whether this is a change of ticketed points) |
+| Drop a segment | $125 per transaction |
+| Add a segment | $125 per transaction |
 
-The $125 fee is per change **event**, not per segment. Bundle all routing changes into one phone call to pay only once.
+The $125 fee is per **transaction** (Rule 3015 16(a)), not per segment. Bundle all routing changes into one phone call to pay only once.
 
 ### Tier 3: Repricing Triggers (Fare Recalculation)
 
 | Change | Risk |
 |--------|------|
-| **Changing the first segment (date, carrier, or route) before flying it** | HIGH -- triggers full fare recalculation |
-| **Changing ticketed points before first departure** | May trigger repricing if fare has increased |
-| **Adding a continent** | Automatic repricing (e.g., DONE3 to DONE4) |
-| **Upgrading cabin class** | Automatic repricing |
+| **Changing the first segment (date, carrier, or route) before flying it** | HIGH -- you pay the difference to the current fare if it has risen (Rule 3015 16(a) item 1a) |
+| **Changing ticketed points before first departure** | USD 125 plus the fare difference if the fare has risen (16(a) item 1b) |
+| **Adding a continent** | Recalculated to the higher fare (e.g., DONE3 to DONE4) (16(a) item 2d, 16(c)) |
+| **Upgrading cabin class** | Fare difference, no fee; the whole ticket only, not single sectors (16(c)) |
 
 ### The Critical Pre-Departure vs Post-Departure Distinction
 
@@ -114,12 +123,14 @@ From the FlyerTalk wiki and confirmed by pandaperth:
 
 > "Ticketed point changes are changes to the list of airports in the itinerary -- dropping or adding points, reordering the list, and also changing stopovers to transits or vice versa."
 
+(This is the community's reading. The filing doesn't define "ticketed points", and its text doesn't say that a stopover/transit switch is one.)
+
 **But date changes to non-first segments do NOT trigger repricing, even before departure.** This was explicitly confirmed:
 
 > "A change of date to any segment other than the first one should not trigger a reprice, even before departure."
 > -- iwillflytheworld, confirmed by pandaperth as "Correct."
 
-This means the dummy dates strategy is safe: you can change dates on segments 2-16 freely at any time, before or after flying the first segment.
+This matches the filing, which ties the pre-departure fare difference to a change of the first flight coupon or of ticketed points only (Rule 3015 16(a) items 1a, 1b). So the dummy dates strategy is safe: you can change dates on segments 2-16 freely at any time, before or after flying the first segment.
 
 ---
 
@@ -131,21 +142,21 @@ The oneworld Explorer fare is a published IATA fare subject to periodic increase
 
 | Timing | Change first segment | Change later segments |
 |--------|---------------------|----------------------|
-| **Before first flight** | DANGEROUS -- triggers repricing | Dates: free. Routing: $125 (but may reprice if fare increased) |
-| **After first flight** | N/A (already flown) | Dates: free. Routing: $125. **Base fare locked permanently.** |
+| **Before first flight** | DANGEROUS -- fare difference if the fare has risen | Dates: free. Routing: $125 (plus the fare difference if the fare has risen) |
+| **After first flight** | N/A (already flown) | Dates: free. Routing: $125. **Base fare locked**, unless a reroute adds a continent (Rule 3015 16(a) item 2d). |
 
 ### The Strategy
 
 1. Book with the first segment on a date you can **actually fly**
 2. Fly it as soon as possible, even if only a short domestic hop
 3. The base fare is now permanently locked at the rate you booked
-4. All subsequent changes (dates, routing) only recalculate taxes and surcharges, not the base fare
+4. All subsequent changes (dates, routing) only recalculate taxes and surcharges, not the base fare, unless a reroute adds a continent (Rule 3015 16(a) item 2d)
 
 ### Why This Matters for Dummy Dates
 
 The fare-locking rule means you should **never** use a dummy date on your first segment. The first segment must have a real, flyable date because:
 
-1. Changing the first segment date before flying triggers repricing
+1. Changing the first segment date before flying costs the fare difference if the fare has risen (Rule 3015 16(a) item 1a)
 2. You need to fly it to lock the fare before making other changes
 3. Fare increases between booking and flying can cost $500-2,000+
 
@@ -161,7 +172,7 @@ Choose a first segment that is:
 
 ### The 12-Month Clock
 
-Flying the first segment starts the 12-month validity clock. All remaining segments must be completed within 12 months of this date. The exact interpretation: if your first flight is June 1, your last segment must commence by May 31 of the following year (one FlyerTalk data point from a BA-ticketed itinerary).
+Flying the first segment starts the 12-month clock. Rule 3015 7: "Return travel from the last stopover point must commence no later than 12 months after departure." So the limit is on leaving your last stopover, not on finishing every flight, and it is measured in calendar months: a first flight on 1 June means you must leave your last stopover by 1 June the following year. (One FlyerTalk data point from a BA-ticketed itinerary used 31 May, which is the cautious reading.)
 
 ---
 
@@ -189,7 +200,7 @@ Flying the first segment starts the 12-month validity clock. All remaining segme
 **Phase 2: Fare Locking (Week 1-2)**
 
 5. Fly segment 1 to permanently lock the base fare
-6. You now have 12 months to complete the itinerary
+6. You now have 12 months to leave your last stopover on the way home (Rule 3015 7)
 
 **Phase 3: Rolling Date Changes (Ongoing)**
 
@@ -231,7 +242,7 @@ A hybrid approach:
 | Chronological ordering | Segments should be in date order; out-of-order may require agent override |
 | Reissue for date changes | Agent processes a reissue; new e-ticket coupons generated |
 
-Sabre's inability to e-ticket open-dated segments is why dummy dates are required rather than simply leaving segments "open." Every segment on a Sabre-issued e-ticket must have a specific date.
+Sabre's inability to e-ticket open-dated segments is why dummy dates are required rather than simply leaving segments "open." Every segment on a Sabre-issued e-ticket must have a specific date. This is a GDS limit, not a fare rule: Rule 3015 5(a) requires reservations only for the first international flight and all flights before it, and lets later segments be open-dated.
 
 ### Amadeus (BA, CX, QR, Travel Agents)
 
@@ -301,7 +312,7 @@ When the time comes to change the dummy date to your real travel date, D-class m
 
 ### Risk 3: The First-Segment Trap
 
-Changing the date of the first segment before flying it triggers a full repricing. If you accidentally book segment 1 with a dummy date and then need to change it, you are exposed to any fare increase since booking.
+Changing the date of the first segment before flying it costs the difference to the current fare if it has risen (Rule 3015 16(a) item 1a). If you accidentally book segment 1 with a dummy date and then need to change it, you are exposed to any fare increase since booking.
 
 **Mitigation**: Never use a dummy date on segment 1. Book it on a real, flyable date. Fly it immediately.
 
@@ -309,9 +320,9 @@ Changing the date of the first segment before flying it triggers a full repricin
 
 dvs7310 documented confusion between:
 - **Fare calendar** (booking window): How far out airlines sell seats (~355 days)
-- **Ticket validity**: 12 months from first departure
+- **Maximum stay**: return travel from the last stopover must start no later than 12 months after the first departure (Rule 3015 7)
 
-These are independent concepts. The ticket validity is 12 months from when you fly segment 1. The booking window is how far out you can see and book specific flights. Your ticket can be valid for travel in November 2026 even though in January 2026 you cannot yet see November flights.
+These are independent concepts. The 12 months run from when you fly segment 1. The booking window is how far out you can see and book specific flights. Your ticket can be valid for travel in November 2026 even though in January 2026 you cannot yet see November flights.
 
 ### Risk 5: QF Ticketing Issues
 
@@ -320,7 +331,7 @@ Multiple FlyerTalk reports indicate Qantas agents struggle with dummy date chang
 > "QF only allows change in the 12 months of issue date."
 > -- kayzng, FlyerTalk (unconfirmed; may reflect agent confusion)
 
-The Rule 3015 standard is 12 months from first departure, not from issue date. However, QF agents have been reported to apply incorrect rules. If your ticket is issued on QF stock, date changes beyond QF's interpreted window may be refused.
+The rule counts from the first departure, not from the issue date: return travel from the last stopover must start no later than 12 months after departure (Rule 3015 7). However, QF agents have been reported to apply incorrect rules. If your ticket is issued on QF stock, date changes beyond QF's interpreted window may be refused.
 
 **Mitigation**: Issue on AA stock (AA RTW desk is the most competent for modifications) or through a knowledgeable travel agent on Amadeus.
 
@@ -451,11 +462,11 @@ This sets expectations with the agent and prevents confusion.
 
 | Rule | Detail |
 |------|--------|
-| Date changes are **free** | No fee, no repricing (except first segment before departure) |
+| Date changes are **free** | No fee while ticketed points stay the same; fare difference only for a first-coupon change before departure if the fare has risen (Rule 3015 16(a)) |
 | First segment: **never a dummy** | Book on a real date, fly immediately to lock fare |
 | D-class must exist on dummy date | Cannot book without confirmed inventory |
-| 12-month validity from first flight | All segments must complete within this window |
-| Routing stays the same | Date changes only; city/carrier changes are separate ($125) |
+| 12-month maximum stay | Return travel from the last stopover must start no later than 12 months after the first departure (Rule 3015 7) |
+| Routing stays the same | Date changes only; changing cities (ticketed points) is separate ($125 per transaction, Rule 3015 16(a)) |
 | Carrier substitution is free | Same route, different carrier = no fee |
 | Chronological order required | Dummy dates must maintain segment sequence |
 | Verify after every change | Cross-system PNR sync can fail silently |
@@ -483,20 +494,20 @@ ROLL
 
 FLY
   13. All segments now have real dates with confirmed D-class
-  14. Complete the trip within 12 months of segment 1
+  14. Leave your last stopover within 12 months of segment 1 (Rule 3015 7)
 ```
 
 ### Common Mistakes to Avoid
 
 | Mistake | Consequence | Prevention |
 |---------|-------------|------------|
-| Dummy date on segment 1 | Must change it later, triggering repricing | Always book segment 1 on a real, flyable date |
-| Changing segment 1 date before flying | Full fare recalculation (up to $6,000+ reported) | Fly segment 1 immediately |
+| Dummy date on segment 1 | Must change it later, paying the fare difference if the fare has risen | Always book segment 1 on a real, flyable date |
+| Changing segment 1 date before flying | Fare difference if the fare has risen (up to $6,000+ reported; Rule 3015 16(a) item 1a) | Fly segment 1 immediately |
 | Assuming D-class will be available when changing | May get stuck with no availability on real date | Monitor with ExpertFlyer alerts; have backup dates |
 | Ignoring chronological ordering | GDS may reject date change | Adjust subsequent dummy dates to maintain order |
 | Not verifying after changes | PNR sync may fail silently | Always check with both ticketing and operating carrier |
 | Issuing on QF stock | QF agents may refuse changes or apply wrong rules | Issue on AA stock or through competent TA |
-| Forgetting the 12-month clock | Segments booked beyond validity will be rejected | Track the expiry date from segment 1 departure |
+| Forgetting the 12-month clock | Return travel from the last stopover booked later than 12 months after the first departure breaks Rule 3015 7 | Track the date from segment 1 departure |
 
 ---
 
@@ -521,4 +532,4 @@ FLY
 - [Oslo Origin Strategy](kb-oslo-origin.md) -- Section 9.2 (dummy dates in Oslo booking workflow)
 - [Segment Bank Strategy](segment-bank-strategy.md) -- Dummy dates as core operating principle
 - [YQ Surcharge Optimization](kb-yq-surcharge-optimization.md) -- Section 7 (Daniel's operational approach)
-- [Rule 3015 Fare Rules](../01-fare-rules.md) -- Section 14 (changes and cancellations)
+- [Rule 3015 Fare Rules](../01-fare-rules.md) -- voluntary changes, refunds and upgrades are Rule 3015 16(a), 16(b) and 16(c) in the 27 Feb 2026 filing

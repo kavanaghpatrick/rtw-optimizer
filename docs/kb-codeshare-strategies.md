@@ -9,6 +9,18 @@ Scraped: 2026-03-30
 
 Codeshare flight numbers can affect D-class availability and YQ surcharges on RTW tickets, but they do NOT reliably bypass operating carrier O&D controls. The biggest value is in **YQ optimization** (marketing carrier determines surcharge) rather than availability bypass.
 
+> **Rule check (Dec 2026):** the fare-rule statements below were checked against the oneworld Explorer Rule 3015 filing dated 27 Feb 2026 and cite its paragraph ids. Everything else in this document (YQ, inventory, desk behaviour) is practice from the sources named.
+
+## 0. What the Fare Rule Allows
+
+- **Which codeshares are allowed** (Rule 3015 4(j)): a flight marketed by one of AA/AS/AT/AY/BA/CX/FJ/IB/JL/MH/NU/QF/QR/RJ/UL/WY and operated by one of those same carriers is permitted. Any other codeshare is not, with two exceptions: QF-coded flights operated by Jetstar (JQ) and QF-coded flights operated by Alliance Airlines (QQ).
+- **Regional affiliates** (Rule 3015 4(j)): flights operated by the affiliates the filing lists are also allowed, for example Horizon and SkyWest for AS; American Eagle (Envoy, Piedmont, PSA, Republic, SkyWest) for AA; BA CityFlyer and BA Euroflyer; Fiji Link; Nordic Regional Airlines for AY; Air Nostrum and Iberia Express for IB; J-Air, Hokkaido Air System and Japan Air Commuter for JL; QantasLink (Airlink, Eastern Australia, National Jet Systems, Network Aviation, Sunstate); Royal Air Maroc Express.
+- **Not allowed** (Rule 3015 4(j)): ground transport (bus or rail) operated by or for BA or QF.
+- **Ticket stock** (Rule 3015 15): with a Jetstar-operated QF flight on the ticket, IB and WY stock can't be used.
+- **QF inside the USA**: the 2023 rule's ban on QF-operated flights within the USA (e.g. LAX-JFK) unless connecting to a QF flight at LAX is gone (pre-2026 rule, superseded by the 27 Feb 2026 filing). A QF code on an AA-operated domestic flight is an ordinary eligible codeshare under 4(j).
+- **Affiliates dropped in 2026**: Mesa Airlines (American Eagle), SUN-AIR of Scandinavia, BA Limited and Jetconnect were in the 2023 affiliate list and are not in the 2026 one (pre-2026 rule, superseded by the 27 Feb 2026 filing). BA Euroflyer, Fiji Link and Alliance Airlines (QQ, for QF codes) are new in 2026.
+- **Hawaiian**: the 27 Feb 2026 filing doesn't name Hawaiian (HA). Hawaiian flights have been sold under the AS code since 22 Apr 2026; see `kb-hawaiian-airlines-oneworld.md`.
+
 ---
 
 ## 1. Key Finding: Marketing Carrier Determines YQ
@@ -82,7 +94,7 @@ EF format: `IB ( BA ) 3524` — marketing carrier, then operating carrier in par
 
 ### What Our Parser Misses
 
-**Critical gap**: Our scraper at `expertflyer.py:485` does NOT detect the `MARKETING ( OPERATING )` pattern. We only capture the marketing carrier. From our own test fixtures:
+**Critical gap (as of March 2026; the scraper has since gained an `operating_carrier` field, so re-check before relying on this)**: Our scraper in `rtw/scraper/expertflyer.py` does NOT detect the `MARKETING ( OPERATING )` pattern. We only capture the marketing carrier. From our own test fixtures:
 - BA 31 LHR→HKG: **D5**
 - IB 3524 (same flight): **D3**
 

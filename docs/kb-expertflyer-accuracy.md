@@ -2,6 +2,8 @@
 
 Knowledge base compiled from FlyerTalk community reports, web research, and direct testing (March 2026). This document informs how our `rtw verify` command should present ExpertFlyer results and what caveats to surface to users.
 
+> **Rule check (Dec 2026):** the statements about booking classes and the capacity clause were checked against the oneworld Explorer Rule 3015 filing dated 27 Feb 2026 and cite its paragraph ids. Everything about ExpertFlyer, POS/POC and married segments is practice from the sources named. Code references describe the code as of March 2026 and may have moved.
+
 ---
 
 ## Executive Summary
@@ -10,7 +12,7 @@ ExpertFlyer is the best publicly available tool for pre-checking D-class availab
 
 1. **Point of Commencement (POC)** -- EF cannot filter by POC, which is the primary driver of availability differences
 2. **Married Segment Control (MSC)** -- EF shows standalone segment availability; agents see connected-journey availability
-3. **Carrier capacity restrictions** -- IATA Rule 3015 allows carriers to limit D-class seats on any flight for RTW fares
+3. **Carrier capacity restrictions** -- the capacity limitation clause in Rule 3015 0 lets each carrier limit the seats it sells at Explorer fares on any flight
 
 **Reliability estimate**: EF availability matches agent-bookable availability roughly 70-85% of the time. The remaining 15-30% of discrepancies are not random -- they follow predictable patterns documented below.
 
@@ -129,11 +131,9 @@ ExpertFlyer shows availability for **standalone segments** (one O&D pair at a ti
 
 ### Our Detection
 
-`rtw/rules/married.py` already detects:
-- CX routes not touching HKG (hub-connection married pattern)
-- Through-flight split risks (via cities that also appear as stopovers)
-
-`rtw/verify/verifier.py` checks for married patterns when nonstop shows D0 but connecting flights show D>0.
+There is no validator rule for married segments: they are a GDS practice, not a Rule 3015 term (the old `rtw/rules/married.py` was deleted). The hints now live in two places, as practice notes sourced to Amadeus Service Hub ("Understanding married segments"):
+- `rtw/booking.py`: the same-day connection note, and the hub notes for CX at HKG and QR at DOH (a flight that does not touch the hub, or one that arrives at the hub and may sell better with its onward flight)
+- `rtw/verify/verifier.py` (`_check_married_pattern`): flags when the nonstop shows D0 but connecting flights show D>0
 
 ---
 
@@ -179,9 +179,9 @@ Based on community reports:
 ### Carrier-Specific Notes
 
 **American Airlines (AA)**
-- Uses **H class** (not D) for OWE business -- our tool handles this via `get_booking_class()`
+- Books OWE business in **D**, like the other carriers (Rule 3015 5(b)). H is only AA's fallback: when business is not offered or available a DONE passenger books economy L, and only when L is also gone, H on AA (B on other carriers). Our tool returns D from `get_booking_class()` and the fallback from `get_fallback_class()`. (An earlier version of this document said AA books business in H; that was wrong.)
 - Sabre system with 330-day booking limit
-- Has been observed invoking the IATA capacity limitation clause to restrict RTW D-class
+- Has been observed invoking the capacity limitation clause (Rule 3015 0) to restrict RTW D-class
 - AA domestic segments are generally reliable on EF
 - AA RTW desk is "definitely the most competent" at handling OWE tickets
 
@@ -194,7 +194,7 @@ Based on community reports:
 **Cathay Pacific (CX)**
 - Strong hub-married segment control through HKG
 - D-class on non-HKG-touching routes may only be available as connections
-- Our `MarriedSegmentRule` already flags CX routes not touching HKG
+- The booking script (`rtw/booking.py`) notes CX flights that do not touch HKG; this is a practice note (Amadeus Service Hub), not a validator rule
 
 **Qatar Airways (QR)**
 - Hub-married through DOH
@@ -221,11 +221,11 @@ Layer 1: GDS Availability (what EF shows)
   └── D9 on the flight in general inventory
 
 Layer 2: Fare-Rule Filtered (what the fare rule permits)
-  └── IATA Rule 3015 Capacity Limitations clause:
-      "THE CARRIER SHALL LIMIT THE NUMBER OF PASSENGERS
-       CARRIED ON ANY ONE FLIGHT ON FARES GOVERNED BY
-       THIS RULE AND SUCH FARES WILL NOT NECESSARILY BE
-       AVAILABLE ON ALL FLIGHTS."
+  └── Rule 3015 0, Capacity Limitations:
+      "The carrier shall limit the number of passengers
+       carried on any one flight on fares governed by
+       this rule and such fares will not necessarily be
+       available on all flights."
 
 Layer 3: Agent-Bookable (what the ticketing system allows)
   └── Filtered by POS + POC + MSC + existing PNR context
@@ -235,7 +235,7 @@ Layer 3: Agent-Bookable (what the ticketing system allows)
 
 **Layer 1 (EF)**: Shows the broadest view. This is what our `rtw verify` reports.
 
-**Layer 2 (Fare Rule)**: Carriers can restrict D-class for RTW fares even when D is generally available. This is legal under Rule 3015. Only AA has been confirmed to use this, but any carrier could.
+**Layer 2 (Fare Rule)**: Carriers can restrict D-class for RTW fares even when D is generally available. This is allowed by the capacity clause in Rule 3015 0. Only AA has been confirmed (by community reports) to use this, but any carrier could.
 
 **Layer 3 (Agent)**: The definitive answer. Depends on which carrier is ticketing, which GDS they use, and the full PNR context.
 
@@ -256,7 +256,7 @@ When displaying EF results, always include context:
 1. **Confidence indicator** per segment based on carrier reliability tier
 2. **MSC warning** when segments within 24 hours of each other exist
 3. **POC caveat** stating that EF cannot account for Point of Commencement
-4. **Carrier-specific notes** for CX (hub-married), QR (hub-married), AA (H class, capacity clause)
+4. **Carrier-specific notes** for CX (hub-married), QR (hub-married), AA (capacity clause; H as the fallback class after L)
 
 ### Proposed Confidence Levels
 
@@ -340,9 +340,9 @@ these results. See: docs/kb-expertflyer-accuracy.md
 
 ### Implemented Mitigations
 
-1. **Married segment detection** (`rtw/rules/married.py`): Flags CX non-HKG routes
+1. **Married segment notes** (`rtw/booking.py`): same-day connection note and CX/HKG, QR/DOH hub notes in the booking script. Practice notes (Amadeus Service Hub), not validator rules
 2. **Married pattern in verifier** (`rtw/verify/verifier.py`): Detects D0 nonstop with D>0 connecting
-3. **Per-carrier booking class** (`rtw/carriers.py`): AA uses H, others use D
+3. **Per-carrier booking class** (`rtw/carriers.py`): business is D on every carrier except NU international (E) and AY domestic (Y), per Rule 3015 5(b); fallback is H on AA and B elsewhere
 4. **Through-flight reference** (`rtw/data/through_flights.yaml`): Documents known cross-continent through-flights
 5. **Nonstop vs connection distinction**: `DClassResult.has_nonstop` and `display_code` show `D9*` for connection-only results
 

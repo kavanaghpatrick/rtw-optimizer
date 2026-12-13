@@ -2,233 +2,94 @@
 spec: qr-first-carrier-restriction
 phase: research
 created: 2026-02-16
+updated: 2026-12-13
 ---
 
-# Research: QR First Carrier Restriction on oneworld Explorer
+# Research: Qatar Airways as the first carrier on a oneworld Explorer
 
-## Executive Summary
+## Verdict
 
-The "QR cannot be first carrier" restriction is **NOT in the IATA Rule 3015 fare rule text**. It is a **system/ticketing constraint** of the oneworld online booking tool (xONEx), which defaults the validating carrier to the airline operating the first segment. QR appears to have opted out of serving as the default validating/ticketing carrier through this tool. The restriction is fully bypassable by booking through the AA RTW desk, a travel agent, or any GDS channel where another carrier is selected as validating carrier. QR ticket stock IS explicitly permitted in Rule 3015's sales restrictions section.
+"QR cannot be the first carrier" is **not a fare rule**. The oneworld Explorer Rule 3015 filing dated 27 FEB 2026 has no such provision. It names QR as an eligible carrier (Rule 3015 0, 9) and lists QR as permitted ticket stock (Rule 3015 15).
 
-## Question 1: Is This an Actual IATA Fare Rule?
+It **is a documented practical booking constraint** of oneworld.com's own booking tool. oneworld's Round The World page (first-party, read on 13 Dec 2026) says, in its FAQ under "Where Can I Fly With Round The World?":
 
-**Finding: NO. This is a system/tool restriction, not a Rule 3015 fare rule.**
+> "Currently, it is not possible to begin your itinerary through Doha Hamad International Airport (DOH) through oneworld member Qatar Airways."
 
-| Evidence | Source |
-|----------|--------|
-| Rule 3015 sales restrictions list QR as permitted ticket stock: "Tickets must be issued on the stock of AA/AS/AT/AY/BA/CX/FJ/IB/JL/MH/QF/**QR**/RJ/UL" | [oneworld Rule 3015 PDF](https://www.oneworld.com/images/faqs/oneworldFAQPDF.pdf), [Qantas April 2025 clue card](https://www.qantas.com/content/dam/qac/products-and-network/oneworld-explorer-16Apr2025.pdf) |
-| The restriction appears only in the FlyerTalk User Guide under "Ticket Purchase > Use the online booking tool" section, not under fare rule text | [FlyerTalk oneworld Explorer User Guide](https://www.flyertalk.com/forum/oneworld/2008084-oneworld-explorer-user-guide.html) |
-| FlyerTalk User Guide page 46 states the restriction as: "The first carrier cannot be Qatar Airways" in the context of the online tool | [FlyerTalk UG page 46](https://www.flyertalk.com/forum/oneworld/2008084-oneworld-explorer-user-guide-46.html) |
-| A July 2016 FlyerTalk post noted "the tool now allows pricing of itineraries where QR is the first carrier" suggesting the restriction was temporarily lifted, then re-imposed | [FlyerTalk FAQ page 101](https://www.flyertalk.com/forum/oneworld/338667-oneworld-explorer-ticket-faqs-101.html) |
-| QR's own trade portal lists them as a full participant in oneworld fare products with no first-carrier restriction mentioned | [QR Trade Portal](https://www.qatarairways.com/tradeportal/en/Oneworldfareproducts.html) |
+The same page says that for trips booked on oneworld.com the ticketing airline is "the airline you are flying on the first leg of your journey". Community reports (FlyerTalk, below) say the block applies to the oneworld.com tool and that phone desks and travel agents can ticket an itinerary whose first flight is QR, either on another carrier's stock or on QR stock.
 
-**I could NOT find any version of Rule 3015 (official oneworld PDF, Qantas clue cards, or ATPCO filings) that contains language prohibiting QR from being the first carrier.** The PDFs list QR as eligible ticket stock alongside all other oneworld carriers.
+How the tool treats it, under the project's evidence standard:
 
-## Question 2: What Exactly Does the Restriction Say?
+| Item | Value |
+|---|---|
+| Severity | WARNING, never VIOLATION. A ticket starting on QR is legal under Rule 3015. |
+| `rule_reference` | `Practice: oneworld.com Round the World FAQ` |
+| What fires it | The first flown segment is marketed or operated by QR. |
+| Advice in the message | Book by phone with a oneworld airline's RTW desk or through a travel agent, or start on another carrier. |
 
-The restriction exists at **two distinct levels**, often conflated:
+## Evidence
 
-### Level 1: Online Booking Tool (xONEx)
-- The oneworld online booking tool at oneworld.com determines the validating/ticketing carrier from the first segment's operating carrier
-- QR has opted out of being the auto-selected validating carrier through this tool
-- When you try to build an itinerary starting with a QR segment in the tool, it returns an error
-- This is a **QR business decision** about their participation in the online tool, not a fare construction rule
+### What the 2026 filing says (authority)
 
-### Level 2: QR as Validating Carrier (GDS)
-- QR CAN be the validating carrier in GDS (Amadeus, Sabre) for oneworld Explorer fares
-- QR ticket stock (157) is explicitly listed in Rule 3015's sales restrictions as permitted
-- The issue is that QR's Amadeus-based system reportedly has "less robust" RTW pricing capabilities compared to AA's Sabre implementation
-- A Sabre travel agent can plate the ticket on QR stock, particularly when QR has the first inter-TC segment
+| Paragraph | Text | Bearing on QR first |
+|---|---|---|
+| Rule 3015 0 | "First / Business / Economy RTW / Open Jaw travel via AA/AS/AT/AY/BA/CX/FJ/IB/JL/MH/NU/QF/QR/RJ/UL/WY operated services worldwide." | QR is an eligible operating carrier. |
+| Rule 3015 9 | "Unlimited online/interline transfers permitted between AA/…/QR/…" | No position restriction. |
+| Rule 3015 15 | "Tickets must be issued on the stock of AA/AS/AT/AY/BA/CX/FJ/IB/JL/MH/QF/QR/RJ/UL/WY." | QR stock (157) is permitted. The only stock exception is that IB/WY stock cannot be used when a JQ-operated QF flight is on the ticket. |
 
-### What the Restriction is NOT
-- It is NOT "QR segments cannot appear first in the itinerary"
-- It is NOT "QR cannot issue oneworld Explorer tickets at all"
-- It is NOT a prohibition against flying QR on the first segment
+Nothing in the filing ties the first flight, or the ticketing carrier, to any particular airline.
 
-## Question 3: Can the AA RTW Desk Work Around It?
+### First-party practice source (justifies the WARNING)
 
-**Finding: YES. This is the standard documented workaround.**
+| Source | Exact text | Checked |
+|---|---|---|
+| [oneworld.com Round The World](https://www.oneworld.com/round-the-world), FAQ "Where Can I Fly With Round The World?" | "Currently, it is not possible to begin your itinerary through Doha Hamad International Airport (DOH) through oneworld member Qatar Airways." | Fetched 13 Dec 2026, text matched |
+| Same page, FAQ on changes | "If you booked your Round The World trip through oneworld.com, contact the ticketing airline (the airline you are flying on the first leg of your journey)" | Fetched 13 Dec 2026, text matched |
 
-| Data Point | Source |
-|------------|--------|
-| "If another airline issues the ticket, having a Qatar flight as the first segment is entirely possible. Using the AA RTW desk for the ticket's issuance is an easy workaround." | [FlyerTalk User Guide](https://www.flyertalk.com/forum/oneworld/2008084-oneworld-explorer-user-guide.html) |
-| Users report the AA RTW desk (1-800-247-3247) successfully booking itineraries with QR as the first flown segment (e.g., OSL-DOH on QR) | [TripAdvisor RTW planning thread](https://www.tripadvisor.com/ShowTopic-g1-i10702-k14614667-o20-RTW_planning_advice_please-Air_Travel.html) |
-| "The first carrier cannot be Qatar Airways" appears ONLY in the online tool section, not in the phone booking or travel agent sections | [FlyerTalk UG page 46](https://www.flyertalk.com/forum/oneworld/2008084-oneworld-explorer-user-guide-46.html) |
-| FlyerTalk page 74 discussion suggests this stems from "reservation system constraints" not explicit policy | [FlyerTalk Booking Experiences page 74](https://www.flyertalk.com/forum/oneworld/1776577-oneworld-booking-pricing-experiences-74.html) |
+The FAQ sits on the page that sells oneworld Explorer through oneworld.com ("Book both oneworld Explorer and Global Explorer on oneworld.com" follows it directly). Read together, the two statements say that oneworld.com makes the first-leg airline the ticketing airline and will not sell a trip that starts on QR through Doha.
 
-**How the workaround works**: When booking by phone or through a travel agent, you can manually select the validating carrier (e.g., AA) regardless of which airline operates the first segment. The GDS `FV` element overrides the automatic validating carrier logic. AA plates the ticket on 001 stock, QR operates the first segment, everyone is happy.
+### Community sources (practice detail, not authority)
 
-## Question 4: First Carrier vs Plating Carrier vs Validating Carrier
+| Report | Source |
+|---|---|
+| The User Guide lists "The first carrier cannot be Qatar Airways" under "Use the online booking tool", not under the fare rules or the phone/agent sections. | [FlyerTalk oneworld Explorer User Guide](https://www.flyertalk.com/forum/oneworld/2008084-oneworld-explorer-user-guide.html), page 46 |
+| "The tool doesn't allow QR as your first carrier … You have to book via AA (or another OW airline), or a travel agent to have OSL-DOH as your first segment." | Same thread, later pages |
+| Travel agents can plate on QR stock when QR is the first carrier (mostly ex-CAI tickets); QR itself reportedly won't do it by phone. | Same thread |
+| A July 2016 post said the tool briefly allowed QR first, then the block returned. | [FlyerTalk FAQ thread, page 101](https://www.flyertalk.com/forum/oneworld/338667-oneworld-explorer-ticket-faqs-101.html) |
+| AA RTW desk reported booking itineraries whose first flight was QR (e.g. OSL-DOH). | [TripAdvisor RTW planning thread](https://www.tripadvisor.com/ShowTopic-g1-i10702-k14614667-o20-RTW_planning_advice_please-Air_Travel.html) |
 
-| Term | Definition | GDS Implementation |
-|------|-----------|-------------------|
-| **First carrier** | Airline operating the first flown segment | Determined by itinerary |
-| **Validating carrier** | Airline responsible for the fare, taxes, refunds. Determined per IATA Resolution 852 | `FV` element in PNR (Amadeus); system-determined or agent-overridden |
-| **Plating carrier** | Airline whose ticket stock is used (3-digit numeric code on ticket). In modern e-ticketing, **plating carrier = validating carrier** | Same as validating carrier in GDS |
-| **Ticketing carrier** | Colloquial term, same as validating/plating carrier | Same as above |
+### Sources that could not be re-checked
 
-### IATA Resolution 852 Default Logic (from Travelport docs):
-1. For journeys within a single IATA sub-area: carrier on the first international sector
-2. For journeys crossing TC areas: carrier on the segment crossing TC areas
-3. For transatlantic routes: carrier supplying the transatlantic segment
-4. If selected carrier fails e-ticket checks, fallback to next eligible carrier
+- The Qatar Airways trade portal FAQ (`qatarairways.com/tradeportal/en-gb/faq/oneworld-explorer-faq.html`) was earlier quoted as "Cannot begin itinerary through DOH through oneworld member Qatar Airways". On 13 Dec 2026 it returned HTTP 403, so that quote is not used as evidence. The oneworld.com sentence above carries the same content and was verified.
+- The older Qantas clue cards (May 2022, April 2025, July 2025) and the 2023 oneworld PDF also listed QR as permitted stock. They are superseded by the 27 FEB 2026 filing, which says the same thing for QR.
 
-### Which Does the QR Restriction Apply To?
-The restriction applies to QR as **validating/plating carrier as auto-determined by the online booking tool**. Since the tool uses "first segment = validating carrier" logic, and QR has opted out of being auto-selected, the tool refuses to proceed.
+## Terms
 
-**Key insight**: In the online tool, first carrier = validating carrier (by tool design). In GDS/phone booking, these can be different. The restriction is about QR as validating carrier in the tool, not about QR operating the first flight.
+| Term | Meaning |
+|---|---|
+| First carrier | The airline on the first flown segment. |
+| Validating / plating / ticketing carrier | The airline whose ticket stock issues the ticket (QR = 157, AA = 001). In e-ticketing these are the same thing. Rule 3015 15 lists which stocks are allowed. |
 
-Source: [Travelport Plating Carrier Logic](https://support.travelport.com/webhelp/FaresAndPricing/Content/Plating%20Carrier%20Logic.htm)
+On oneworld.com the first carrier and the ticketing carrier are the same by design (per the FAQ above). By phone or through an agent they can differ, because the agent chooses the validating carrier in the GDS (for example the Amadeus `FV` element). That is why the limit applies to the website and not to the fare.
 
-## Question 5: Has This Rule Changed Over Time?
+The default validating-carrier logic in GDSs (IATA Resolution 852, described in [Travelport's plating-carrier help](https://support.travelport.com/webhelp/FaresAndPricing/Content/Plating%20Carrier%20Logic.htm)) is general industry practice, not part of Rule 3015.
+
+## History (practice only)
 
 | Date | Event | Source |
-|------|-------|--------|
-| Oct 2013 | QR joins oneworld. Initially NOT in oneworld Explorer | [Wikipedia - Qatar Airways](https://en.wikipedia.org/wiki/Qatar_Airways) |
-| ~2014 | QR added to oneworld Explorer fare. First carrier restriction appears in online tool | [oneworld news](https://www.oneworld.com/news/qatar-airways-and-srilankan-link-up-to-global-explorer) |
-| Jul 2016 | FlyerTalk user reports: "the tool now allows pricing of itineraries where QR is the first carrier" | [FlyerTalk FAQ page 101](https://www.flyertalk.com/forum/oneworld/338667-oneworld-explorer-ticket-faqs-101.html) |
-| 2017-2022 | QR threatens to leave oneworld multiple times over disputes with Qantas. Almost succeeded in "kicking Qantas out" in 2022 | [Wikipedia - Oneworld](https://en.wikipedia.org/wiki/Oneworld) |
-| 2023 | QR celebrates 10 years in oneworld. Tensions subside | [QR 10 year announcement](https://www.qatarairways.com/press-releases/en-WW/231567-qatar-airways-announces-its-10-year-anniversary-of-joining-oneworld/) |
-| 2025 | Restriction still present in online tool. QR remains listed as permitted ticket stock in Rule 3015 | [FlyerTalk UG](https://www.flyertalk.com/forum/oneworld/2008084-oneworld-explorer-user-guide.html) |
+|---|---|---|
+| Oct 2013 | QR joins oneworld. | [Wikipedia: Qatar Airways](https://en.wikipedia.org/wiki/Qatar_Airways) |
+| ~2014 | QR added to oneworld Explorer; the online-tool block is reported soon after. | [oneworld news](https://www.oneworld.com/news/qatar-airways-and-srilankan-link-up-to-global-explorer) |
+| Jul 2016 | Tool briefly reported to allow QR first. | FlyerTalk FAQ thread, page 101 |
+| 2025 | Block still reported on FlyerTalk. | FlyerTalk User Guide |
+| 27 FEB 2026 | Current Rule 3015 filing: QR eligible and permitted stock; no first-carrier provision. | `docs/first-party/oneworld-explorer-rule3015-2026-02-27.pdf` |
+| 13 Dec 2026 | oneworld.com FAQ still says a trip cannot begin through DOH on QR. | oneworld.com Round The World page |
 
-**QR never actually left oneworld.** Despite threats, they maintained continuous membership since 2013. The restriction fluctuated (briefly lifted ~2016, re-imposed) and appears to be a QR operational/commercial decision about their participation in the online tool.
+## Codebase status and follow-ups
 
-## Question 6: What Do Official Sources Say?
+- `rtw/rules/carriers.py` `QRNotFirstRule` (`qr_not_first`) is a WARNING with `rule_reference` `Practice: oneworld.com Round the World FAQ`. The legacy reference to a numbered section of our old summary was wrong and has gone; Rule 3015 19 in the 2026 filing is Children Discounts.
+- Any doc that says QR "cannot" be first, or calls QR an affiliate for ticketing purposes, should say instead: oneworld.com will not sell a trip that starts on QR; by phone or through an agent it is fine; QR is a full Rule 3015 carrier and permitted ticket stock (Rule 3015 15).
 
-| Source | What It Says About QR | QR Restriction? |
-|--------|----------------------|-----------------|
-| [oneworld Rule 3015 PDF](https://www.oneworld.com/images/faqs/oneworldFAQPDF.pdf) | QR listed in eligible carriers and permitted ticket stock | **No restriction found** |
-| [Qantas clue card (May 2022)](https://www.qantas.com/content/dam/qac/oneworld-clue-cards/oneworld-explorer-26May22.pdf) | QR listed in carrier and stock lists | **No restriction found** |
-| [Qantas clue card (April 2025)](https://www.qantas.com/content/dam/qac/products-and-network/oneworld-explorer-16Apr2025.pdf) | "Tickets must be issued on the stock of AA/AS/AT/AY/BA/CX/FJ/IB/JL/MH/QF/**QR**/RJ/UL" | **No restriction found** |
-| [QR Trade Portal](https://www.qatarairways.com/tradeportal/en/Oneworldfareproducts.html) | QR participates in oneworld fare products | **No restriction mentioned** |
-| [QR Trade Portal FAQ](https://www.qatarairways.com/tradeportal/en-gb/faq/oneworld-explorer-faq.html) | "Cannot begin itinerary through DOH through oneworld member Qatar Airways" | **Restriction mentioned but scoped to online tool** |
-| [FlyerTalk User Guide](https://www.flyertalk.com/forum/oneworld/2008084-oneworld-explorer-user-guide.html) | "The first carrier cannot be Qatar Airways" under online tool section | **Online tool restriction only** |
-| [Qantas AgencyConnect](https://www.qantas.com/agencyconnect/au/en/policy-and-guidelines/clue-cards-and-quick-reference-guides/oneworld-and-global-fare-products.html) | Standard oneworld Explorer clue cards, QR in carrier list | **No restriction found** |
-| BA.com trade documents (pre-2013, via Yumpu) | QR not listed at all (pre-dates QR joining oneworld) | N/A |
+## Open questions
 
-## Codebase Analysis
-
-### Current Implementation
-
-The validator currently treats this as `Severity.WARNING` with `passed=False`:
-
-```python
-# rtw/rules/carriers.py lines 23-66
-class QRNotFirstRule:
-    rule_id = "qr_not_first"
-    rule_name = "QR Not First Carrier"
-    rule_reference = "Rule 3015 SS19"  # <-- INCORRECT reference
-    severity = Severity.WARNING
-    message = "Qatar Airways (QR) is the first carrier. "
-              "The online booking tool cannot issue tickets starting with QR; "
-              "book via AA RTW desk (+1 800 843 3000) or a travel agent."
-```
-
-**Issues with current implementation**:
-1. `rule_reference = "Rule 3015 SS19"` is misleading -- this restriction is NOT in Rule 3015 text
-2. `passed=False` with `Severity.WARNING` is appropriate (not a VIOLATION)
-3. The message text is good -- it correctly identifies the online tool limitation and suggests the workaround
-4. The `01-fare-rules.md` file incorrectly states "QR CANNOT be the first flight" as if it were a hard fare rule
-
-### Test Coverage
-- `tests/test_rules/test_carriers.py::TestQRNotFirst` - 2 tests (pass/fail)
-- `tests/test_integration.py::test_qr_first_warns` - checks WARNING severity
-- `tests/fixtures/invalid_qr_first.yaml` - fixture with comment "violates qr_not_first rule"
-
-### Related Files Referencing This Rule
-- `01-fare-rules.md` (SS19, gotcha table) -- should clarify this is a tool restriction, not a fare rule
-- `12-rtw-optimization-guide.md` -- correctly describes it as a booking constraint with workaround
-- `rtw/data/carriers.yaml` (QR notes) -- says "Cannot be first carrier"
-- `docs/ARCHITECTURE.md` -- lists rule as "inferred"
-- `tests/fixtures/doh_implicit_asia.yaml`, `tests/fixtures/jq_codeshare_au.yaml` -- notes mention avoiding QR-first
-
-## Feasibility Assessment
-
-| Aspect | Assessment | Notes |
-|--------|------------|-------|
-| Technical Viability | High | Current implementation is largely correct; needs refinement |
-| Effort Estimate | S | Minor changes to rule_reference, docs clarification |
-| Risk Level | Low | No fare rule violation risk; tool limitation only |
-
-## Recommendations for Validator
-
-### 1. Keep as WARNING, not VIOLATION (CONFIRMED CORRECT)
-The current `Severity.WARNING` with `passed=False` is the right approach. This is not a fare rule violation -- it's a booking tool limitation that can be worked around.
-
-### 2. Fix the rule_reference
-Change from `"Rule 3015 SS19"` to something like `"oneworld booking tool restriction"` or `"Tool limitation (not in Rule 3015)"`. The current reference falsely implies this is in the IATA fare rule text.
-
-### 3. Update 01-fare-rules.md to Clarify
-Section 19 currently says "QR CANNOT be the first flight" as if it were a hard fare rule. This should be clarified as a booking tool limitation, not a Rule 3015 provision. Add a note that QR IS listed as permitted ticket stock in Rule 3015's sales restrictions.
-
-### 4. Consider Adding INFO Severity Option
-For users who plan to book via AA desk or travel agent, this "warning" is not actionable -- they already know they're not using the online tool. Consider:
-- `Severity.WARNING` when `plating_carrier` is not set or is "QR"
-- `Severity.INFO` when `plating_carrier` is set to a non-QR carrier (indicating they plan to use a different validating carrier)
-
-### 5. Update carriers.yaml Note
-Change `"Cannot be first carrier"` to `"Cannot be first carrier in online booking tool (bypassed via AA desk/travel agent)"`
-
-## Open Questions
-
-1. **Has the tool restriction been permanently lifted since 2016?** One FlyerTalk post from Jul 2016 says "the tool now allows pricing of itineraries where QR is the first carrier" but current QR trade portal FAQ still says it's not possible to begin through DOH. Need a real-time test of the online tool to confirm current state.
-
-2. **Does QR refuse to be validating carrier entirely, or just through the online tool?** Confirmed that GDS agents CAN plate on QR stock (157), but unclear if QR actively discourages agents from selecting them as validating carrier for RTW tickets.
-
-3. **Is there a commercial reason for QR's opt-out?** Possible reasons: YQ/YR liability, Amadeus RTW pricing limitations, or commercial disagreement with other oneworld members. No official statement found.
-
-## Quality Commands
-
-| Type | Command | Source |
-|------|---------|--------|
-| Lint | `ruff check rtw/ tests/` | CLAUDE.md |
-| Test (all) | `uv run pytest` | CLAUDE.md |
-| Test (one file) | `uv run pytest tests/test_rules/test_carriers.py -x` | CLAUDE.md |
-| Test (skip slow) | `uv run pytest -m "not slow" -x` | CLAUDE.md |
-| Build | N/A (Python package, no build step) | N/A |
-| TypeCheck | Not found | N/A |
-
-**Local CI**: `ruff check rtw/ tests/ && uv run pytest -m "not slow" -x`
-
-## Related Specs
-
-| Spec | Relevance | mayNeedUpdate |
-|------|-----------|---------------|
-| 001-rtw-optimizer | Medium - QR rule is part of the validation rules engine | false |
-| 002-dclass-verify | Low - D-class verification unrelated to first carrier | false |
-| 003-nonstop-preverify | Low - Nonstop pre-verification unrelated | false |
-| 004-route-builder | Low - Route builder may surface this warning | false |
-
-## Sources
-
-### Official Documentation
-- [oneworld Rule 3015 PDF](https://www.oneworld.com/images/faqs/oneworldFAQPDF.pdf)
-- [Qantas clue card May 2022](https://www.qantas.com/content/dam/qac/oneworld-clue-cards/oneworld-explorer-26May22.pdf)
-- [Qantas clue card April 2025](https://www.qantas.com/content/dam/qac/products-and-network/oneworld-explorer-16Apr2025.pdf)
-- [Qantas clue card July 2025](https://assets.ctfassets.net/m9ph4qvas97u/1rTpCPyLieyaYDcRZvIjb1/8a5cde94bd7e09c559463fce53493bed/oneworld_Explorer_18July2025.pdf)
-- [QR Trade Portal](https://www.qatarairways.com/tradeportal/en/Oneworldfareproducts.html)
-- [QR Trade Portal FAQ](https://www.qatarairways.com/tradeportal/en-gb/faq/oneworld-explorer-faq.html)
-- [Qantas AgencyConnect oneworld](https://www.qantas.com/agencyconnect/us/en/policy-and-guidelines/fares-and-ticketing/oneworld-alliance.html)
-
-### Community Sources
-- [FlyerTalk oneworld Explorer User Guide](https://www.flyertalk.com/forum/oneworld/2008084-oneworld-explorer-user-guide.html) (pages 38, 46, 51)
-- [FlyerTalk oneworld Explorer FAQ](https://www.flyertalk.com/forum/oneworld/338667-oneworld-explorer-ticket-faqs.html) (pages 8, 61, 95, 101)
-- [FlyerTalk Booking Experiences](https://www.flyertalk.com/forum/oneworld/1776577-oneworld-booking-pricing-experiences-67.html) (pages 67, 69, 74)
-- [Australian Frequent Flyer RTW Guide](https://www.australianfrequentflyer.com.au/oneworld-explorer-rtw-guide/)
-
-### GDS/Technical Sources
-- [Travelport Plating Carrier Logic](https://support.travelport.com/webhelp/FaresAndPricing/Content/Plating%20Carrier%20Logic.htm)
-- [Amadeus Validating Carrier Guide](https://servicehub.amadeus.com/c/portal/view-solution/3799061/en_US/guide-validating-carrier-overview)
-
-### Historical Sources
-- [Wikipedia - Qatar Airways](https://en.wikipedia.org/wiki/Qatar_Airways)
-- [Wikipedia - Oneworld](https://en.wikipedia.org/wiki/Oneworld)
-- [QR 10 Year Anniversary](https://www.qatarairways.com/press-releases/en-WW/231567-qatar-airways-announces-its-10-year-anniversary-of-joining-oneworld/)
-
-### Internal Codebase
-- `rtw/rules/carriers.py` (QRNotFirstRule, lines 23-66)
-- `01-fare-rules.md` (SS19, gotcha table)
-- `rtw/data/carriers.yaml` (QR entry)
-- `tests/test_rules/test_carriers.py` (TestQRNotFirst)
-- `tests/fixtures/invalid_qr_first.yaml`
-- `tests/test_integration.py` (line 754, test_qr_first_warns)
+1. The FAQ sentence says "begin your itinerary through Doha … through Qatar Airways". The tool reads that as "first flown segment marketed or operated by QR". A trip that starts in Doha on a non-QR flight (for example RJ DOH-AMM) is not flagged, because the sentence ties the block to QR.
+2. Whether the website block has ever been lifted for good can only be settled by a live test on oneworld.com.

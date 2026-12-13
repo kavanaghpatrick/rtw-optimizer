@@ -22,7 +22,7 @@ Watch for errors. `uv sync` will create `.venv` if missing and install everythin
 python3 -m rtw continent LAX 2>&1
 ```
 
-Expect a Rich table showing LAX with continent `NA` (North America), tariff conference `TC1`. If this fails, the `airportsdata` package or the `rtw` module import is broken.
+Expect LAX with continent `N_America`, tariff conference `TC1`. If this fails, the `airportsdata` package or the `rtw` module import is broken.
 
 ### 3. Smoke test: validate a real itinerary
 

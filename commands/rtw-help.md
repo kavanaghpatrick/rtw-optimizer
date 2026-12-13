@@ -1,55 +1,87 @@
 ---
-description: Show all RTW commands and domain primer
-argument-hint: [topic]
+description: Command inventory + domain primer
+allowed-tools: Bash
 model: haiku
-allowed-tools: Read, Glob, Grep
 ---
 
-# RTW Command Help
+Show a concise inventory of all `rtw` CLI commands plus a domain vocabulary primer. Aimed at someone new to the codebase or returning after a break.
 
-Show available commands and optionally provide a domain primer.
+## Steps
 
-## Step 1: List All Commands
+### 1. Dump the CLI command list
 
-Read the YAML frontmatter `description:` field from each file in `.claude/commands/rtw-*.md`. Organize into two categories:
-
-**Domain Workflow** (interactive, for trip planning):
-- `/rtw-plan` — [read description from frontmatter]
-- `/rtw-search` — [read description from frontmatter]
-- `/rtw-build` — [read description from frontmatter]
-- `/rtw-analyze` — [read description from frontmatter]
-- `/rtw-booking` — [read description from frontmatter]
-- `/rtw-compare` — [read description from frontmatter]
-- `/rtw-lookup` — [read description from frontmatter]
-
-**Developer Tools** (fast, for project health):
-- `/rtw-init` — [read description from frontmatter]
-- `/rtw-verify` — [read description from frontmatter]
-- `/rtw-status` — [read description from frontmatter]
-- `/rtw-setup` — [read description from frontmatter]
-- `/rtw-help` — [read description from frontmatter]
-
-**CLI Commands** (direct, no slash prefix):
-- `rtw check-nonstop` — Verify nonstop service on a city-pair or route
-- `rtw build` — Generate YAML itinerary from route string
-- `rtw scan-dates` — Scan date range for D-class availability
-
-Show the typical workflows:
-```
-Plan → Search → Verify (D-class) → Analyze → Book
-Build route: check-nonstop → build → verify → scan-dates → analyze
+```bash
+python3 -m rtw --help 2>&1
 ```
 
-## Step 2: Topic Deep Dive (if argument provided)
+Capture the command table for inclusion in output.
 
-If `$ARGUMENTS` contains a topic keyword, provide a brief primer:
+### 2. Dump the area subcommand list (live trip state)
 
-**"domain"** or **"basics"**: Explain oneworld Explorer RTW tickets, Rule 3015, ticket types (DONE/LONE), tariff conferences (TC1/TC2/TC3), and the booking process (call AA desk).
+```bash
+python3 -m rtw area --help 2>&1 | tail -20
+```
 
-**"carriers"**: List oneworld carriers relevant to RTW: BA, QF, CX, JL, AA, QR, IB, AY, MH, RJ, SriLankan, FJ, LATAM. Note which have high/low YQ surcharges.
+## Output Format
 
-**"ntp"**: Explain BA New Tier Points — how they're earned on RTW tickets, which segments earn most, and the NTP calculation formula.
+```
+RTW Optimizer -- Quick Reference
+================================
 
-**"verify"** or **"dclass"**: Explain D-class availability, ExpertFlyer, what D0-D9 means, and how the verify command works.
+CLI COMMANDS
+------------
+<output from `python3 -m rtw --help` Commands table>
 
-If no argument, just show the command list.
+LIVE TRIP STATE (rtw area ...)
+------------------------------
+<output from `python3 -m rtw area --help` Commands table>
+
+DOMAIN VOCABULARY
+-----------------
+RTW         Round-the-world ticket (oneworld Explorer)
+Rule 3015   oneworld Explorer fare rule (filing dated 27 FEB 2026)
+DONE3-6     Business class, 3 to 6 continents (DONE4 is the most common)
+IONE3       Business class, 3 continents, select markets only
+AONE3-6     First class, 3 to 6 continents
+LONE3-6     Economy class, 3 to 6 continents
+NTP         New Tier Points (BA frequent flyer earning)
+YQ          Carrier-imposed fuel/insurance surcharge
+D-class     Booking code for DONE business fares (Rule 3015 5(b)); verify availability
+TC1/2/3     IATA Tariff Conferences: Americas / Europe+Africa+ME / Asia+Pacific
+SWP         South West Pacific, one of the six continents (with Asia = TC3)
+Surface     Not flown on the ticket (train, ferry, airport change); counts toward the 16 segments
+Stopover    City visited >24 hours
+Transit     Connection <24 hours
+Transfer    Any change of flight (transit or stopover); 4(f) caps international
+            transfers from one country at 4, counting every international departure
+Backtrack   Going back the way you came; Rule 3015 4(b) requires forward travel TC1-TC2-TC3
+GDS         Global Distribution System (Amadeus/Sabre) -- what booking agents use
+ExpertFlyer Third-party tool for checking booking-class seat availability
+
+DEV CHECKS
+----------
+  /rtw-verify    ->  tests + lint
+  uv run pytest tests/conformance -q  ->  Rule 3015 gate (under 1 s)
+
+TYPICAL WORKFLOW
+----------------
+  /rtw-plan      ->  interactive trip planning
+  /rtw-search    ->  find route options across origins
+  rtw verify     ->  booking-class availability via ExpertFlyer
+  /rtw-analyze   ->  validate + cost + NTP + value
+  /rtw-booking   ->  generate phone script + GDS commands
+
+KEY FILES
+---------
+  docs/first-party/oneworld-explorer-rule3015-2026-02-27.pdf
+                                the Rule 3015 filing (the authority)
+  rtw/data/rule3015_2026.yaml   the filing clause by clause, mapped to rules
+  01-fare-rules.md              readable Rule 3015 summary
+  12-rtw-optimization-guide.md  trip optimization strategies
+  docs/ARCHITECTURE.md          architecture overview
+  rtw/data/carriers.yaml        carriers, booking codes, affiliates
+  rtw/data/fares.db             filed base fares
+  ~/.rtw/area.db                SQLite store for active live trips
+```
+
+Keep it terse. The user is scanning, not reading.

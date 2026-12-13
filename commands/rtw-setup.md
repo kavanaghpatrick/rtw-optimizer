@@ -1,60 +1,59 @@
 ---
-description: Set up development environment
-allowed-tools: Bash(uv *), Bash(python3 *), Bash(which *), Read
+description: Install dependencies & run smoke test
+allowed-tools: Bash
+model: sonnet
 ---
 
-# Environment Setup
+Install all Python dependencies and run a smoke test to confirm the install works end-to-end.
 
-First-time setup wizard for the RTW Optimizer. Run each step and report status.
+## Steps
 
-## Step 1: Install Dependencies
+### 1. Sync dependencies via uv
 
-Run: `uv sync`
-
-If this fails, check:
-- Is `uv` installed? (`which uv`)
-- Is Python 3.11+ available? (`python3 --version`)
-
-Report: installed package count or error.
-
-## Step 2: Verify CLI
-
-Run: `python3 -m rtw --help`
-
-Confirm the CLI loads and shows the command list. If it fails, suggest `uv sync` or check Python version.
-
-Report: pass/fail with command count.
-
-## Step 3: Optional — Playwright for ExpertFlyer
-
-Check if Playwright is installed: `python3 -c "import playwright" 2>/dev/null`
-
-If not installed, mention:
-"Optional: For D-class availability checking via ExpertFlyer, install Playwright:"
-```
-uv run playwright install chromium
+```bash
+uv sync 2>&1 | tail -20
 ```
 
-This is only needed for the `verify` command. Skip if not using ExpertFlyer.
+Watch for errors. `uv sync` will create `.venv` if missing and install everything from `pyproject.toml` / `uv.lock`.
 
-## Step 4: Quick Test Run
+### 2. Smoke test: airport lookup (no external deps)
 
-Run: `uv run pytest -x -q -m "not slow and not integration" 2>&1 | tail -5`
-
-Report: tests passed/failed.
-
-## Summary
-
-```
-Setup Complete
-==============
-Dependencies: [installed]
-CLI:          [working — N commands]
-Playwright:   [installed / not installed (optional)]
-Tests:        [N passed]
+```bash
+python3 -m rtw continent LAX 2>&1
 ```
 
-Suggest next step:
-- If no ExpertFlyer credentials: "Run `python3 -m rtw login expertflyer` to set up D-class checking"
-- If no trip state: "Run `/rtw-plan` to start planning your RTW trip"
-- If returning user: "Run `/rtw-status` to see where you left off"
+Expect LAX with continent `N_America`, tariff conference `TC1`. If this fails, the `airportsdata` package or the `rtw` module import is broken.
+
+### 3. Smoke test: validate a real itinerary
+
+```bash
+ls itineraries/lax-westbound-v1-direct.yaml 2>&1 && python3 -m rtw validate itineraries/lax-westbound-v1-direct.yaml 2>&1 | tail -30
+```
+
+If the file doesn't exist, fall back to any other yaml under `itineraries/`:
+
+```bash
+ls itineraries/*.yaml | head -1 | xargs -I{} python3 -m rtw validate {} 2>&1 | tail -30
+```
+
+Expect a validation result -- either "PASSED" or a list of rule violations. Either is fine for the smoke test; we're just confirming the validator runs end-to-end without import errors or crashes.
+
+## Output Format
+
+```
+RTW Setup
+=========
+
+[1/3] uv sync
+  <result -- "Resolved N packages" / "Audited N packages" / errors>
+
+[2/3] Smoke test: airport lookup
+  <PASS / FAIL with error>
+
+[3/3] Smoke test: validate itinerary
+  <PASS / FAIL with error>  (validator ran on <filename>; result: <PASSED/FAILED>)
+```
+
+If everything passes, end with: "Setup complete. Run `/rtw-init` next to configure API keys + ExpertFlyer credentials."
+
+If anything fails, surface the exact error -- do NOT attempt to fix it. Tell the user what the failure suggests (missing system dep, bad lockfile, etc).

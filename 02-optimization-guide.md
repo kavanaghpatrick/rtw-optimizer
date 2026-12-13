@@ -143,9 +143,9 @@ FQDCAICAI/VRW/15MAR
 Look for DONE5 in the fare display results. If it's not there, the fare may not be filed for that origin/date/carrier.
 
 ### Step 3: Build the PNR
-- Ensure all segments booked in correct booking classes:
-  - **Business**: D class (most carriers), B class (all except AA), **H class (AA only)**
-  - **Economy**: L class (most carriers), I class (some carriers)
+- Ensure all segments booked in correct booking classes (Rule 3015 5(b)):
+  - **Business (DONE)**: D on every carrier, AA included, except Finnair domestic flights (Y) and NU international flights (E). Where business is not offered or not available on a flight, book the economy code L; if L is also unavailable, B (any carrier except AA) or H (AA only). The business fare still applies.
+  - **Economy (LONE)**: L on every carrier. I is the IONE3 business code, not an economy code.
 - Ensure all carriers are oneworld members/affiliates
 - **Insert `OSI YY OW RTW`** into the PNR to prevent cancellation
 
@@ -169,8 +169,8 @@ FXP/S2RW/A-DONE5/R,VC-AA
 ### Common Problems
 1. **System defaults to LONE5**: Agent ran `FXP` without the `/SxRW/A-DONE5` modifiers
 2. **Wrong fare basis selected**: Delete old TSTs with `TTE/ALL` and re-price from scratch
-3. **Economy classes booked on some segments**: System will pick LONE5 if any segment is in L-class
-4. **AA H-class mismatch**: AA uses H class for business, not D or B - #1 cause of DONE pricing failures
+3. **Economy classes booked on some segments**: System may pick LONE5 if some segments are in L. Under Rule 3015 0 and 5(b) the ticket is still priced on the highest cabin used, and L is allowed on a flight with no business seat to sell, so force the fare basis with `/A-DONE5`
+4. **AA booking code mix-up**: AA business on this fare is D, like every other carrier. H is only AA's fallback when neither D nor L is available (Rule 3015 5(b)), so an AA segment in H while D was open is a booking error
 5. **If `/A-` fails but `/L-` works**: You have a booking class mismatch that needs fixing, not overriding
 
 ### Troubleshooting Workflow
@@ -188,7 +188,7 @@ FXP/S2RW/A-DONE5/R,VC-AA        -- Try forcing AA as validating carrier
 > With the itinerary in business booking codes, run:
 > `FXP/SxRW/A-DONE5/R,VC-AA`
 > where Sx is the first RTW sector. Use AA as validating carrier for lowest surcharges.
-> Make sure AA segments are booked in H class (not D).
+> Book AA segments in D like the other carriers (H only if both D and L are unavailable).
 > Insert `OSI YY OW RTW` into the PNR."
 
 ---
@@ -204,13 +204,13 @@ The validating carrier (who issues the ticket) matters for:
 ### Recommended Validating Carriers
 | Carrier | Pros | Cons |
 |---------|------|------|
-| **Qatar Airways (QR)** | Good service, reasonable YQ, files fares from many origins | Can't originate from DOH on oneworld Explorer |
+| **Qatar Airways (QR)** | Good service, reasonable YQ, files fares from many origins | oneworld.com says a trip cannot currently begin through Doha on QR |
 | **Japan Airlines (JL)** | Low surcharges, excellent service | Best from ex-Japan origins |
 | **Qantas (QF)** | Good for ex-SYD/MEL, extensive rules knowledge | Higher YQ than JL |
 | **British Airways (BA)** | Easy for UK-based travelers, files from many origins | HIGH surcharges |
 
 ### Important Note
-- **Doha (DOH) cannot be used as the origin city** for oneworld Explorer/Global Explorer tickets
+- Rule 3015 4(c) lets a ticket start anywhere a fare is published, but oneworld.com currently says "it is not possible to begin your itinerary through Doha Hamad International Airport (DOH) through oneworld member Qatar Airways" (Round the World FAQ). Treat a Doha start, or a first flight on QR, as something to confirm with the desk before planning around it
 - The online booking tool typically issues through the first-segment airline (not always QR)
 - Best practice: Call the airline RTW desk directly rather than using the online tool
 
@@ -250,7 +250,7 @@ The validating carrier (who issues the ticket) matters for:
 
 - **American Airlines** only allows 330-day advance bookings (vs ~360 for most others)
 - Book by mid-February at latest for dummy bookings on far-out flights
-- Date changes are free and don't trigger re-pricing after first flight
+- Date changes that keep the ticketed points the same carry no rule fee (Rule 3015 16(a); local service fees may apply). Before departure, changing the first flight is repriced if the fare has gone up since the ticket was issued
 - Strategy: Use dummy dates for distant flights, change dates later for free
 - Have all flight numbers, dates, and airport codes ready before calling the airline RTW desk
 

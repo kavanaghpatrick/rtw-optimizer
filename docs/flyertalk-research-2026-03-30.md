@@ -3,6 +3,8 @@
 10-agent deep dive into FlyerTalk and award travel community knowledge.
 Covers: married segments, APD, ExpertFlyer alternatives, ANA/VA awards, JAL/Avios, BA nonstop awards, Oslo origin pricing, revenue management techniques, segment dropping, and Amex transfer partners.
 
+**Rule status**: This is a snapshot of community knowledge (Practice). Statements about what the oneworld Explorer fare rule allows were re-checked on 2026-12-13 against the Rule 3015 filing dated 27 FEB 2026 and cite its paragraph ids. Prices and taxes are as reported in March 2026.
+
 ---
 
 ## 1. UK Air Passenger Duty (APD) — April 2026 Increase
@@ -49,15 +51,15 @@ Covers: married segments, APD, ExpertFlyer alternatives, ANA/VA awards, JAL/Avio
 | **Zurich (ZRH)** | ~$11,241 | Worst in Europe |
 
 ### Why Oslo Is Cheaper
-1. **Base fare filing**: IATA published fare for Norway is ~$2,374 lower than UK
+1. **Base fare filing**: the published fare for Norway is ~$2,374 lower than UK (Rule 3015 0: "Fares: Refer GDS")
 2. **No APD**: Saves £244-253 per premium UK departure
 3. **Low departure taxes**: Norwegian departure tax ~£7-9 vs UK APD
-4. **NOK currency weakness**: Fares filed in NOK, not EUR (bug in our fares.yaml!)
+4. **NOK currency weakness**: Fares filed in NOK, not EUR (an old `fares.yaml` bug, since resolved: the per-origin table was removed on 2026-11-16 and fares come from `fares.db`)
 
 ### Positioning Strategies
 - Avios positioning: LHR-OSL = 4,000-7,500 Avios + minimal taxes
 - First segment from Oslo: OSL-HEL (Finnair) → HEL-DOH (Qatar) is popular
-- **QR cannot be first carrier** on oneworld Explorer — use Finnair OSL-HEL first
+- **oneworld.com cannot sell a trip that starts on QR** (its FAQ: "it is not possible to begin your itinerary through ... (DOH) through oneworld member Qatar Airways"). This is a booking-channel limit, not a fare rule: QR is permitted ticket stock (Rule 3015 15). Start with Finnair OSL-HEL on oneworld.com, or book a QR-first trip by phone or through an agent. See `docs/research-qr-first-carrier.md`
 
 ### FlyerTalk Sources
 - [Cheapest place in Europe for oneworld Explorer fares](https://www.flyertalk.com/forum/oneworld/2133996-cheapest-place-europe-one-world-explorer-fares.html)
@@ -89,9 +91,9 @@ Airlines "marry" two or more flights when connection time is <24 hours. When mar
 ### GDS Differences (Sabre vs Amadeus)
 | Feature | Sabre (AA) | Amadeus (BA/CX/QR) |
 |---------|-----------|-------------------|
-| Segment limit | 16 (machine-print) | 20 (CX can print) |
+| Segment limit (printing only; the fare allows 16, Rule 3015 4(h)) | 16 (machine-print) | 20 (CX can print) |
 | Cross-carrier revalidation | Poor | Good |
-| Open-dated segments | Cannot e-ticket | Can e-ticket |
+| Open-dated segments (allowed after the first international flight, Rule 3015 5(a)) | Cannot e-ticket | Can e-ticket |
 | Reissue sync | Known problems | Better across carriers |
 | XE segment breaking | N/A | Inconsistent across airlines |
 
@@ -106,30 +108,31 @@ Airlines "marry" two or more flights when connection time is <24 hours. When mar
 ## 4. Segment Dropping & Rebooking Rules
 
 ### Dropping the Last Segment
+- Rule 3015 requires the ticket to return to origin (4(c)) but says nothing about an unused last coupon
 - **Practically tolerated**: No FT member has reported fare recalculation being enforced
-- **Theoretical risk**: Airline can recalculate on point-to-point basis (could exceed RTW fare)
+- **Theoretical risk**: carriers' conditions of carriage let the airline recalculate on a point-to-point basis (could exceed RTW fare)
 - **Luggage complication**: Bags must be offloaded if passenger no-shows (security requirement)
 - Travel with **carry-on only** on penultimate leg if planning to skip last segment
 
 ### No-Show Rules
-- **Non-final segment no-show = all downstream segments cancelled** (coupon-order rule)
-- **Call ahead** to remove/change segment ($125 fee) — preserves rest of ticket
+- **Non-final segment no-show = all downstream segments cancelled** (Practice: coupon-order rule in conditions of carriage). Rule 3015 16(a) item 2c: "No Show requires rebooking at a charge of USD 125"
+- **Call ahead** to remove/change segment ($125 per transaction, Rule 3015 16(a) items 1b, 2b) — preserves rest of ticket
 - No alliance-wide flat-tire rule; single-ticket protection applies for airline-caused delays
 
 ### Rebooking Rules
 
 | Change Type | Fee | Notes |
 |-------------|-----|-------|
-| Date/time changes | **Free** | Subject to availability |
-| Carrier change (same route) | **Free** | |
-| Add/remove/reorder cities | **$125** | Per transaction, not per segment |
-| Stopover ↔ transit conversion | **$125** | |
-| Add continent | Fare recalculation | No change fee |
-| Downgrade cabin | **$125** | No refund of difference |
+| Date/time changes | **No rule fee** | Rule 3015 16(a) items 1a, 2a. Subject to availability; local service fees may apply (16); before departure a first-coupon change charges any fare increase |
+| Carrier change (same route) | **No rule fee** | Ticketed points unchanged, same paragraph |
+| Add/remove/reorder cities | **$125** | Per transaction, not per segment (Rule 3015 16(a) items 1b, 2b); before departure plus any fare increase |
+| Stopover ↔ transit conversion | **$125** | Practice: treated as a ticketed-point change (the rule does not define ticketed points) |
+| Add continent | Fare recalculation | Rule 3015 16(a) item 2d; USD 125 applies only if the new fare is not higher |
+| Downgrade cabin | **$125** | Not in Rule 3015; Practice: no refund of difference |
 
-### Critical Rule: After Flying First Segment
-- **Base fare is locked in** — no repricing on routing changes
-- Only taxes/surcharges recalculate
+### Key Point: After Flying First Segment
+- **Base fare is locked in** — Rule 3015 16(a) item 2 charges no fare difference after departure, except when a change adds a continent (item 2d)
+- Only taxes/surcharges recalculate (Practice)
 - Strategy: Fly first segment early to lock fare, then modify freely
 
 ### FlyerTalk Sources
@@ -268,14 +271,14 @@ Airlines "marry" two or more flights when connection time is <24 hours. When mar
 ## 10. Tool Implications for RTW Optimizer
 
 ### Bugs Found
-- `fares.yaml` lists Oslo currency as `EUR` — should be `NOK`
+- `fares.yaml` listed Oslo currency as `EUR` instead of `NOK` — resolved; the per-origin table was removed on 2026-11-16 and base fares come from `fares.db`
 
 ### Feature Opportunities
 1. **APD calculator**: Model APD costs for UK origin/stopover segments; flag avoidance strategies
 2. **Married segment warnings**: Already partially implemented — enhance with FT-documented patterns
 3. **POS/POC awareness**: Note that EF availability may differ from what agents can book
 4. **YQ optimization advisor**: Flag high-YQ carriers (QF, BA) and suggest alternatives (e.g., QF→AA on same route saved $1,160)
-5. **Origin city comparison**: Already have fares.yaml — add APD/tax modeling for total cost comparison
-6. **Rebooking rules display**: Show $125 fee rules, date-change-free policy, fare-locking-after-first-flight
+5. **Origin city comparison**: Already have filed fares by origin in `fares.db` — add APD/tax modeling for total cost comparison
+6. **Rebooking rules display**: Show the Rule 3015 16 change rules: $125 per ticketed-point transaction, no rule fee for date changes, no fare difference after the first flight
 7. **Alternative award search guidance**: When verify finds no D-class, suggest checking seats.aero, ba.com, united.com for partner awards
 8. **Dummy date strategy support**: Flag segments beyond booking window as candidates for dummy dates

@@ -89,7 +89,7 @@ Uses the Rich library (`Console`, `Panel`, `Table`, `Text`) to produce colored t
 ### What Each Method Renders
 
 **`format_validation`** -- Three-section layout:
-- **Summary Panel**: cyan border, shows PASS (green) or FAIL (red), ticket type, passenger count, segment counts, rule pass rate, violation/warning counts (color-coded when non-zero)
+- **Summary Panel**: cyan border, shows PASS (green) or FAIL (red), ticket type, passenger count, segment counts, check pass rate (results passed/total, plus the number of distinct rules), violation/warning counts (color-coded when non-zero)
 - **Issues Table**: red border, `show_lines=True`, columns: #, Severity (styled), Rule (cyan), Detail (includes fix suggestion in dim, rule reference in dim)
 - **Passed Rules Table**: green border, compact (`show_lines=False`), columns: Rule (cyan), Status (green "OK"), Detail
 - **Info Table**: blue border, dim detail text
@@ -99,7 +99,7 @@ Uses the Rich library (`Console`, `Panel`, `Table`, `Text`) to produce colored t
 - Final row: TOTAL (bold) with summed distance and NTP (bold green)
 
 **`format_cost`** -- Single panel with green border:
-- Key-value pairs: Origin, Ticket Type, Base Fare, Total YQ, Per Person, Passengers, Total All Pax, Plating Carrier, Notes (if present)
+- Key-value pairs: Origin, Ticket Type, Base Fare, Total YQ, Per Person, Passengers, Total All Pax, Plating Carrier ("not set" when the itinerary names none), Fare Source (which filed fare in `fares.db` and its data date, if present), Notes (if present)
 - All amounts formatted as `$X,XXX.XX`
 
 **`format_value`** -- Single table with `show_lines=True`:
@@ -125,8 +125,8 @@ Produces pure ASCII text with no ANSI escape sequences. Designed for piping to f
 
 **`format_validation`**:
 - Header: "Validation Summary"
-- Key-value block: Status (PASS/FAIL), Ticket, Passengers, Segments, Rules, Violations, Warnings
-- Issues sub-section: numbered list with `[VIOLATION]`/`[WARNING]`/`[INFO]` tags, message, fix suggestion
+- Key-value block: Status (PASS/FAIL), Ticket, Passengers, Segments, Checks (passed/total results, with the number of distinct rules), Violations, Warnings
+- Issues sub-section: numbered list with `[VIOLATION]`/`[WARNING]`/`[INFO]` tags and the rule name followed by its reference in brackets (e.g. `(Rule 3015 4(h))`), then message and fix suggestion
 - Passed Rules sub-section: `OK` prefix, left-aligned rule name (35 chars), message
 - Info sub-section: indented rule name + message
 
@@ -157,7 +157,7 @@ Outputs `json.dumps(..., indent=2)` with Pydantic `model_dump(mode="json")` seri
 
 | Method | `type` value | Extra fields |
 |--------|-------------|--------------|
-| `format_validation` | `"validation_report"` | `summary` (passed, violation_count, warning_count, total_rules), `ticket`, `results[]` |
+| `format_validation` | `"validation_report"` | `summary` (passed, violation_count, warning_count, total_checks = number of results, total_rules = distinct rule ids; one rule can report several checks), `ticket`, `results[]` |
 | `format_ntp` | `"ntp_estimates"` | `summary` (total_ntp, total_distance_miles, segment_count), `estimates[]` |
 | `format_cost` | `"cost_estimate"` | All `CostEstimate` fields spread at top level |
 | `format_value` | `"segment_value_analysis"` | `segment_count`, `values[]` |
@@ -201,16 +201,17 @@ The search command falls back from Rich to Plain on `ImportError` (Rich not inst
 
 ## Verify Display (Inline in CLI)
 
-**Location**: `_display_verify_result()` in `rtw/cli.py` (lines 873-1039)
+**Location**: `_display_verify_result()` in `rtw/cli.py` (with `_downgrade_label()` and `_display_verify_summary()`)
 
-Not part of the formatter layer. Renders D-class verification results directly in the CLI using Rich or a plain-text fallback. Outputs to **stderr** (not stdout).
+Not part of the formatter layer. Renders booking-class verification results ("Booking Class Verification") directly in the CLI using Rich or a plain-text fallback. Outputs to **stderr** (not stdout).
 
 **Rich mode** features:
-- Table with columns: #, Route, Carrier, Date, D-Class, Seats
+- Table with columns: #, Route, Carrier, Date, Class, Seats
 - Color coding: green (available), red (not available), yellow (error), dim (surface/unchecked)
 - `TIGHT` badge (bold red) when 2 or fewer flights have D availability
-- Per-flight sub-rows showing flight number, departure time, aircraft, stops, D-class seat count
-- D0 flight count note (dim)
+- Per-flight sub-rows showing flight number, departure time, aircraft, stops, seat count in the class checked
+- Sold-out flight count note (dim), e.g. "(3 more at D0)"
+- Downgrade row (yellow) when the fare's class has no nonstop seats but a lower class Rule 3015 5(b) allows does: "→ only as B, economy cabin: a downgrade; the fare for the highest class used applies ..."
 - Alternate date hints for unavailable segments (cyan)
 - Connection-only segment callout (yellow) with `check-nonstop` command suggestion
 - Summary line: green bold "All confirmed" or yellow partial percentage
@@ -219,7 +220,7 @@ Not part of the formatter layer. Renders D-class verification results directly i
 
 ## Test Coverage
 
-**File**: `tests/test_output.py` (~560 lines)
+**File**: `tests/test_output.py` (568 lines)
 
 | Test Class | What It Covers |
 |------------|----------------|

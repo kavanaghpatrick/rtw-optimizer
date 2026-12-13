@@ -1,26 +1,30 @@
 ---
-description: Look up airport continent and tariff conference
-argument-hint: [airport-codes]
-allowed-tools: Bash(python3:*)
+description: Airport continent/TC lookup
+allowed-tools: Bash
+argument-hint: [one or more 3-letter IATA codes]
 model: haiku
 ---
 
-# Airport Lookup
+Look up the continent and IATA tariff conference for one or more airports. The user invoked `/rtw-lookup` with: `$ARGUMENTS`.
 
-Quick lookup of airport codes to continent and tariff conference.
+## Action
 
-Run: `python3 -m rtw continent $ARGUMENTS`
+If `$ARGUMENTS` is empty, ask for at least one 3-letter IATA code.
 
-Present the results. If the user provided city names instead of codes, help them find the right IATA code.
+Otherwise, pass the codes straight to the CLI — it accepts multiple codes as positional args:
 
-Common mappings for reference:
-- London = LHR (Heathrow) or LGW (Gatwick)
-- Tokyo = NRT (Narita) or HND (Haneda)
-- New York = JFK or EWR
-- Paris = CDG
-- Dubai = DXB
-- Singapore = SIN
-- Hong Kong = HKG
-- Sydney = SYD
-- Bangkok = BKK
-- Istanbul = IST
+```bash
+python3 -m rtw continent $ARGUMENTS
+```
+
+Let the CLI's table output speak for itself.
+
+## Reminder of vocabulary
+
+If the user seems unfamiliar with the codes the CLI returns, briefly note:
+- **TC1** — Americas
+- **TC2** — Europe, Africa, Middle East
+- **TC3** — Asia and the South West Pacific (SWP), two separate continents
+- **Continent** — the Rule 3015 continent grouping (not strictly geographic; e.g. Egypt = EU_ME, Guam = Asia)
+
+The continent count is what matters for the fare (Rule 3015 0): DONE4 covers 4 continents, DONE3 covers 3, and so on, counting the continent of origin and any continent transited.

@@ -3,6 +3,8 @@
 Source: 5-agent research team (FlyerTalk scraping + web research + academic papers)
 Scraped: 2026-03-30
 
+> **Rule check (Dec 2026):** the only fare-rule statements here are the change fees, checked against the oneworld Explorer Rule 3015 filing dated 27 Feb 2026 (paragraph 16(a)). Everything about O&D control, married segments and inventory is practice from the sources named; the fare rule's only word on inventory is the capacity clause in Rule 3015 0, which lets each carrier limit Explorer seats on any flight.
+
 ---
 
 ## Summary
@@ -117,7 +119,7 @@ The "add a sacrificial onward to unlock hub availability, then drop it" techniqu
 | Action | Sabre | Amadeus |
 |--------|-------|---------|
 | Cancel one leg of married pair | "Carrier refuses cancellation" | XE command: inconsistent results |
-| Drop via $125 routing change on RTW | Theoretically possible post-ticketing | May trigger re-evaluation |
+| Drop via $125 routing change on RTW (change of ticketed points, Rule 3015 16(a)) | Theoretically possible post-ticketing | May trigger re-evaluation |
 | Drop after flying the first leg | **Safe** — coupon is consumed | **Safe** |
 
 ### Risk Assessment
@@ -135,14 +137,17 @@ The "add a sacrificial onward to unlock hub availability, then drop it" techniqu
 2. **Sell segments individually** — query standalone availability, which may differ from connected search
 3. **Try codeshare numbers** — same physical CX flight under a different airline code
 4. **Direct carrier inventory request** — escalate to CX to request D-class release
-5. **Fly first, drop later** — once LAX→HKG coupon is used, drop CTU safely for $125
+5. **Fly first, drop later** — once LAX→HKG coupon is used, drop CTU safely for $125 (Rule 3015 16(a) item 2b)
 6. **Non-sequential segment building** — add the "easy" segments first, insert hub segments later in PNR context
 
 ### Cost of the Trick (If Used)
 
-- Add onward: $125 routing change
-- Drop later: $125 routing change (separate transaction)
-- Total: $250 in fees, plus risk of re-evaluation
+Fees are from Rule 3015 16(a); local service fees may apply on top.
+
+- Add onward in the original booking: no fee (it is part of the ticket you buy)
+- Add onward to an issued ticket: USD 125 (change of ticketed points), plus the fare difference if before the first flight and the fare has risen
+- Drop later: USD 125 (change of ticketed points), plus the fare difference if before the first flight and the fare has risen
+- Total: USD 125 if the onward is in the original booking, USD 250 if added and dropped in two separate transactions, plus risk of re-evaluation
 
 ---
 
@@ -157,9 +162,11 @@ Our ExpertFlyer scraper (`rtw/scraper/expertflyer.py`) queries **leg-level avail
 
 ### Existing Code
 
+(As of March 2026; code may have moved since.)
+
 - `rtw/verify/verifier.py` has `_MARRIED_CHECK_HUBS` for CX and QR
-- `rtw/rules/married.py` has `_HUB_CARRIERS` but only CX — **QR needs adding**
-- POS is hardcoded to "USA (Default)" at `expertflyer.py:295`
+- `rtw/booking.py` has `_HUB_CARRIERS` for CX/HKG and QR/DOH and adds hub-connection notes to the booking script. The old `rtw/rules/married.py` validator rule was deleted: married segments are a GDS practice (Amadeus Service Hub), not a Rule 3015 check, so they appear only as booking-script and verify notes.
+- POS is hardcoded to "USA (Default)" in `rtw/scraper/expertflyer.py`
 
 ### Recommended Enhancements
 
@@ -167,7 +174,7 @@ Our ExpertFlyer scraper (`rtw/scraper/expertflyer.py`) queries **leg-level avail
 
 2. **Dual EF query**: For hub transit segments, run BOTH standalone (LAX→HKG) and the full connection (LAX→next city via HKG). Flag discrepancies.
 
-3. **Add QR to `_HUB_CARRIERS`** in married.py
+3. ~~**Add QR to `_HUB_CARRIERS`**~~ (done, in `rtw/booking.py`)
 
 4. **POS configuration**: Make configurable; default based on itinerary origin country
 

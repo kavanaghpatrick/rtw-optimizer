@@ -11,7 +11,7 @@ Compare RTW base fares across multiple origin cities. The user invoked `/rtw-com
 
 Parse `$ARGUMENTS` for:
 - **origins** — 2+ comma-separated IATA codes (e.g. `LHR,SYD,JFK,OSL`)
-- **ticket type** — one of AONE4, AONE3, DONE4, DONE3, LONE4, LONE3 (default DONE4)
+- **ticket type** — a fare basis: AONE3-6, DONE3-6, IONE3 or LONE3-6 (default DONE4). Not every origin files every fare (IONE3 only in select markets).
 
 If origins are missing or only one is given, ask the user for at least 2 origins to compare.
 
@@ -25,7 +25,7 @@ For each origin:
    - DONE4 / AONE4 / LONE4 — origin → NRT → LAX → JFK → LHR → origin (skip the origin's own continent if it's already covered)
    - DONE3 / AONE3 / LONE3 — origin → NRT → LAX → origin (or equivalent 3-continent loop)
 2. Generate the itinerary YAML. Easiest: use `python3 -m rtw new --template done4-eastbound` (or matching template) as a starting point, then swap the origin/route.
-3. Run `python3 -m rtw cost <tempfile.yaml> --json` for machine-readable output.
+3. Run `python3 -m rtw cost <tempfile.yaml> --json` for machine-readable output. (`python3 -m rtw cost <file> --verbose` also prints the five cheapest origins in `fares.db` for that ticket type.)
 4. Parse the JSON for: base fare, YQ surcharges, total.
 
 Use `mktemp` for temp YAMLs and clean up after.

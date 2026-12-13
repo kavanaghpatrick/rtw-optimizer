@@ -23,7 +23,7 @@ segments:
   carrier: JL
   type: stopover
   date: '2026-07-16'
-# Intra-Tokyo surface transfer Haneda -> Narita (co-terminal, not flown, no fare impact)
+# Intra-Tokyo surface sector Haneda -> Narita (same city, not flown): uses one of the 16 segments (Rule 3015 4(h)), not the Asia flight limit
 - from: HND
   to: NRT
   type: surface

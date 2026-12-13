@@ -1,81 +1,47 @@
 ---
-description: Run full analysis on an itinerary
-argument-hint: [itinerary-file]
-allowed-tools: Bash(python3:*), Read, Write
+description: Run full analysis pipeline
+allowed-tools: Bash, Read
+argument-hint: [itinerary.yaml path, or omit to use active trip]
+model: sonnet
 ---
 
-# Full RTW Analysis Pipeline
+Run the full RTW analysis pipeline (validate + cost + NTP + value) on an itinerary. The user invoked `/rtw-analyze` with: `$ARGUMENTS`.
 
-Run the complete analysis pipeline on an itinerary file: validate, cost, NTP, and value.
+## Resolve target
 
-## Step 1: Resolve Itinerary File
+1. If `$ARGUMENTS` is a path to an existing YAML file, use it.
+2. If `$ARGUMENTS` is empty:
+   - Check whether a live trip exists by running `python3 -m rtw area show` (silently). If it succeeds, ask: "Analyze the active live trip, or point me at a YAML file?"
+   - If the user picks the active trip, export it to a temp YAML first (the `analyze` command needs a file). If no `area` export-to-yaml exists, fall back to listing recent YAMLs in `itineraries/` and asking which one.
+3. If `$ARGUMENTS` looks like an itinerary slug (no `.yaml`, no `/`), try `itineraries/<arg>.yaml`.
 
-If `$ARGUMENTS` is provided, use that as the itinerary file path.
+If the file doesn't exist, list `itineraries/*.yaml` and ask the user to pick.
 
-If no argument, check `.claude/rtw-state.local.md` for an `itinerary_file` field. If found, use that.
+## Run analysis
 
-If neither, show error: "No itinerary file. Run `/rtw-plan` first or provide a file: `/rtw-analyze path/to/itinerary.yaml`"
-
-## Step 2: Validate
-
-Run: `python3 -m rtw validate [FILE] --plain`
-
-If validation has FAIL results with severity "violation":
-- Show the violations clearly
-- Explain what each violation means
-- Suggest specific fixes
-- Ask if user wants to continue anyway or fix first
-- STOP here if there are blocking violations
-
-If only warnings or all pass, continue.
-
-## Step 3: Cost Estimate
-
-Run: `python3 -m rtw cost [FILE] --plain`
-
-Highlight:
-- Base fare
-- Total YQ surcharges
-- Total per person
-- If YQ is high (>$1000), suggest lower-YQ carrier alternatives
-
-## Step 4: NTP (Frequent Flyer Points)
-
-Run: `python3 -m rtw ntp [FILE] --plain`
-
-Summarize:
-- Total NTP earned
-- Best earning segments (highlight excellent value)
-- If any segments have low NTP, note them
-
-## Step 5: Value Analysis
-
-Run: `python3 -m rtw value [FILE] --plain`
-
-Highlight:
-- Segments rated "Excellent" — these justify the ticket
-- Segments rated "Low" — suggest alternatives or note as necessary connections
-- Overall value assessment
-
-## Step 6: Summary
-
-Present a concise executive summary:
-
-```
-RTW Trip Summary
-================
-Route: [origin] → [cities] → [origin] ([direction])
-Ticket: [type] ([cabin])
-Segments: [N] flown + [N] surface
-
-Validation: [PASS/FAIL] ([N] rules checked)
-Total Cost: $[amount] per person (base $[X] + YQ $[Y])
-NTP Earned: [N] points
-Value: [N] segments excellent, [N] good, [N] low
-
-Recommendation: [brief 1-2 sentence assessment]
+```bash
+python3 -m rtw analyze <FILE>
 ```
 
-Then suggest: "Run `/rtw-booking [FILE]` to generate the phone booking script."
+The CLI runs the full pipeline and prints Rich-formatted output covering:
+- **Validate** — Rule 3015 violations and warnings, each citing its paragraph (e.g. `Rule 3015 4(h)`)
+- **Cost** — base fare + YQ surcharges per segment, total
+- **NTP** — BA New Tier Points earnings estimate
+- **Value** — per-segment cost-per-mile rating
 
-Update `.claude/rtw-state.local.md` with `stage: analyzed`.
+Let the CLI's output stand on its own. After it finishes, add a brief plain-English summary:
+
+1. Headline number — total ticket cost incl. surcharges.
+2. Validation status — pass / warnings / errors.
+3. NTP earned.
+4. Any segment flagged as poor value (worth dropping or re-routing).
+5. Recommended next step:
+   - Errors → fix the itinerary and re-run.
+   - Pass with warnings → consider `python3 -m rtw verify` to check booking-class availability.
+   - Ready to book → `/rtw-booking <FILE>` for the phone agent script.
+
+## Conventions
+
+- Always invoke as `python3 -m rtw`, never bare `rtw`.
+- Don't re-implement what the CLI already shows — quote its numbers, don't recompute them.
+- If `analyze` raises a `FareLookupError`, no fare is filed for that origin/type in `rtw/data/fares.db`; tell the user, and note a verified quote can be added as a sourced override in `rtw/data/fares.yaml`.

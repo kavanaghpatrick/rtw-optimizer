@@ -50,7 +50,7 @@ This is the single most important booking technique, recommended by Dr. HFH (who
 
 ### 1.3 Dummy Dates Strategy
 
-**Rule**: Date-only changes (same airports, same carriers) are **always free**. Only routing/airport changes cost $125.
+**Rule**: Changes that keep the ticketed points the same carry **no rule fee**; changing ticketed points costs USD 125 per transaction (Rule 3015 16(a)). Local service fees may apply (Rule 3015 16). One catch: before departure, changing the first flight is repriced if the fare has gone up since the ticket was issued (see 2.6).
 
 **Strategy:**
 1. Book the first 4-6 segments with confirmed dates.
@@ -67,8 +67,8 @@ This is the single most important booking technique, recommended by Dr. HFH (who
 
 ### 1.4 Consolidate Changes
 
-- **$125 fee is per PERSON, not per transaction.** For 2 travelers, any routing change = $250 total.
-- **Consolidate multiple routing changes into ONE call.** All simultaneous changes = one $125 fee per person.
+- **The $125 fee is per transaction (Rule 3015 16(a)), and each traveler has their own ticket.** For 2 travelers, a routing change is charged on both tickets = $250 total.
+- **Consolidate multiple routing changes into ONE call.** All simultaneous changes = one transaction, so one $125 fee per ticket.
 - **Date changes remain free** regardless of how many are changed at once.
 
 **[V3]** If FJ schedule verification forces date shifts across multiple segments, make all date changes in a single call. Since date changes are free, there's no financial penalty. If any routing changes are needed (e.g., dropping a segment), batch them into one call to pay only one $125 fee.
@@ -139,8 +139,8 @@ Qatar charges YQ differently from other carriers:
 
 > "Fly the first segment. That locks the fare."
 
-- **Before first flight**: Any change to ticketed points OR first segment can trigger full repricing at current (potentially much higher) fares.
-- **After first flight**: Base fare is permanently locked. Routing changes only incur $125 fee + tax recalculation. No base fare increase possible.
+- **Before first flight**: A change to ticketed points, or to the first flight, is charged the fare difference if fares have gone up since the ticket was issued (Rule 3015 16(a)).
+- **After first flight**: Routing changes cost $125 per transaction plus any tax difference, with no fare difference (Rule 3015 16(a)). The exception: a reroute that adds a continent is recalculated at the new, higher fare.
 
 **This is the single most critical operational insight for ex-Cairo bookings.** Egyptian pound devaluation has historically caused dramatic fare increases. If you book at a favorable rate, **fly CAI→AMM immediately** to lock that fare forever.
 
@@ -150,7 +150,7 @@ Qatar charges YQ differently from other carriers:
 
 Changing the date of the **first segment** (even a date-only change, no routing change) before departure can trigger repricing if fares have increased. One FT user faced a **$6,000+ increase** from this.
 
-This risk applies ONLY to the first segment. Subsequent segment date changes are safe.
+This risk applies ONLY to the first segment (Rule 3015 16(a)). Date changes on later segments that keep the ticketed points the same carry no fare difference.
 
 **[V3]** Do NOT change the CAI→AMM date after booking. Set it and fly it. If schedule conflicts arise, resolve them on later segments (where date changes are free and risk-free).
 
@@ -214,55 +214,55 @@ ExpertFlyer is useful for initial research but has critical limitations:
 
 | Rule | What It Says | Common Misunderstanding |
 |------|-------------|------------------------|
-| **16 segments** | Maximum 16 (flight + surface) | Surface sectors count too |
-| **4 per continent** | 4 flights per continent (6 in NA) | Transits count as segments, not just stopovers |
-| **2 stopovers in origin continent** | Maximum 2 stopovers in your continent of origin | Transits (<24h) don't count as stopovers |
-| **Hawaii backtracking** | Cannot go mainland→Hawaii on-ticket | Only backtracking restriction in the entire rules |
-| **One transcon** | One nonstop between Column A/B states | Defined by specific state groups, not colloquial "coast to coast" |
-| **QR not first** | QR cannot be the first carrier | Book via AA desk or TA; RJ/CX/BA can be first |
-| **Circle the globe** | Must cross both Atlantic and Pacific | Surface crossings not permitted (exception: SWP origin) |
-| **One year validity** | First to last flight departure within 12 months | Departure date controls, not arrival |
-| **Direction** | Must visit all 3 TCs in continuous forward direction | Eastbound or westbound, but no reversals |
+| **16 segments** (4(h)) | Maximum 16 (flight + surface) | Surface sectors count too, including airport changes |
+| **4 per continent** (4(h)) | 4 flights per continent (6 in NA) | Transits count as flights, not just stopovers; surface sectors do not count here |
+| **2 stopovers in origin continent** (8) | Maximum 2 stopovers in your continent of origin | Transits (<24h) don't count as stopovers |
+| **Hawaii backtracking** (4(b)) | No backtracking between Hawaii and the rest of North America (e.g. LAX-HNL-LAX) | The only backtracking limit inside a continent |
+| **One transcon** (4(k)) | One nonstop between Column A/B states | Defined by specific state groups, not colloquial "coast to coast" |
+| **Circle the globe** (4(a), 4(g)) | Must cross both Atlantic and Pacific, once each | Surface crossings not permitted (exception: SWP origin) |
+| **Maximum stay** (7) | Return travel from the last stopover must start within 12 months of departure | Calendar months, not 365 days |
+| **Direction** (4(b)) | Must visit all 3 TCs in continuous forward direction | Eastbound or westbound, but no reversals |
 | **No mileage cap** | oneworld Explorer has NO distance limit | The 34,000nm cap is Global Explorer only |
-| **Same-city = one stop** | NRT/HND both = "Tokyo"; TSA/TPE both = "Taipei" | Same-city transfers are NOT surface sectors |
+| **Airport changes** (4(h)) | NRT→HND or TSA→TPE is a surface segment | It uses one of the 16 segments, but not a per-continent flight |
+
+The filing has no rule about which carrier flies the first segment. oneworld.com does currently say a trip cannot begin through Doha on Qatar Airways (Round the World FAQ), and FlyerTalk reports the online tool refuses to start a ticket on QR (see section 7). Confirm a QR start with the desk or agent.
 
 ### 4.2 Rules That Are Soft (Agent-Dependent)
 
 Some restrictions documented in the User Guide are NOT always enforced:
 
-- **Transit through origin city**: One user successfully transited through Tokyo on segment #12 despite starting in Tokyo. AA desk booked and rebooked without objection. However, "getting lucky doesn't negate the rules" — don't count on this.
+- **Transit through origin city**: One user successfully transited through Tokyo on segment #12 despite starting in Tokyo. AA desk booked and rebooked without objection. However, Rule 3015 4(d) says travel may not be via the point of origin, and "getting lucky doesn't negate the rules" — don't count on this.
 - **Agent-invented restrictions**: Some agents claim restrictions not in the published fare rules (e.g., "no two visits to Asia if originating in Asia"). Quote Rule 3015 directly if challenged.
 - **Online tool errors**: The tool invents restrictions like "maximum 5 stopovers for itineraries under 26,000 miles" — this rule does NOT exist.
 
-**[V3]** Our routing is fully rules-compliant (verified against Rule 3015). If an agent challenges any aspect, reference the specific fare rule section.
+**[V3]** As written, V3 breaks two rules: 18 segments counting the airport changes (see 4.3) and 3 stopovers in the origin continent (see 4.5). Once those are fixed, quote the specific paragraph of Rule 3015 (e.g. Rule 3015 4(h)) if an agent challenges any aspect.
 
 ### 4.3 Surface Sectors — What Counts
 
-- Surface sectors count toward the 16-segment maximum
-- Surface sectors do NOT count as stopovers
-- Multi-airport same-city surfaces (NRT→HND, TSA→TPE) are treated as same-city — NOT surface sectors
-- Allowed within: same country, Middle East, US-Canada, HKG-China, MY-SG, Africa, Maldives-Sri Lanka/India
+- Surface sectors count toward the 16-segment maximum, but not toward the per-continent flight limits (Rule 3015 4(h))
+- A change of airport in the same city (NRT→HND, TSA→TPE) is a surface segment "between any 2 airports", so it also uses one of the 16 (Rule 3015 4(h))
+- Surface sectors along the way are allowed anywhere, at your own expense, except across the Atlantic or Pacific (TC1-TC2 or TC1-TC3); a South West Pacific origin may use one such ocean surface sector (Rule 3015 4(g))
+- The short list (same country, Middle East, US-Canada, HKG-China, Malaysia-Singapore, Africa, Maldives-Sri Lanka/India) applies only to a surface segment at the start or end of the trip, the origin-destination open jaw (Rule 3015 4(c))
 
-**[V3]** Our routing has one surface sector: JFK→MCO. This counts as segment #12 of 16. The NRT→HND and TSA→TPE same-city transfers should NOT generate surface sectors — but MUST be confirmed with the booking agent. If the GDS creates them as surface sectors, Asia would show 6/4 segments (over limit).
+**[V3]** Our routing has one listed surface sector: JFK→MCO, segment #12 of 16. The NRT→HND and TSA→TPE airport changes are surface segments too, which takes V3 to 18 segments, two over the limit. V3 needs two fewer segments (for example, fly into and out of the same Tokyo and Taipei airports). They do not count against the Asia flight limit.
 
 ### 4.4 The Africa Rule
 
-**Rule 4(e): Only ONE visit to Africa permitted on any itinerary.** Europe-origin travelers have been denied returning to Europe after visiting Africa.
+**Rule 3015 4(e): Africa allows one intercontinental arrival and one intercontinental departure, so only one visit.** Europe/Middle East gets two intercontinental departures and arrivals for travel to, from or via Africa, but if the trip goes to and from Europe in both directions it may not include South Africa or Mauritius.
 
 **[V3]** Our routing does not visit Africa. Egypt is classified as Middle East (EU/ME), not Africa. No issue.
 
 ### 4.5 Continent of Origin Stopover Limit
 
-**Maximum 2 stopovers in continent of origin.** Our origin continent is EU/ME (Cairo = Middle East zone).
+**Maximum 2 stopovers in continent of origin (Rule 3015 8).** Our origin continent is EU/ME (Cairo = Middle East zone).
 
-**[V3]** Our EU/ME stopovers: AMM (stopover) + DOH (stopover) = 2/2. The MAD stop is also EU/ME — **but wait**: MAD→CAI is the final leg returning to origin, which is always permitted. However, if MAD is classified as a 3rd EU/ME stopover, this could be a problem. Verify with booking agent whether the return journey's intermediate stops count against the 2-stopover limit. If MAD counts, we'd need to make it a transit (<24h connection) rather than a 2-night stopover.
+**[V3]** Our EU/ME stopovers: AMM (stopover) + DOH (stopover) = 2/2. The MAD stop is also in EU/ME, and the limit covers every stopover in the continent of origin, on the way out or on the way home. Paragraph 8 has no exemption for the return leg.
 
-**UPDATE**: The 2-stopover limit applies to stopovers, not segments. Our 4 EU/ME segments are: CAI→AMM, AMM→DOH, MEX→MAD, MAD→CAI. The stopovers are AMM, DOH, and MAD. That's **3 stopovers in EU/ME**, which would violate the 2-stopover limit. **Resolution options:**
+The 2-stopover limit applies to stopovers, not segments. Our 4 EU/ME segments are: CAI→AMM, AMM→DOH, MEX→MAD, MAD→CAI. The stopovers are AMM, DOH, and MAD. That's **3 stopovers in EU/ME**, which breaks the limit. **Resolution options:**
 1. Make Madrid a transit: Arrive MEX→MAD morning, depart MAD→CAI same day or within 24h. Loses the 2-night Madrid stopover.
-2. Revert to BA routing: MEX→LHR→CAI. London is EU/ME but is also the origin area, potentially treated differently.
-3. Confirm with AA desk: The return-to-origin leg may be exempt from stopover counting in practice.
+2. Drop the AMM or DOH stopover instead (make it a transit) and keep Madrid.
 
-**This is a critical question to resolve with the AA RTW desk before booking.**
+A London stop on the BA alternative (MEX→LHR→CAI) would count the same way, since London is also in EU/ME.
 
 ---
 
@@ -299,7 +299,7 @@ If an airline makes an involuntary schedule change to your routing, you can ofte
 
 ### 5.4 No-Show Cancels EVERYTHING
 
-**Never miss a segment without calling first.** A no-show on ANY flight cancels ALL remaining segments on the ticket. If you can't make a flight:
+**Never miss a segment without calling first.** A no-show on ANY flight cancels ALL remaining segments on the ticket, and once the trip has started Rule 3015 16(a) charges USD 125 to rebook after a no-show. If you can't make a flight:
 1. Call AA desk BEFORE departure time
 2. Request protection on the next available flight
 3. Get confirmation that remaining segments are preserved
@@ -320,8 +320,9 @@ The marketing carrier code on your ticket determines:
 | Marketing Carrier | NTP Method | D-Class Rate |
 |-------------------|-----------|-------------|
 | **QR, JL, AY** | Distance-based | **50% of miles** |
-| **CX, FJ, QF, RJ, AS** | Distance-based | **25% of miles** |
-| **BA** | Revenue-based | 1 NTP per GBP 1 eligible spend + 400 bonus |
+| **CX, FJ, QF, RJ, MH, AS, AT, UL** | Distance-based | **25% of miles** |
+| **WY** | Distance-based | **12.5% of miles** |
+| **BA** | Revenue-based | 1 NTP per GBP 1 eligible spend + 500 bonus per Club World segment (from 1 Apr 2026, lowest fare tier) |
 | **AA, IB** | Revenue-based | 1 NTP per GBP 1 eligible spend |
 
 ### 6.2 Codeshare NTP Strategy
@@ -354,7 +355,7 @@ The oneworld online booking tool (rtw.oneworld.com) is useful ONLY for rough pri
 | Issue | Impact | Workaround |
 |-------|--------|-----------|
 | Defaults to QF ticketing | Future changes become painful | Book via AA desk instead |
-| QR cannot be first carrier | Rejects valid CAI→AMM→DOH routings | Book via AA desk |
+| oneworld.com cannot sell a trip that starts on QR (Practice: oneworld.com Round the World FAQ; not a Rule 3015 provision) | Rejects valid CAI→AMM→DOH routings | Book by phone or through an agent |
 | Invents nonexistent rules | "Max 5 stopovers under 26,000 miles" (fake) | Ignore; book via desk |
 | Confuses Explorer with Global Explorer | Applies 34,000nm cap to Explorer (wrong) | Ignore; Explorer has no cap |
 | CAI/OSL sometimes fail to populate | Can't price ex-Cairo/Oslo | Try different browser; or call desk |
@@ -373,10 +374,10 @@ The oneworld online booking tool (rtw.oneworld.com) is useful ONLY for rough pri
 |---|--------|----------|-------|
 | 1 | **Verify Cairo fare exists** | CRITICAL | Call AA RTW desk. Ex-CAI may no longer be priced. Backup: ex-OSL (~GBP 4,500-4,800) |
 | 2 | **Confirm FJ April 2026 schedule** | CRITICAL | Call FJ +679 672 0888. Verify FJ362, FJ289, FJ870 operating days |
-| 3 | **Confirm NRT→HND, TSA→TPE = same city** | CRITICAL | Agent must NOT create surface sectors for these |
-| 4 | **Clarify MAD stopover vs 2-stopover limit** | HIGH | Can we have 3 EU/ME stopovers (AMM, DOH, MAD)? |
+| 3 | **Cut two segments** | CRITICAL | The NRT→HND and TSA→TPE airport changes each count as a segment (Rule 3015 4(h)), taking V3 to 18 of 16 |
+| 4 | **Fix the third EU/ME stopover** | HIGH | AMM, DOH and MAD would be 3 stopovers in the origin continent; the limit is 2 (Rule 3015 8) |
 | 5 | **Check D-class on all segments** | HIGH | Book segment-by-segment, confirm D before proceeding |
-| 6 | **Verify IB1903 MAD→CAI operator** | HIGH | Must be mainline IB, not Iberia Express (I2) |
+| 6 | **Note IB1903 MAD→CAI operator** | LOW | Mainline Iberia or Iberia Express are both fine; Iberia Express is a permitted Iberia affiliate (Rule 3015 4(j)) |
 | 7 | **Compare AA vs QR plating cost** | MEDIUM | QR saves ~EUR 800+ but limits change flexibility |
 | 8 | **Ask about JL/AY codeshare on SFO→JFK** | LOW | Potential NTP boost |
 
@@ -386,7 +387,7 @@ The oneworld online booking tool (rtw.oneworld.com) is useful ONLY for rough pri
 |---|--------|-----|
 | 1 | Book one segment at a time | Prevents married segments |
 | 2 | Wait for D-class confirmation per segment | Don't move on until confirmed |
-| 3 | Request "OSI YY OW RTW" in PNR | Required annotation for RTW |
+| 3 | Request "OSI YY OW RTW" in PNR | Required, or the reservation may be cancelled (Rule 3015 5(a)) |
 | 4 | Emphasize NO mileage cap | System may throw Global Explorer 34,000nm error |
 | 5 | Declare JFK→MCO as surface sector | Must be explicitly coded |
 | 6 | Use dummy dates for far-out segments | Change later for free |
@@ -405,9 +406,9 @@ The oneworld online booking tool (rtw.oneworld.com) is useful ONLY for rough pri
 
 | # | Action | Why |
 |---|--------|-----|
-| 1 | **DO NOT change first segment date** | Triggers repricing risk |
-| 2 | Resolve all scheduling issues on later segments | Date changes on non-first segments are free |
-| 3 | Fly CAI→AMM as planned | Locks base fare permanently |
+| 1 | **DO NOT change first segment date** | Repriced if fares have gone up (Rule 3015 16(a)) |
+| 2 | Resolve all scheduling issues on later segments | Date changes on non-first segments are free if ticketed points stay the same |
+| 3 | Fly CAI→AMM as planned | Locks the base fare (a later reroute that adds a continent is still recalculated) |
 | 4 | Reconfirm FJ schedules 30 days before each FJ flight | Small airline, seasonal changes |
 
 ### During Trip
@@ -462,13 +463,13 @@ Northern hemisphere residents can extract 5-6 holidays from one ticket:
 1. Main RTW loop
 2. Stopovers in origin continent (2 allowed)
 3. Domestic flights using spare segments
-4. Southern hemisphere side trip (if second continent visit applies)
+4. A side trip within a continent you already visit, using spare segments (4(h) per-continent flight limits apply; there is no hemisphere or continent-revisit rule)
 
-**[V3]** With 16/16 segments used and 0 spare, this strategy is maxed out. Our routing already extracts full value from the segment budget.
+**[V3]** V3 is already over the segment budget (18 of 16 counting the airport changes, see 4.3), so there are no spare segments for this.
 
 ### 10.2 "Parking" the Ticket
 
-If you want to split the RTW into separate trips, you can "park" the ticket at an intermediate point, go home off-ticket, and resume later (within the 1-year validity). Useful for multi-month RTW trips with work breaks.
+If you want to split the RTW into separate trips, you can "park" the ticket at an intermediate point, go home off-ticket, and resume later (return travel from the last stopover must start within 12 months of departure, Rule 3015 7). Useful for multi-month RTW trips with work breaks.
 
 ### 10.3 Post-Departure Upgrade Requests
 
@@ -493,12 +494,13 @@ Dr. HFH, after "two or three RTW per year for a decade," strongly prefers **east
 | Parameter | Value |
 |-----------|-------|
 | Maximum segments | 16 (flight + surface) |
-| Segments per continent | 4 (6 for NA) |
+| Flights per continent | 4 (6 for NA); surface sectors don't count here |
 | Minimum stopovers | 2 |
 | Max stopovers in origin continent | 2 |
-| Ticket validity | 1 year (first to last departure) |
-| Change fee (routing) | $125 per person |
-| Date change fee | Free |
+| Maximum stay | Return travel from the last stopover starts within 12 months of departure |
+| Minimum stay | 10 days between first and last international flights, TC1 origins only (none for CAI) |
+| Change fee (routing) | $125 per transaction, on each traveler's ticket |
+| Date change fee | Free if ticketed points stay the same (first flight repriced if fares have risen) |
 | AA RTW desk | 1-800-247-3247 / +1 817-267-1151 |
 | AA RTW desk hours | Mon-Fri 0700-2230 CT, Sat-Sun 0700-2000 CT |
 | FJ reservations | +679 672 0888 |
@@ -509,6 +511,8 @@ Dr. HFH, after "two or three RTW per year for a decade," strongly prefers **east
 ---
 
 ## 12. Reference: V3 Segment-by-Segment Booking Script
+
+This is the original V3 script. As written, V3 is not bookable: it needs two fewer segments and one fewer EU/ME stopover (see 4.3 and 4.5).
 
 When calling the AA RTW desk, present segments in this order (one at a time):
 
@@ -526,11 +530,13 @@ Segment 3:  "Doha to Tokyo Narita on Qatar Airways flight QR806, March 15."
             → Wait for D-class confirmation. This is the QSuite 777.
 
 Segment 4:  "Tokyo Haneda to Taipei Songshan on Japan Airlines flight JL99, March 22."
-            → Confirm same-city: NRT and HND are both Tokyo.
+            → The NRT→HND airport change is a surface segment and uses one of
+              the 16 (Rule 3015 4(h)).
             → Wait for D-class confirmation.
 
 Segment 5:  "Taipei Taoyuan to Hong Kong on Cathay Pacific, March 25."
-            → Confirm same-city: TSA and TPE are both Taipei.
+            → The TSA→TPE airport change is a surface segment and uses one of
+              the 16 (Rule 3015 4(h)).
             → Wait for D-class confirmation. Request A350 departure.
 
 Segment 6:  "Hong Kong to Singapore on Cathay Pacific, March 31, evening departure."
@@ -540,7 +546,8 @@ Segment 7:  "Singapore to Nadi, Fiji on Fiji Airways, April 2."
             → Wait for D-class confirmation.
 
 Segment 8:  "Nadi to Funafuti, Tuvalu on Fiji Airways, April 6."
-            → This is an ATR-72, single class. D-class maps to Y.
+            → ATR-72. If business is not offered or available, book L, then B
+              if L is unavailable; the business fare still applies (Rule 3015 5(b)).
 
 Segment 9:  "Funafuti to Nadi on Fiji Airways, April 10."
             → Same ATR-72 note.
@@ -564,11 +571,10 @@ Segment 15: "Mexico City to Madrid on Iberia, May 4."
             → Wait for D-class confirmation. Request IB312 (A350-900).
 
 Segment 16: "Madrid to Cairo on Iberia, May 7."
-            → Confirm IB1903 is operated by Iberia mainline (not Iberia Express).
+            → Iberia mainline or Iberia Express are both permitted (Rule 3015 4(j)).
             → Wait for confirmation.
 
 "Please confirm no mileage cap applies — this is oneworld Explorer, not Global Explorer.
-Please confirm NRT-HND and TSA-TPE are treated as same-city, not surface sectors.
 Please add OSI YY OW RTW to the PNR."
 ```
 

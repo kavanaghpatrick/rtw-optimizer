@@ -1,6 +1,6 @@
 # OSL eastbound DONE3: Qatar into Almaty, self-paid Air Astana Almaty->Tokyo as a surface sector, Niseko, home via New York.
 # Air Astana KC171 ALA-NRT (Mon/Thu from 30 Nov 2026) is NOT oneworld -> bought separately, shown as surface ALA-HND.
-# Continents: EU_ME (origin) -> Asia -> N_America -> EU_ME. Asia intra segments: 3 of 4 (surface counts).
+# Continents: EU_ME (origin) -> Asia -> N_America -> EU_ME. Asia flights: 2 of 4 (the ALA-HND surface sector counts toward the 16 only, Rule 3015 4(h)).
 ticket:
   type: DONE3
   cabin: business

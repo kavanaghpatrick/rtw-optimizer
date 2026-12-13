@@ -1,43 +1,59 @@
 ---
-description: Run tests and lint checks
+description: Run tests + lint check
+allowed-tools: Bash
 model: haiku
-allowed-tools: Bash(uv run pytest*), Bash(uv run ruff*), Bash(ruff *)
 ---
 
-# Project Verification
+Run the Rule 3015 quality gate, the fast test suite and the lint check. Report pass/fail concisely.
 
-Run the test suite and lint checks. Report a clear pass/fail summary.
+## Steps
 
-## Step 1: Run Tests
+### 1. Rule 3015 quality gate (under a second, no network)
 
-Run: `uv run pytest -x -q`
-
-Capture the output. Note:
-- Total tests passed/failed/skipped
-- If any failures, show the first failure with file path and assertion
-
-## Step 2: Run Lint
-
-Run: `ruff check rtw/ tests/`
-
-Capture the output. Note:
-- Total errors found (or clean)
-- If errors, show the first 5 with file:line and rule code
-
-## Step 3: Report Summary
-
-Present a compact checklist:
-
-```
-Project Verification
-====================
-Tests:  [PASS NN passed] or [FAIL NN passed, NN failed]
-Lint:   [PASS clean] or [FAIL NN errors]
+```bash
+uv run pytest tests/conformance -q 2>&1 | tail -20
 ```
 
-If everything passes, say "All clear — safe to commit."
+This runs one valid and one violation itinerary for every enforced clause of the 27 FEB 2026 filing, plus traceability checks: the spec (`rtw/data/rule3015_2026.yaml`) matches the filing word for word, every rule cites a spec clause, and no code or doc uses legacy citations or superseded wording. Capture the summary line.
 
-If anything fails:
-- Show the specific failures
-- Suggest the fix command (e.g., `ruff check --fix rtw/` for auto-fixable lint)
-- For test failures, suggest running the specific test file with `-x -v` for details
+### 2. Run tests (skip slow/integration tests, stop on first failure)
+
+```bash
+uv run pytest -m "not slow" -x 2>&1 | tail -40
+```
+
+Capture the summary line (e.g. `===== 2190 passed, 6 deselected in 16.2s =====`).
+
+### 3. Run ruff lint check
+
+```bash
+ruff check rtw/ tests/ 2>&1 | tail -20
+```
+
+Capture: either `All checks passed!` or the count of issues found.
+
+## Output Format
+
+Report concisely:
+
+```
+Rule 3015: PASS  (116 passed)
+Tests:     PASS  (2190 passed, 6 deselected, 16.2s)
+Ruff:      PASS  (all checks passed)
+```
+
+Or on failure:
+
+```
+Rule 3015: FAIL  (1 failed, 115 passed)
+           test_no_superseded_wording: docs/kb-example.md:12
+Tests:     FAIL  (3 failed, 2187 passed)
+           First failure: tests/test_cost.py::test_yq_lookup
+           AssertionError: expected 850, got 0
+
+Ruff:      FAIL  (4 issues)
+           rtw/cli.py:142 E501 line too long (132 > 100)
+        ...
+```
+
+Do NOT try to fix failures -- just report. The user will decide next steps.

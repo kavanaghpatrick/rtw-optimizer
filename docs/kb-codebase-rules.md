@@ -1,27 +1,25 @@
 # Rules Engine Architecture
 
-Complete reference for the RTW Optimizer's IATA Rule 3015 validation engine.
+Reference for the RTW Optimizer's Rule 3015 validation engine. The rule it enforces is the oneworld Explorer RWR2 Rule 3015 filing dated 27 FEB 2026 (`docs/first-party/oneworld-explorer-rule3015-2026-02-27.pdf`). The spec `rtw/data/rule3015_2026.yaml` maps every paragraph of that filing to the rules below, and `tests/conformance/` checks that the two agree.
 
-## 1. Rule Registry (base.py)
-
-The rule engine uses a **decorator-based global registry** pattern.
+## 1. Rule registry (`rtw/rules/base.py`)
 
 ### Protocol
 
-Every rule class must satisfy the `Rule` protocol defined in `rtw/rules/base.py`:
+Every rule class satisfies the `Rule` protocol:
 
 ```python
 class Rule(Protocol):
-    rule_id: str        # Machine-readable identifier (e.g. "segment_count")
-    rule_name: str      # Human-readable name (e.g. "Segment Count")
-    rule_reference: str # Source reference (e.g. "Rule 3015 SS4")
+    rule_id: str         # machine-readable id, e.g. "segment_count"
+    rule_name: str       # human-readable name, e.g. "Segment Count"
+    rule_reference: str  # "Rule 3015 4(h)", or "Practice: <source>" for a practice check
 
     def check(self, itinerary: Itinerary, context: ValidationContext) -> list[RuleResult]: ...
 ```
 
-### Registration
+`rule_reference` uses the filing's own paragraph ids (`0`, `4(a)` to `4(l)`, `5(a)`, `5(b)`, `6`, `7`, `8`, `9`, `10`, `12`, `15`, `16(a)` to `16(c)`, `18(a)`, `18(b)`, `19` to `22`, `26`). A rule that enforces two paragraphs cites both, e.g. `Rule 3015 0, 4(j)`. A check that is not in the filing may exist only with a first-party source; it then cites `Practice: <source>`, is listed under `practical_checks` in the spec with its evidence, and may only report WARNING or INFO.
 
-Rules register themselves via the `@register_rule` class decorator:
+### Registration
 
 ```python
 _RULE_REGISTRY: list[type] = []
@@ -31,460 +29,258 @@ def register_rule(cls: type) -> type:
     return cls
 ```
 
-The registry is a **module-level list**. Decorated classes are appended at import time. There is no priority ordering, dependency resolution, or deduplication -- rules execute in the order their modules are imported.
+Decorated classes are appended at import time. Rules run in registration order.
 
 ### Discovery
 
-The `Validator.__init__()` method triggers registration by importing all rule modules explicitly:
+`Validator.__init__()` imports the rule modules in a fixed order (segments, direction, stopovers, surface, geography, carriers, validity, intercontinental, country, continent_coverage, origin, sales), then imports any other module in `rtw/rules/` it did not name. A new rule module therefore always runs, and `test_traceability.py` fails if a module with `@register_rule` is not run.
 
-```python
-def _discover_rules(self) -> None:
-    import rtw.rules.segments        # 3 rules
-    import rtw.rules.direction       # 3 rules
-    import rtw.rules.stopovers       # 4 rules
-    import rtw.rules.surface         # 3 rules
-    import rtw.rules.geography       # 4 rules
-    import rtw.rules.carriers        # 3 rules
-    import rtw.rules.validity        # 6 rules
-    import rtw.rules.hemisphere      # 2 rules
-    import rtw.rules.intercontinental # 1 rule
-    import rtw.rules.country         # 2 rules
-    import rtw.rules.married         # 1 rule
-```
-
-Import order determines execution order.
+`rtw/rules/origin.py` registers no rules. It holds the shared reading of where a journey starts and ends (4(c), 4(d)): `journey_ends()` splits the segments into leading surface, the flown core and trailing surface; `od_surface_problems()` checks origin-destination surface sectors against the 4(c) list; `is_international()` is the plain border test used by the minimum stay.
 
 ---
 
 ## 2. ValidationContext
 
-`ValidationContext` is a dataclass built by `build_context(itinerary)` before any rules run. It pre-computes expensive lookups so individual rules don't repeat the same work.
+`build_context(itinerary)` in `rtw/validator.py` computes everything more than one rule needs, once.
+
+### Journey legs
+
+A `JourneyLeg` is one piece of travel between two airports. `build_legs()` returns every leg in travel order:
+
+- each listed segment (flight or surface);
+- each unlisted change of airport between two listed segments (arrive JFK, next flight from PHL): 4(h) counts "surface segments between any 2 airports", so this is a surface segment even when nobody wrote it down;
+- the origin-destination surface segment of an open jaw (4(c)): a trip on an LHR ticket that ends in EDI gets an unlisted EDI-LHR surface leg. Ending in LGW adds nothing, because LGW is the same city as the point of origin.
+
+Rules that judge travel (direction, ocean crossings, the 4(e) counts, implied Asia, Hawaii backtracking, 4(g)) read these legs, so a trip gets the same verdict whether its surface travel is written out or not.
 
 ### Fields
 
-| Field | Type | Description |
-|-------|------|-------------|
-| `segment_continents` | `list[Optional[Continent]]` | Destination continent for each segment |
-| `segment_tcs` | `list[Optional[TariffConference]]` | TC zone for each segment destination |
-| `origin_continent` | `Optional[Continent]` | Continent of the ticket origin airport |
-| `origin_tc` | `Optional[TariffConference]` | TC zone of the ticket origin |
-| `continents_visited` | `list[Continent]` | Ordered unique list of all continents visited (including implicit and via) |
-| `segments_per_continent` | `dict[Continent, int]` | Count of **intra-continental** segments per continent |
-| `stopovers_per_continent` | `dict[Continent, int]` | Stopover count per continent (by destination) |
-| `same_city_pairs` | `list[tuple[int, int]]` | Consecutive segment pairs where arrival/departure are same-city different codes (e.g. NRT/HND) |
-| `tc_sequence` | `list[TariffConference]` | Ordered list of TC zone transitions (cross-TC only) |
-| `is_intercontinental` | `list[bool]` | Per-segment flag: `from_continent != to_continent` |
-| `intercontinental_arrivals` | `dict[Continent, int]` | Count of intercontinental arrivals per destination continent |
-| `intercontinental_departures` | `dict[Continent, int]` | Count of intercontinental departures per origin continent |
-| `implicit_continents` | `list[Continent]` | Continents visited implicitly (e.g. Asia for EU_ME<->SWP direct flights) |
-| `implicit_continent_segments` | `dict[Continent, list[int]]` | Which segments triggered implicit continent detection |
-| `via_continents` | `list[Continent]` | Continents visited via through-flight technical stops |
-| `via_continent_segments` | `dict[Continent, list[tuple[int, str]]]` | Which segments/airports triggered via-continent detection |
+| Field | Description |
+|-------|-------------|
+| `segment_continents`, `segment_tcs` | Continent and tariff conference of each listed segment's arrival airport (None if unknown) |
+| `is_intercontinental` | Per listed segment: departure and arrival continents differ |
+| `origin_continent`, `origin_tc` | Continent and TC of the ticket origin |
+| `legs` | Every journey leg, as above |
+| `segment_total` | The 4(h) total: listed segments plus unlisted surface segments (equals `len(legs)`) |
+| `implicit_surface_count` | How many of those are unlisted |
+| `airport_gaps` | (i, i+1) for every listed segment i that arrives at a different airport from where segment i+1 departs |
+| `same_city_pairs` | The airport gaps within one city (NRT to HND) |
+| `od_surfaces` | The 4(c) origin-destination surface legs, listed or not |
+| `segments_per_continent` | Free flight segments within each continent: listed flights whose two airports are in the same continent. Surface legs and intercontinental flights do not count |
+| `destination_index` | Index of the segment whose arrival ends the journey (`Itinerary.journey_end_index`: the last segment, skipping trailing surface sectors) |
+| `stopover_indices`, `stopovers_per_continent` | Segments typed `stopover`, except the one that ends the journey, and their count per arrival continent |
+| `continents_visited` | Ordered unique continents: origin, every continent on a travelled leg, via stops, and implied Asia |
+| `tc_sequence` | Tariff-conference sequence over the travelled legs, recorded at each change of TC |
+| `intercontinental_arrivals`, `intercontinental_departures` | Per continent, over the travelled legs (flights and surface, listed or not) |
+| `implicit_continents`, `implicit_continent_segments`, `implied_asia_legs` | Asia added by paragraph 0, and the legs that triggered it |
+| `via_continents`, `via_continent_segments` | Continents transited at through-flight stops (paragraph 0 "continents transited") |
+| `unknown_continent_airports` | Airports with no continent, mapped to the segments they appear in (-1 = ticket origin) |
 
-### Build Process
+The `travelled_legs` property is `legs` without an unlisted origin-destination surface leg, which only closes an open jaw.
 
-`build_context()` processes all segments in a single pass:
+### Counting decisions
 
-1. **Resolve origin** -- look up continent and TC for `ticket.origin`
-2. **Per-segment loop** -- for each segment:
-   - Determine `from_continent` and `to_continent`
-   - Classify intercontinental vs. intra-continental
-   - For intra-continental: increment `segments_per_continent`
-   - For intercontinental: increment `intercontinental_arrivals` and `intercontinental_departures`
-   - Count stopovers per continent (always by destination)
-   - Track unique continent visits
-   - Track TC transitions (cross-TC only, for direction detection)
-3. **Same-city detection** -- find consecutive segment pairs where arrival != departure but airports are in the same city group
-4. **Via-continent detection** (`_detect_via_continents`) -- through-flight intermediate stops count their continent as visited for pricing but do NOT add to per-continent segment limits
-5. **Implicit continent detection** (`_detect_implicit_continents`) -- direct EU_ME<->SWP flights imply travelling via Asia per Rule 3015 SS16
-
-### Key Design Decision: Segment Counting Split
-
-Segments are split into two buckets:
-- **Intra-continental** (from_continent == to_continent) -- counted in `segments_per_continent`, validated by `PerContinentLimitRule`
-- **Intercontinental** (from_continent != to_continent) -- counted in `intercontinental_arrivals`/`departures`, validated by `IntercontinentalLimitRule`
-
-This prevents a segment like LHR->JFK from consuming both a Europe slot and a North America slot.
+- **The 16 (4(h))** count every flight and every surface segment, listed or not, including an open jaw's origin-destination surface segment. A via stop on a through flight adds nothing: one flight number is one segment.
+- **Per-continent limits (4(h))** count free flight segments only. Surface sectors count toward the 16 but not toward these limits, and intercontinental flights are limited by 4(e) instead.
+- **Continents (0)** count the continent of origin, every continent travelled through, continents transited at via stops, and Asia when travel between the South West Pacific and Europe/Middle East is on a single flight number or by surface.
 
 ---
 
-## 3. Rule Execution
-
-### Flow
+## 3. Rule execution
 
 ```
 Validator.validate(itinerary)
   |
-  +-- build_context(itinerary)           # Pre-compute shared context
+  +-- build_context(itinerary)             # shared context, computed once
   |
   +-- for rule_cls in get_registered_rules():
-  |     rule = rule_cls()                # Fresh instance per rule
+  |     rule = rule_cls()                  # fresh instance per rule
   |     results = rule.check(itinerary, context)
-  |     all_results.extend(results)      # Accumulate all results
+  |     all_results.extend(results)
   |
   +-- return ValidationReport(itinerary, all_results)
 ```
 
-### Execution Properties
+- **No short-circuit**: every rule runs.
+- **Error isolation**: an exception inside a rule becomes a failed result with the error message; the other rules still run.
+- **Several results per rule**: e.g. one per continent, or one per problem found.
 
-- **No short-circuit**: All rules run regardless of earlier failures. Every rule's results are accumulated.
-- **No ordering dependency**: Rules receive the same immutable `context` and `itinerary`. No rule modifies shared state.
-- **Error isolation**: If a rule raises an exception, it is caught and converted to a failed `RuleResult` with the error message. Other rules still execute.
-- **Multiple results per rule**: A single rule can return multiple `RuleResult` objects (e.g. one per continent, one per violation found).
-
-### RuleResult Model
+### RuleResult
 
 ```python
 class RuleResult(BaseModel):
-    rule_id: str                    # Links to rule class
-    rule_name: str                  # Human-readable
-    rule_reference: str = ""        # "Rule 3015 SS4" etc.
-    passed: bool                    # True = OK, False = fail
-    severity: Severity = VIOLATION  # VIOLATION | WARNING | INFO
-    message: str                    # Explanation
-    fix_suggestion: str = ""        # How to fix
-    segments_involved: list[int] = []  # 0-based segment indices
+    rule_id: str
+    rule_name: str
+    rule_reference: str = ""          # e.g. "Rule 3015 4(h)" or "Rule 3015 4(c), 4(d)"
+    passed: bool
+    severity: Severity = VIOLATION    # VIOLATION | WARNING | INFO
+    message: str
+    fix_suggestion: str = ""
+    segments_involved: list[int] = [] # 0-based segment indices
 ```
 
 ### ValidationReport
 
-```python
-class ValidationReport(BaseModel):
-    itinerary: Itinerary
-    results: list[RuleResult]
+`passed` is True when no result with `severity=VIOLATION` has `passed=False`. `violations` and `warnings` list the failed results of each severity; `violation_count` and `warning_count` count them. WARNING and INFO never fail a report.
 
-    @property
-    def passed(self) -> bool:
-        # Only VIOLATION-severity failures cause overall failure
-        return all(r.passed for r in self.results if r.severity == Severity.VIOLATION)
-```
-
-A report passes if no results with `severity=VIOLATION` have `passed=False`. Warnings and info messages do not affect overall pass/fail.
-
-### Severity Levels
-
-| Level | Meaning | Affects `report.passed`? |
-|-------|---------|--------------------------|
-| `VIOLATION` | Rule broken, ticket invalid | Yes |
-| `WARNING` | Ambiguous or risky, may need desk confirmation | No |
-| `INFO` | Informational note | No |
+| Severity | Meaning | Fails the report? |
+|----------|---------|-------------------|
+| `VIOLATION` | Breaks Rule 3015; the ticket cannot be issued as written | Yes |
+| `WARNING` | Legal under the filing but a practical booking problem, or a likely data error | No |
+| `INFO` | Information | No |
 
 ---
 
-## 4. Complete Rule Reference
+## 4. Rule reference
 
-### Module: segments.py (Rule 3015 SS4)
+30 rules in 11 modules. "Fails as" is the severity of a failed result.
 
-#### SegmentCountRule
-- **rule_id**: `segment_count`
-- **Reference**: Rule 3015 SS4
-- **Checks**: Total segment count (including surface sectors) is 3-16
-- **Pass**: 3 <= total segments <= 16
-- **Fail (VIOLATION)**: `< 3` segments or `> 16` segments
+### segments.py (4(h))
 
-#### PerContinentLimitRule
-- **rule_id**: `per_continent_limit`
-- **Reference**: Rule 3015 SS4
-- **Checks**: Intra-continental segment count per continent does not exceed limit (4 for most continents, 6 for North America)
-- **Pass**: Each continent's intra-continental count <= its limit
-- **Fail (VIOLATION)**: Any continent exceeds its limit
-- **Note**: Only intra-continental segments (from_continent == to_continent) count here. Intercontinental segments are handled by `IntercontinentalLimitRule`.
+**SegmentCountRule** (`segment_count`, Rule 3015 4(h)). The journey has 3 to 16 segments, counting every flight and every surface segment, listed or not. The message breaks the total into listed and unlisted segments (e.g. "7 listed + 1 unlisted surface segment (EDI-LHR origin-destination) = 8 segments"). Fails as VIOLATION below 3 or above 16.
 
-#### SegmentConnectivityRule
-- **rule_id**: `segment_connectivity`
-- **Reference**: Rule 3015 SS4
-- **Checks**: Consecutive segments form a connected chain (arrival airport of seg N == departure airport of seg N+1, allowing same-city groups)
-- **Pass**: All segments connected, or gap followed by a surface sector
-- **Fail (WARNING)**: Gap found between consecutive non-surface segments
+**PerContinentLimitRule** (`per_continent_limit`, Rule 3015 4(h)). Free flight segments within each continent: at most 4 in Africa, Asia, Europe/Middle East, South America and the South West Pacific, 6 in North America. Only flights with both airports in that continent count. Fails as VIOLATION.
 
-### Module: direction.py (Rule 3015 SS5)
+**SegmentConnectivityRule** (`segment_connectivity`, Rule 3015 4(h)). Points out each unlisted change of airport between two different cities (arrive JFK, next flight from PHL). The trip is still counted correctly, since the change is an unlisted surface segment, but it may be a typo. Changes within one city are left to `same_city_resolution`. Fails as WARNING.
 
-#### DirectionOfTravelRule
-- **rule_id**: `direction_of_travel`
-- **Reference**: Rule 3015 SS5
-- **Checks**: TC transitions follow a consistent circular direction (eastbound or westbound) with no reversals
-- **Pass**: All TC transitions follow the same direction (eastbound: TC index +1 mod 3; westbound: TC index +2 mod 3)
-- **Fail (VIOLATION)**: Direction reversal detected in TC transition sequence
-- **Note**: Direction is determined from the first two distinct TCs in the sequence. Consecutive same-TC segments are collapsed.
+### direction.py (4(a), 4(b), 4(i))
 
-#### OceanCrossingRule
-- **rule_id**: `ocean_crossings`
-- **Reference**: Rule 3015 SS5
-- **Checks**: Exactly one Pacific (TC3<->TC1) and exactly one Atlantic (TC1<->TC2) ocean crossing, both on flown (non-surface) segments
-- **Pass**: Exactly 1 Pacific crossing AND exactly 1 Atlantic crossing
-- **Fail (VIOLATION)**: 0 or >1 Pacific crossings; 0 or >1 Atlantic crossings (separate results for each ocean)
+**DirectionOfTravelRule** (`direction_of_travel`, Rule 3015 4(b)). Travel must go in a continuous forward direction between TC1, TC2 and TC3. Reads `tc_sequence`; the first two distinct TCs set the direction (eastbound TC1 to TC2 to TC3, westbound the reverse) and every later change of TC must follow it. Backtracking within a continent, or between the two continents of one TC, is not a change of TC and is not checked here. Fails as VIOLATION.
 
-#### CityPairDirectionRule
-- **rule_id**: `city_pair_direction`
-- **Reference**: Rule 3015 SS8
-- **Checks**: No city-pair in the same direction is flown more than once (uses same-city group resolution, e.g. NRT/HND are the same city)
-- **Pass**: All directional city-pairs are unique
-- **Fail (VIOLATION)**: Duplicate city-pair detected (reports which segments)
+**OceanCrossingRule** (`ocean_crossings`, Rule 3015 4(a)). Exactly one Pacific crossing (any leg between TC1 and TC3) and exactly one Atlantic crossing (any leg between TC1 and TC2). Every leg counts, flown or surface, listed or not. Whether a surface crossing is allowed at all is 4(g)'s question. Fails as VIOLATION, one result per ocean.
 
-### Module: stopovers.py (Rule 3015 SS6)
+**CityPairDirectionRule** (`city_pair_direction`, Rule 3015 4(i)). The same city pair cannot be flown more than once in the same direction. Airports of one city count as one city (LHR-NRT then LGW-HND is a repeat); surface sectors are not flown. Fails as VIOLATION.
 
-#### MinimumStopoverRule
-- **rule_id**: `minimum_stopovers`
-- **Reference**: Rule 3015 SS6
-- **Checks**: At least 2 segments are marked as stopovers
-- **Pass**: >= 2 stopovers
-- **Fail (VIOLATION)**: < 2 stopovers
+### stopovers.py (8)
 
-#### OriginContinentStopoverRule
-- **rule_id**: `origin_continent_stopovers`
-- **Reference**: Rule 3015 SS6
-- **Checks**: Maximum 2 stopovers in the continent of origin
-- **Pass**: <= 2 stopovers in origin continent
-- **Fail (WARNING)**: > 2 stopovers (warning because return-leg counting is ambiguous -- advises checking with AA RTW desk)
+**MinimumStopoverRule** (`minimum_stopovers`, Rule 3015 8). At least 2 stopovers. The arrival that ends the journey is never a stopover, whatever its type label. Fails as VIOLATION.
 
-#### OriginCountryStopoverPerDirectionRule
-- **rule_id**: `origin_country_stopover_direction`
-- **Reference**: Rule 3015 SS6
-- **Checks**: Maximum 1 stopover per direction (outbound/return) in the country of origin. Outbound = initial chain while in origin country; return = final chain arriving back.
-- **Pass**: <= 1 stopover outbound AND <= 1 stopover return
-- **Fail (VIOLATION)**: > 1 stopover in either direction
+**OriginContinentStopoverRule** (`origin_continent_stopovers`, Rule 3015 8). At most 2 stopovers in the continent of origin. Fails as VIOLATION.
 
-#### SameCityVisitLimitRule
-- **rule_id**: `same_city_visit_limit`
-- **Reference**: Rule 3015 SS6
-- **Checks**: Same city (by same-city group) visited at most 4 times (5 in North America). Counts arrivals per city.
-- **Pass**: All cities within their visit limit
-- **Fail (VIOLATION)**: Any city exceeds its limit
+The tool trusts each segment's `stopover` or `transit` label; a stopover means a stay of more than 24 hours.
 
-### Module: surface.py (Rule 3015 SS7)
+### surface.py (4(g), 4(h))
 
-#### FirstSegmentNotSurfaceRule
-- **rule_id**: `first_segment_not_surface`
-- **Reference**: Rule 3015 SS7
-- **Checks**: First segment is a flown segment, not a surface sector
-- **Pass**: First segment is flown
-- **Fail (VIOLATION)**: First segment is surface
+**SameCityResolutionRule** (`same_city_resolution`, Rule 3015 4(h)). Reports each change of airport within one city (arrive NRT, depart HND). It is a surface segment: it uses one of the 16 but no per-continent flight slot. Fails as WARNING, suggesting flying into and out of the same airport to save a segment.
 
-#### SameCityResolutionRule
-- **rule_id**: `same_city_resolution`
-- **Reference**: Rule 3015 SS7
-- **Checks**: Identifies same-city airport pairs in consecutive segments (e.g. arriving NRT, departing HND). These are NOT surface sectors.
-- **Pass**: Always passes. Emits INFO messages identifying detected same-city pairs.
-- **Severity**: INFO only
+**TransoceanicSurfaceRule** (`transoceanic_surface`, Rule 3015 4(g)). Intermediate surface sectors are allowed, but not transoceanic ones between TC1 and TC2 or TC1 and TC3. Travel originating in the South West Pacific may include one (reported as INFO, passed). Unlisted airport changes between two flights are judged the same way as listed surface sectors. Origin-destination surface sectors are left to 4(c). Fails as VIOLATION.
 
-#### TransoceanicSurfaceRule
-- **rule_id**: `transoceanic_surface`
-- **Reference**: Rule 3015 SS7
-- **Checks**: Surface sectors cannot cross oceans (TC1<->TC2 or TC1<->TC3). TC2<->TC3 surface is allowed. SWP-origin gets a 1-sector exemption.
-- **Pass**: No transoceanic surface sectors; or SWP-origin with exactly 1
-- **Fail (VIOLATION)**: Any transoceanic surface for non-SWP origin; or >1 for SWP origin
+### geography.py (0, 4(b), 4(k), 4(l))
 
-### Module: geography.py (Rule 3015 SS9-10)
+**HawaiiAlaskaRule** (`hawaii_alaska`, Rule 3015 4(b), 4(k)). Two checks. Hawaii (4(b)): within one continuous stay in North America, travel may switch between Hawaii and the rest of North America once; a second switch is backtracking. Leaving North America starts a new stay. Alaska (4(k)): at most one flight to the State of Alaska and one flight from it; flights within Alaska are neither. Fails as VIOLATION.
 
-#### HawaiiAlaskaRule
-- **rule_id**: `hawaii_alaska`
-- **Reference**: Rule 3015 SS5, SS10
-- **Checks**: (1) No backtracking to Hawaii after leaving. (2) Alaska: max 1 flight to and max 1 flight from.
-- **Pass**: No Hawaii backtrack AND Alaska within limits
-- **Fail (VIOLATION)**: Hawaii backtrack detected; or >1 flights to/from Alaska
+**TranscontinentalUSRule** (`transcontinental_us`, Rule 3015 4(k)). At most one transcontinental flight within the USA/Canada, defined as a flight between a column A state (AZ, CA, NV, OR, WA) and a column B state (CT, FL, GA, IN, MD, MA, NJ, NY, NC, OH, PA, MI, SC, TN, VA, Washington DC, KY). States come from airportsdata, so every US airport is classified. Fails as VIOLATION.
 
-#### TranscontinentalUSRule
-- **rule_id**: `transcontinental_us`
-- **Reference**: Rule 3015 SS10
-- **Checks**: Maximum 1 nonstop transcontinental flight within the US (east coast <-> west coast, defined by specific airport sets per Rule 3015 SS4(k))
-- **Pass**: <= 1 transcontinental US flight
-- **Fail (VIOLATION)**: > 1 transcontinental US flights
+**TranscontinentalAURule** (`transcontinental_au`, Rule 3015 4(l)). At most one flight in each of four separate sets of points, exactly as printed: BME with BNE/MEL/SYD; DRW with CBR/MEL/SYD; KTA with BNE/MEL/SYD; PER with BNE/CBR/CNS/SYD/MEL. Fails as VIOLATION.
 
-#### TranscontinentalAURule
-- **rule_id**: `transcontinental_au`
-- **Reference**: Rule 3015 SS9
-- **Checks**: Maximum 1 transcontinental flight within Australia per pair group (east coast<->Perth, east coast<->Darwin, east coast<->Broome/Karratha). Has exemptions for Perth-origin with JNB connection and NZ-origin with JNB connection.
-- **Pass**: <= 1 per pair group, or exempt
-- **Fail (VIOLATION)**: >= 2 in any pair group (without exemption)
+**ImplicitAsiaRule** (`implicit_asia`, Rule 3015 0). Reports the implied Asia the context recorded: travel between the South West Pacific and Europe/Middle East on a single flight number or by surface counts Asia as a continent. Always passes; reports INFO when it applies. The count itself is used by `continent_count`.
 
-#### ImplicitAsiaRule
-- **rule_id**: `implicit_asia`
-- **Reference**: Rule 3015 SS16
-- **Checks**: Detects EU_ME<->SWP direct flights that implicitly count Asia as visited. Informational only.
-- **Pass**: Always passes. Emits INFO when implicit Asia visit detected.
-- **Severity**: INFO only
+### carriers.py (0, 4(j), practice)
 
-### Module: carriers.py (Rule 3015 SS15, SS19)
+**QRNotFirstRule** (`qr_not_first`, Practice: oneworld.com Round the World FAQ). oneworld.com says a trip cannot currently begin through Doha on Qatar Airways. Rule 3015 has no such limit, so this is a practice check. Fails as WARNING when the first flown segment is marketed or operated by QR.
 
-#### QRNotFirstRule
-- **rule_id**: `qr_not_first`
-- **Reference**: oneworld booking tool
-- **Checks**: Qatar Airways (QR) is not the first carrier in the itinerary. The online booking tool cannot issue tickets starting with QR.
-- **Pass**: First flown segment is not QR
-- **Fail (WARNING)**: First flown segment is QR (bookable by phone via AA RTW desk)
+**EligibleCarrierRule** (`eligible_carriers`, Rule 3015 0, 4(j)). Every flight must be marketed and operated as paragraph 0 and 4(j) allow: a codeshare between two of the 16 named carriers, a flight operated by one of the listed affiliated airlines, or a QF flight operated by Jetstar (JQ) or Alliance Airlines (QQ). JQ or QQ flight numbers, HA flight numbers and AS flight numbers operated by Hawaiian (Hawaiian is not named in the filing under either code; the fix advises an AS-operated or other eligible flight, or confirming with the agent, never relabelling as AS), and other carriers are rejected. A surface sector carrying BA or QF as its carrier is a BA/QF ground transport service, which 4(j) excludes. Fails as VIOLATION.
 
-#### EligibleCarrierRule
-- **rule_id**: `eligible_carriers`
-- **Reference**: Rule 3015 SS15
-- **Checks**: All carriers are eligible oneworld members. Recognizes codeshare parents (e.g. JQ -> QF).
-- **Pass**: All carriers eligible (codeshares noted as INFO)
-- **Fail (VIOLATION)**: Non-oneworld carrier found
+### validity.py (0, 4(c), 6, 7, practice)
 
-#### QFJQCodeshareRule
-- **rule_id**: `qf_jq_codeshare`
-- **Reference**: Rule 3015 SS15
-- **Checks**: When JQ (Jetstar) segments are present, certain plating carriers (AS, IB) cannot issue the ticket.
-- **Pass**: No JQ segments, or plating carrier is compatible
-- **Fail (WARNING)**: JQ segments with incompatible plating carrier
+**ReturnToOriginRule** (`return_to_origin`, Rule 3015 4(c)). Travel must end at the point of origin, except for the origin-destination surface segments 4(c) permits: within the country of origin, within the Middle East, USA-Canada, HKG-China, Malaysia-SIN, within Africa, Maldives-Sri Lanka/India. The fare runs from the first flight's departure to the last flight's arrival; surface written before the first flight or after the last is the origin-destination surface sector and is checked against the same list, so an open jaw and the same trip with its surface sector written out get the same verdict. Fails as VIOLATION.
 
-### Module: validity.py (Rule 3015 SS7, SS12, SS16, SS18)
+**ContinentCountRule** (`continent_count`, Rule 3015 0). The continents visited must match the fare. More continents than the fare covers fails as VIOLATION (the fare is priced on continents visited) and names the right fare (an IONE3 on 4 continents is told to ticket as DONE4). Fewer fails as WARNING (overpaying).
 
-#### ReturnToOriginRule
-- **rule_id**: `return_to_origin`
-- **Reference**: Rule 3015 SS18
-- **Checks**: Last segment destination matches ticket origin (same-city group). If not, checks if it qualifies as a permitted open jaw.
-- **Pass**: Returns to origin city, or permitted open jaw
-- **Fail (VIOLATION)**: Does not return and open jaw not permitted
+**MinimumStayRule** (`minimum_stay`, Rule 3015 6). Only for fares originating in TC1: the last international sector must start at least 10 days after the first international sector starts. International means crossing a national border. Origin-destination surface sectors are ignored, and an undated first or last international sector gives INFO, never a violation. Fails as VIOLATION.
 
-#### OpenJawPairsRule
-- **rule_id**: `open_jaw_pairs`
-- **Reference**: Rule 3015 SS18
-- **Checks**: If the itinerary is an open jaw (does not return to origin), verifies the open-jaw pair is permitted: same country, US<->CA, HK<->CN, MY<->SG, MV<->LK/IN, within Middle East, within Africa.
-- **Pass**: Returns to origin (not an open jaw), or open jaw pair is permitted
-- **Fail (VIOLATION)**: Open jaw pair not in permitted list
+**TicketValidityRule** (`ticket_validity`, Rule 3015 7). Return travel from the last stopover point must start no later than 12 calendar months after departure (the first flight's date, or the ticket's departure date). The last stopover point is where the last segment typed `stopover` arrives, excluding the arrival that ends the journey. Missing dates give INFO. Fails as VIOLATION.
 
-#### ContinentCountRule
-- **rule_id**: `continent_count`
-- **Reference**: Rule 3015 SS16
-- **Checks**: Number of continents visited (including implicit and via-stop continents) matches ticket type (e.g. DONE4 expects 4 continents)
-- **Pass**: Actual continent count == ticket's expected continent count
-- **Fail (WARNING)**: Mismatch (suggests adjusting ticket type or routing)
+**OriginMatchesFirstSegmentRule** (`origin_matches_first_segment`, Rule 3015 4(c)). The ticket origin should be the same city as the first segment's departure. A data-consistency check: origin-based rules read the ticket origin. Fails as WARNING.
 
-#### TicketValidityRule
-- **rule_id**: `ticket_validity`
-- **Reference**: Rule 3015 SS12
-- **Checks**: Trip duration is 10-365 days (based on first and last segment dates)
-- **Pass**: 10 <= days <= 365
-- **Fail (VIOLATION)**: < 10 days or > 365 days
+**DateSequenceRule** (`date_sequence`, Practice: AA Conditions of Carriage (impossible trips)). Dated segments must be in chronological order. A trip dated backwards is one the passenger could not complete, which American Airlines' Conditions of Carriage list as a prohibited booking (verbatim excerpt: `docs/first-party/aa-conditions-of-carriage-prohibited-booking-practices.txt`). Fails as WARNING.
 
-#### OriginMatchesFirstSegmentRule
-- **rule_id**: `origin_matches_first_segment`
-- **Reference**: Rule 3015 SS7
-- **Checks**: Ticket origin field matches the departure airport of the first segment (same-city group)
-- **Pass**: Origin matches first departure
-- **Fail (WARNING)**: Mismatch (origin-based rules may produce incorrect results)
+### intercontinental.py (4(e))
 
-#### DateSequenceRule
-- **rule_id**: `date_sequence`
-- **Reference**: Rule 3015 SS4
-- **Checks**: All dated segments are in chronological order
-- **Pass**: Dates strictly non-decreasing
-- **Fail (VIOLATION)**: Any segment date precedes a previous segment's date
+**IntercontinentalLimitRule** (`intercontinental_limit`, Rule 3015 4(e)). One intercontinental arrival and one intercontinental departure per continent, two in North America and two in Asia, and two in Europe/Middle East when the itinerary has a flight or surface leg between Europe/Middle East and Africa. Counts come from the travelled legs, so listed surface sectors and unlisted airport changes that cross continents count too. Passing continents are reported as INFO. Fails as VIOLATION.
 
-### Module: hemisphere.py (Rule 3015 SS11)
+**EuMeAfricaZoneRule** (`eu_me_africa_zone`, Rule 3015 4(e)). 4(e)3: "If travel is to/from Europe in both directions, itinerary may not include Mauritius/South Africa." "Europe" is the Europe zone of Europe/Middle East (paragraph 0 splits the continent into a Europe zone and a Middle East zone), so a Middle East gateway such as DOH or CAI on either side does not trigger it. Fails as VIOLATION.
 
-#### HemisphereRevisitRule
-- **rule_id**: `hemisphere_revisit`
-- **Reference**: Rule 3015 SS11
-- **Checks**: Northern hemisphere continents (Asia, EU/ME, N_America) may be visited at most 2 times. Southern hemisphere continents (Africa, SWP, S_America) may be visited at most 1 time. The origin continent gets +1 allowance if it appears at the end of the transition sequence (return leg).
-- **Pass**: All continents within their hemisphere visit limits
-- **Fail (VIOLATION)**: Any continent exceeds its limit
-- **Note**: Tracks an Asia SWP-Europe bridge exception -- two Asia visits are flagged with an informational note when the itinerary also includes SWP and EU_ME.
+### country.py (4(d), 4(f))
 
-#### EuMeAfricaZoneRule
-- **rule_id**: `eu_me_africa_zone`
-- **Reference**: Rule 3015 SS11
-- **Checks**: If ALL intercontinental flights touching Africa go to/from the Europe zone of EU_ME, then South Africa (ZA) and Mauritius (MU) cannot be included. The Middle East zone (`MIDDLE_EAST_COUNTRIES` plus Libya, Sudan, Iran; includes Egypt) does not count as the Europe zone; Algeria, Morocco and Tunisia stay in the Europe zone.
-- **Pass**: Rule does not apply (an Africa intercontinental flight connects to the Middle East zone or another continent), or no ZA/MU airports present
-- **Fail (VIOLATION)**: All Africa IC flights are Europe-zone-only AND itinerary includes ZA or MU airports
+**OriginCountryIntlLimitRule** (`origin_country_intl_limit`, Rule 3015 4(f)). One international departure from and one international arrival into the country of origin; two each for origin USA when one arrival-departure is a transfer without stopover. Travel between the USA and Canada is not international. No more than 4 international transfers from any one country; every international departure from a country counts, stopover or not. Surface sectors are not counted. Fails as VIOLATION.
 
-### Module: intercontinental.py (Rule 3015 SS4(e))
+**ViaPointOfOriginRule** (`via_origin`, Rule 3015 4(d)). Travel may not be via the point of origin, the city where the first flight departs. Any later arrival or departure there, the end of an intermediate surface sector there, or a through-flight stop there is a violation; the final arrival is the termination. The USA exception in 4(f) does not lift 4(d). Fails as VIOLATION.
 
-#### IntercontinentalLimitRule
-- **rule_id**: `intercontinental_limit`
-- **Reference**: Rule 3015 SS4(e)
-- **Checks**: Max 1 intercontinental arrival and 1 intercontinental departure per continent, with exceptions:
-  - **North America**: always 2
-  - **Asia**: always 2 (updated April 2025 -- unconditional)
-  - **EU/ME**: 2 when itinerary includes Africa
-- **Pass**: Each continent within its limit for both arrivals and departures
-- **Fail (VIOLATION)**: Arrivals or departures exceed limit for any continent
+### continent_coverage.py (0)
 
-### Module: country.py (Rule 3015 SS4(f), SS6)
+**UnknownContinentRule** (`unknown_continent`, Rule 3015 0). Every ticketed point must resolve to one of the six continents. An airport with no continent makes the continent count, intercontinental flags and direction unreliable. Fails as VIOLATION.
 
-#### OriginCountryIntlLimitRule
-- **rule_id**: `origin_country_intl_limit`
-- **Reference**: Rule 3015 SS4(f)
-- **Checks**: International departures and arrivals from the origin country. Departures limited to 1 (US gets 2 if one is transit). Arrivals limited to 1. Also: max 4 international transfers from any single country. US<->CA movements are NOT international.
-- **Pass**: Departures, arrivals, and per-country transfers all within limits
-- **Fail (VIOLATION)**: Any limit exceeded
+### sales.py (15)
 
-#### OriginCountryReturnRule
-- **rule_id**: `origin_country_return`
-- **Reference**: Rule 3015 SS6
-- **Checks**: No mid-journey return to origin country. Initial departure chain and final return chain are exempt. US gets a single-transit exception (1 transit, not stopover, permitted mid-journey).
-- **Pass**: No mid-journey returns, or US with exactly 1 transit return
-- **Fail (VIOLATION)**: Mid-journey return detected (non-US), or US with stopover/multiple returns
+**TicketStockRule** (`ticket_stock`, Rule 3015 15). The plating carrier must be one of the 15 listed stocks: AA, AS, AT, AY, BA, CX, FJ, IB, JL, MH, QF, QR, RJ, UL, WY (NU flies under 4(j) but is not on the stock list). With no plating carrier given the check passes. Fails as VIOLATION.
 
-### Module: married.py (Community Knowledge)
+**QFJQCodeshareRule** (`qf_jq_codeshare`, Rule 3015 15). When a QF-marketed flight operated by Jetstar is on the ticket, IB or WY stock cannot be used. Fails as VIOLATION.
 
-#### MarriedSegmentRule
-- **rule_id**: `married_segment`
-- **Reference**: Community knowledge (FlyerTalk), Qantas AgencyConnect
-- **Checks**: Two patterns:
-  1. **Hub O&D control**: CX (HKG hub) and QR (DOH hub) use origin-destination revenue management. Segments on these carriers that don't touch their hub may have D-class availability only for connecting itineraries.
-  2. **Through-flight split risk**: If a segment has a via stop and that via city also appears as a stopover destination elsewhere, splitting the through-flight into separate segments may require reissue and fees.
-- **Pass (INFO)**: No married segment risks detected
-- **Fail (INFO)**: Risk patterns detected -- informational only, never blocks validation
+**CubaUSCarriersRule** (`cuba_restriction`, Rule 3015 15). A ticket with travel to, from or via Cuba may not include flights on American Airlines / American Eagle or Alaska Airlines / Horizon Air (marketed or operated by AA, MQ, PT, OH, YX, OO, AS or QX). Fails as VIOLATION.
 
 ---
 
-## 5. Complete Rule Summary Table
+## 5. Rule summary table
 
-| # | rule_id | Module | Reference | Severity | What It Checks |
+| # | rule_id | Module | Reference | Fails as | What it checks |
 |---|---------|--------|-----------|----------|----------------|
-| 1 | `segment_count` | segments | SS4 | VIOLATION | 3-16 total segments |
-| 2 | `per_continent_limit` | segments | SS4 | VIOLATION | Intra-continental segments per continent (4, or 6 for N_America) |
-| 3 | `segment_connectivity` | segments | SS4 | WARNING | Consecutive segments form connected chain |
-| 4 | `direction_of_travel` | direction | SS5 | VIOLATION | Continuous eastbound or westbound TC progression |
-| 5 | `ocean_crossings` | direction | SS5 | VIOLATION | Exactly 1 Pacific + 1 Atlantic crossing, both flown |
-| 6 | `city_pair_direction` | direction | SS8 | VIOLATION | No duplicate directional city-pairs |
-| 7 | `minimum_stopovers` | stopovers | SS6 | VIOLATION | At least 2 stopovers |
-| 8 | `origin_continent_stopovers` | stopovers | SS6 | WARNING | Max 2 stopovers in origin continent |
-| 9 | `origin_country_stopover_direction` | stopovers | SS6 | VIOLATION | Max 1 stopover per direction in origin country |
-| 10 | `same_city_visit_limit` | stopovers | SS6 | VIOLATION | Max 4 visits per city (5 in N_America) |
-| 11 | `first_segment_not_surface` | surface | SS7 | VIOLATION | First segment must be flown |
-| 12 | `same_city_resolution` | surface | SS7 | INFO | Identifies same-city airport pairs (informational) |
-| 13 | `transoceanic_surface` | surface | SS7 | VIOLATION | No transoceanic surface sectors (SWP gets 1) |
-| 14 | `hawaii_alaska` | geography | SS5, SS10 | VIOLATION | No Hawaii backtrack; Alaska max 1 in + 1 out |
-| 15 | `transcontinental_us` | geography | SS10 | VIOLATION | Max 1 US transcontinental nonstop |
-| 16 | `transcontinental_au` | geography | SS9 | VIOLATION | Max 1 AU transcontinental per pair group |
-| 17 | `implicit_asia` | geography | SS16 | INFO | Flags EU_ME<->SWP flights counting Asia (informational) |
-| 18 | `qr_not_first` | carriers | booking tool | WARNING | QR not first carrier (booking tool limitation) |
-| 19 | `eligible_carriers` | carriers | SS15 | VIOLATION | All carriers oneworld members |
-| 20 | `qf_jq_codeshare` | carriers | SS15 | WARNING | JQ plating carrier compatibility |
-| 21 | `return_to_origin` | validity | SS18 | VIOLATION | Returns to origin or permitted open jaw |
-| 22 | `open_jaw_pairs` | validity | SS18 | VIOLATION | Open jaw pairs in permitted list |
-| 23 | `continent_count` | validity | SS16 | WARNING | Continent count matches ticket type |
-| 24 | `ticket_validity` | validity | SS12 | VIOLATION | Trip duration 10-365 days |
-| 25 | `origin_matches_first_segment` | validity | SS7 | WARNING | Ticket origin matches first segment departure |
-| 26 | `date_sequence` | validity | SS4 | VIOLATION | Segment dates in chronological order |
-| 27 | `hemisphere_revisit` | hemisphere | SS11 | VIOLATION | Northern continents max 2 visits, southern max 1 |
-| 28 | `eu_me_africa_zone` | hemisphere | SS11 | VIOLATION | ZA/MU excluded when all Africa IC flights are Europe zone |
-| 29 | `intercontinental_limit` | intercontinental | SS4(e) | VIOLATION | Max 1 IC arrival + 1 departure per continent (with exceptions) |
-| 30 | `origin_country_intl_limit` | country | SS4(f) | VIOLATION | Origin country international flight limits |
-| 31 | `origin_country_return` | country | SS6 | VIOLATION | No mid-journey return to origin country |
-| 32 | `married_segment` | married | FlyerTalk | INFO | Hub O&D control and through-flight split risks |
+| 1 | `segment_count` | segments | Rule 3015 4(h) | VIOLATION | 3 to 16 segments, surface segments included |
+| 2 | `per_continent_limit` | segments | Rule 3015 4(h) | VIOLATION | Free flight segments per continent (4, or 6 in North America) |
+| 3 | `segment_connectivity` | segments | Rule 3015 4(h) | WARNING | Unlisted change of airport between two cities |
+| 4 | `direction_of_travel` | direction | Rule 3015 4(b) | VIOLATION | Continuous forward direction between TC1, TC2, TC3 |
+| 5 | `ocean_crossings` | direction | Rule 3015 4(a) | VIOLATION | Exactly one Atlantic and one Pacific crossing |
+| 6 | `city_pair_direction` | direction | Rule 3015 4(i) | VIOLATION | Same city pair at most once in each direction |
+| 7 | `minimum_stopovers` | stopovers | Rule 3015 8 | VIOLATION | At least 2 stopovers |
+| 8 | `origin_continent_stopovers` | stopovers | Rule 3015 8 | VIOLATION | At most 2 stopovers in the continent of origin |
+| 9 | `same_city_resolution` | surface | Rule 3015 4(h) | WARNING | Same-city airport change uses a segment |
+| 10 | `transoceanic_surface` | surface | Rule 3015 4(g) | VIOLATION | No TC1-TC2 or TC1-TC3 surface sector (one allowed for South West Pacific origins) |
+| 11 | `hawaii_alaska` | geography | Rule 3015 4(b), 4(k) | VIOLATION | No Hawaii backtracking; one flight to and one from Alaska |
+| 12 | `transcontinental_us` | geography | Rule 3015 4(k) | VIOLATION | One USA/Canada transcontinental flight |
+| 13 | `transcontinental_au` | geography | Rule 3015 4(l) | VIOLATION | One flight in each of the four Australian sets |
+| 14 | `implicit_asia` | geography | Rule 3015 0 | (INFO only) | Reports implied Asia |
+| 15 | `qr_not_first` | carriers | Practice: oneworld.com Round the World FAQ | WARNING | First flight on QR |
+| 16 | `eligible_carriers` | carriers | Rule 3015 0, 4(j) | VIOLATION | Marketing and operating carriers, affiliates, BA/QF ground transport |
+| 17 | `return_to_origin` | validity | Rule 3015 4(c) | VIOLATION | Ends at the origin or a permitted origin-destination surface pair |
+| 18 | `continent_count` | validity | Rule 3015 0 | VIOLATION (more) / WARNING (fewer) | Continents visited match the fare |
+| 19 | `minimum_stay` | validity | Rule 3015 6 | VIOLATION | TC1 origins: 10 days between first and last international sectors |
+| 20 | `ticket_validity` | validity | Rule 3015 7 | VIOLATION | Return from the last stopover within 12 calendar months |
+| 21 | `origin_matches_first_segment` | validity | Rule 3015 4(c) | WARNING | Ticket origin matches the first departure |
+| 22 | `date_sequence` | validity | Practice: AA Conditions of Carriage (impossible trips) | WARNING | Dates in chronological order |
+| 23 | `intercontinental_limit` | intercontinental | Rule 3015 4(e) | VIOLATION | Intercontinental arrivals and departures per continent |
+| 24 | `eu_me_africa_zone` | intercontinental | Rule 3015 4(e) | VIOLATION | No South Africa/Mauritius when Africa is entered and left via the Europe zone |
+| 25 | `origin_country_intl_limit` | country | Rule 3015 4(f) | VIOLATION | International departures, arrivals and transfers |
+| 26 | `via_origin` | country | Rule 3015 4(d) | VIOLATION | Not via the point of origin |
+| 27 | `unknown_continent` | continent_coverage | Rule 3015 0 | VIOLATION | Every airport has a continent |
+| 28 | `ticket_stock` | sales | Rule 3015 15 | VIOLATION | Plating carrier on the stock list |
+| 29 | `qf_jq_codeshare` | sales | Rule 3015 15 | VIOLATION | No IB/WY stock with a Jetstar-operated QF flight |
+| 30 | `cuba_restriction` | sales | Rule 3015 15 | VIOLATION | No AA/AS family flights with travel via Cuba |
 
-**Total: 32 rules across 11 modules.**
+**Total: 30 rules in 11 modules**, plus `origin.py` (shared helpers, no rules) and `base.py` (registry).
+
+### Paragraphs not enforced by the validator
+
+These paragraphs are in the spec with a reason (status `not-enforced` or `informational`): 5(a) reservations and ticketing deadlines, 5(b) booking codes (used by the booking script and verify, not validated), 9 transfers (a permission), 10 combinations, 12 premium economy surcharges, 16(a) to 16(c) changes, refunds and upgrades, 18(a) fare basis codes (the model rejects a cabin that conflicts with the fare), 18(b) endorsements, 19 children, 20 to 22 discounts, 26 groups.
 
 ---
 
-## 6. Key Source Files
+## 6. Key source files
 
 | File | Purpose |
 |------|---------|
-| `rtw/rules/base.py` | Rule protocol, registry, `@register_rule` decorator |
-| `rtw/validator.py` | `ValidationContext`, `build_context()`, `Validator` class |
+| `rtw/rules/base.py` | Rule protocol, registry, `@register_rule` |
+| `rtw/validator.py` | `JourneyLeg`, `ValidationContext`, `build_legs()`, `build_context()`, `Validator` |
 | `rtw/models.py` | `RuleResult`, `Severity`, `ValidationReport`, domain enums |
-| `rtw/rules/segments.py` | Segment count, per-continent limit, connectivity |
-| `rtw/rules/direction.py` | Direction of travel, ocean crossings, city-pair direction |
-| `rtw/rules/stopovers.py` | Minimum stopovers, origin continent/country limits, city visits |
-| `rtw/rules/surface.py` | First segment, same-city resolution, transoceanic surface |
-| `rtw/rules/geography.py` | Hawaii/Alaska, US/AU transcontinental, implicit Asia |
-| `rtw/rules/carriers.py` | QR first carrier, eligible carriers, JQ codeshare |
-| `rtw/rules/validity.py` | Return to origin, open jaw, continent count, ticket validity, dates |
-| `rtw/rules/hemisphere.py` | Hemisphere revisit limits, EU/ME-Africa zone |
-| `rtw/rules/intercontinental.py` | Intercontinental arrival/departure limits |
-| `rtw/rules/country.py` | Origin country international limits, mid-journey return ban |
-| `rtw/rules/married.py` | Married segment and through-flight split detection |
+| `rtw/data/rule3015_2026.yaml` | The filing clause by clause, with the rules that enforce each clause |
+| `rtw/rules/origin.py` | Journey ends and origin-destination surface sectors (4(c), 4(d)) |
+| `rtw/rules/segments.py` | Segment count, per-continent flight limits, connectivity (4(h)) |
+| `rtw/rules/direction.py` | Direction of travel, ocean crossings, city-pair direction (4(a), 4(b), 4(i)) |
+| `rtw/rules/stopovers.py` | Minimum stopovers, origin-continent stopovers (8) |
+| `rtw/rules/surface.py` | Same-city airport changes, transoceanic surface (4(g), 4(h)) |
+| `rtw/rules/geography.py` | Hawaii/Alaska, USA and Australia transcontinental limits, implied Asia (0, 4(b), 4(k), 4(l)) |
+| `rtw/rules/carriers.py` | QR first (practice), eligible carriers (0, 4(j)) |
+| `rtw/rules/validity.py` | Return to origin, continent count, minimum and maximum stay, origin match, date sequence (practice) |
+| `rtw/rules/intercontinental.py` | Intercontinental limits and the Europe-Africa restriction (4(e)) |
+| `rtw/rules/country.py` | Country-of-origin limits, not via the point of origin (4(d), 4(f)) |
+| `rtw/rules/continent_coverage.py` | Unknown continents (0) |
+| `rtw/rules/sales.py` | Ticket stock, Jetstar stock exception, Cuba (15) |

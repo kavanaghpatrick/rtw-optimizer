@@ -2,7 +2,9 @@
 
 Knowledge base for minimizing carrier-imposed surcharges (YQ/YR) on oneworld Explorer round-the-world tickets. Compiled from FlyerTalk threads (#2107664, #2126962, #1776577, #2130008), real booking data, and cross-referenced with `rtw/data/surcharges.yaml` and `rtw/data/carriers.yaml`.
 
-Last updated: 2026-03-30
+Last updated: 2026-03-30 (fare-rule statements re-checked 2026-12-13)
+
+**Rule status**: YQ/YR amounts, plating effects and agent techniques are practice from the sources above; none of them is set by the fare rule. Statements about what the fare rule allows cite the oneworld Explorer Rule 3015 filing dated 27 FEB 2026 by paragraph id.
 
 ---
 
@@ -64,7 +66,7 @@ The same DFW-SYD route is also operated by American Airlines (AA codeshare). Swi
 
 - QF is "notoriously stingy" with D-class availability -- over 30 J seats on 787 but D rarely released
 - QF agents "don't understand RTW" and have reportedly cancelled reservations mid-call
-- The oneworld online booking tool defaults to QF ticketing for ex-Europe bookings -- always override this
+- FlyerTalk reports that the oneworld online booking tool often ends up with QF as ticketing airline for ex-Europe bookings -- book by phone or through an agent to choose the plating carrier (oneworld.com's own FAQ says its ticketing airline is the first-leg airline)
 - QF plating applies QF-level surcharges across the entire ticket, not just QF-operated segments
 
 ---
@@ -118,7 +120,7 @@ QR has a unique YQ structure that differs from other carriers:
 
 **QR plating advantage**: QR as the plating carrier produces the cheapest total ticket taxes on identical routings. Dutch_122 documented QR plating at EUR 1,985 vs AA/BA at EUR 3,258 on the same DONE4 routing ex-OSL -- a saving of EUR 1,273 (~$1,390).
 
-**QR plating disadvantage**: QR has no RTW desk. Cannot book directly. Must use a travel agent who can issue on QR 157 ticket stock.
+**QR plating disadvantage**: QR has no RTW desk. Cannot book directly. Must use a travel agent who can issue on QR 157 ticket stock (QR stock is permitted, Rule 3015 15).
 
 ### Japan Airlines (JL) -- The Gold Standard
 
@@ -153,9 +155,9 @@ QR has a unique YQ structure that differs from other carriers:
 
 ## 5. Codeshare vs Marketing Carrier -- How It Affects YQ
 
-### The Core Rule
+### The Core Pattern (Practice)
 
-On oneworld Explorer RTW tickets, the **marketing carrier** (the 2-letter code on your ticket) determines the YQ charged, not the operating carrier that actually flies the plane.
+On oneworld Explorer RTW tickets, the **marketing carrier** (the 2-letter code on your ticket) determines the YQ charged, not the operating carrier that actually flies the plane. This is how carriers file their surcharges, not a Rule 3015 provision. The fare rule only decides which codeshares are allowed: both the marketing and operating carrier must be Rule 3015 carriers, plus QF codes on JQ- and QQ-operated flights and the affiliates listed under 4(j) (Rule 3015 4(j)).
 
 ### Key Implications
 
@@ -231,22 +233,22 @@ When booking through the AA RTW desk:
 |----------|---------|--------|-------|
 | 1st | AA | **$0** | Zero YQ on AA domestic US segments |
 | 2nd | AS | ~$40 | Best from SEA hub |
-| Rule | -- | -- | Only 1 nonstop transcontinental allowed |
+| Rule | -- | -- | Only 1 nonstop or single-plane transcontinental flight within the USA/Canada (Rule 3015 4(k)) |
 
 ---
 
 ## 7. Specialist Agent Approaches to Surcharge Minimization
 
-### Daniel/DK at Propeller Travel
+### Propeller Travel (UK agency)
 
-Daniel at Propeller Travel (UK-based, GBP 80 for RTW ticketing) is frequently cited on FlyerTalk for YQ optimization. His approach includes:
+Propeller Travel (UK-based, GBP 80 for RTW ticketing) is frequently cited on FlyerTalk for YQ optimization. Its approach includes:
 
 1. **Origin arbitrage**: Booking ex-Oslo, ex-Brussels, or ex-Dublin for UK-based customers, saving GBP 2,000-3,000 in base fare + APD compared to ex-LHR
 2. **Plating carrier selection**: Using QR or MH ticket stock via Amadeus GDS to minimize total surcharges
 3. **Carrier substitution on high-YQ routes**: Replacing QF and BA segments with AA, JL, or AY alternatives on the same city pairs
-4. **Post-departure fare lock**: Advising clients to fly the first segment immediately to lock the base fare, then make routing changes ($125 fee) that improve YQ
+4. **Post-departure fare lock**: Advising clients to fly the first segment immediately to lock the base fare, then make routing changes ($125 per transaction, Rule 3015 16(a) item 2b) that improve YQ
 
-**The BA revocation incident** (2015): Daniel's ex-EU booking volume grew 300-400% after blog publicity, triggering BA to revoke his BA plating rights, alleging "ticketing from fictitious points of origin." He lost GBP 68,000 over 6 weeks. Service was eventually restored under a new agency agreement. This illustrates the airline sensitivity to systematic surcharge avoidance.
+**The BA revocation incident** (2015): the agency's ex-EU booking volume grew 300-400% after blog publicity, triggering BA to revoke its BA plating rights, alleging "ticketing from fictitious points of origin." It lost GBP 68,000 over 6 weeks. Service was eventually restored under a new agency agreement. This illustrates the airline sensitivity to systematic surcharge avoidance.
 
 ### dutch_122 and e-Businesstravel Netherlands
 
@@ -263,8 +265,8 @@ FlyerTalk user dutch_122 documented detailed price comparisons and booked throug
 | QR plating via TA | Agent issues on QR 157 ticket stock | EUR 800-1,273 per ticket |
 | MH plating via TA | Agent issues on MH 232 ticket stock | EUR 700-1,100 per ticket |
 | Carrier code swaps | Request AA code on QF-operated flights | $200-1,000+ per segment |
-| First-segment lock | Fly segment 1 to freeze base fare | Protects against fare increases |
-| Consolidated changes | Bundle all routing changes into one call | $125 per event vs per change |
+| First-segment lock | Fly segment 1 to freeze base fare (Rule 3015 16(a) items 1a, 1b vs 2a, 2b) | Protects against fare increases |
+| Consolidated changes | Bundle all routing changes into one call | $125 per transaction vs per change (Rule 3015 16(a) items 1b, 2b) |
 | POS manipulation | Different Point of Sale reveals different inventory | Access to D-class otherwise hidden |
 
 ---
@@ -354,7 +356,7 @@ AA charges YQ **only on its own marketed long-haul segments**. Partner segments 
 | Sabre (AA) | AA, AS | 16 (machine-print) | Best for AA plating |
 | Amadeus (BA/CX/QR) | BA, CX, QR, MH, IB | 20 (CX can print) | Required for QR plating |
 
-Travel agents with Amadeus access can plate on QR/MH. AA's own Sabre system cannot issue QR-plated tickets.
+Travel agents with Amadeus access can plate on QR/MH. AA's own Sabre system cannot issue QR-plated tickets. The "segment limit" column is what each GDS can print; the fare itself allows at most 16 segments, surface segments included (Rule 3015 4(h)). Permitted ticket stock is AA/AS/AT/AY/BA/CX/FJ/IB/JL/MH/QF/QR/RJ/UL/WY, except that IB/WY stock cannot be used when a JQ-operated QF flight is on the ticket (Rule 3015 15).
 
 ---
 
@@ -362,15 +364,15 @@ Travel agents with Amadeus access can plate on QR/MH. AA's own Sabre system cann
 
 ### What Is DGLOB?
 
-DGLOB (also written DGLOB34) is the **distance-based** oneworld RTW fare (Global Explorer), compared to DONE which is the **continent-based** fare (oneworld Explorer). Key differences:
+DGLOB (also written DGLOB34) is the **distance-based** oneworld RTW fare (Global Explorer), compared to DONE which is the **continent-based** fare (oneworld Explorer). Global Explorer is a separate fare with its own rule; the DGLOB column below is from FlyerTalk and was not checked against that rule. The DONE column follows Rule 3015 (27 FEB 2026). Key differences:
 
 | Feature | DONE (oneworld Explorer) | DGLOB (Global Explorer) |
 |---------|------------------------|------------------------|
-| Pricing basis | Number of continents (3-6) | Total mileage (up to 34,000nm) |
-| Mileage cap | **None** | 34,000nm maximum |
-| Segment limit | 16 | 16 |
+| Pricing basis | Number of continents (3-6), Rule 3015 0 | Total mileage (up to 34,000nm) |
+| Mileage cap | **None** in Rule 3015 | 34,000nm maximum |
+| Segment limit | 3 to 16, surface segments included (Rule 3015 4(h)) | 16 |
 | Base fare | Fixed by continent count | Scales with distance |
-| Per-continent limits | 4 segments (6 in NA) | Different structure |
+| Per-continent limits | 4 free-flight segments per continent, 6 in North America (Rule 3015 4(h)) | Different structure |
 
 ### When DGLOB Is Cheaper
 
@@ -421,8 +423,8 @@ DEFAULT:
 
 Most experienced FlyerTalk RTW travelers prefer DONE (oneworld Explorer) because:
 
-1. No mileage cap gives flexibility for routing changes without repricing risk
-2. Date changes remain free after first flight (same as DGLOB)
+1. No mileage cap gives flexibility for routing changes without repricing risk (after the first flight a ticketed-point change is USD 125 with no fare difference unless it adds a continent, Rule 3015 16(a) items 2b, 2d)
+2. Date changes carry no rule fee after first flight (Rule 3015 16(a) item 2a; reportedly the same on DGLOB)
 3. The base fare from cheap origins (CAI, OSL, JNB) is extremely competitive
 4. Eliminating the mileage constraint simplifies planning enormously
 
@@ -452,7 +454,7 @@ Most experienced FlyerTalk RTW travelers prefer DONE (oneworld Explorer) because
 ### After Booking
 
 - [ ] Verify marketing carrier codes within 24 hours (AA system may auto-change)
-- [ ] If fare-locked (first segment flown), consider routing changes that improve YQ
+- [ ] If fare-locked (first segment flown), consider routing changes that improve YQ ($125 per transaction, Rule 3015 16(a) item 2b)
 - [ ] Monitor for schedule changes that might offer free rerouting opportunities
 
 ---
@@ -507,7 +509,7 @@ For 2 passengers: **~$7,564 saved**.
 |------|---------|
 | `rtw/data/surcharges.yaml` | Per-carrier YQ estimates, plating comparison |
 | `rtw/data/carriers.yaml` | Carrier reference with yq_estimate_per_segment |
-| `rtw/data/fares.yaml` | Base fares by origin city |
+| `rtw/data/fares.db` | Base fares by origin city (filed fares); `rtw/data/fares.yaml` holds only source-annotated overrides (none today) |
 | `12-rtw-optimization-guide.md` | Full optimization guide with YQ sections |
 | `docs/segment-bank-strategy.md` | Carrier strategy by route type |
 | `docs/flyertalk-research-2026-03-30.md` | APD, Oslo pricing, ExpertFlyer data |

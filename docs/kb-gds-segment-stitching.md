@@ -5,6 +5,8 @@
 
 > ⚠️ **NOT AUTHORITATIVE FOR GDS ENTRY SYNTAX.** The specific Amadeus/Sabre command strings in this document (the `SS D1 …` sells, bare `FXP`, `FQD…/VRW`, `OSI YY OW RTW`, `/R,VC-` line, the Appendix command tables) were **reverse-documented from `rtw/booking.py`** and corroborated only against FlyerTalk — a circular, non-first-party chain. Several are confirmed **wrong** (e.g. bare `FXP` does not price an RTW fare; the fare owner publishes *"auto-pricing available: No"*). For verified GDS entries use **`kb-owe-rtw-gds-firstparty.md`**, which quotes carrier/alliance publications verbatim. The *process/workflow* content below (segment-by-segment method, married-segment tricks, fares-team turnaround, cross-system PNR behavior) remains useful and is unaffected by this warning.
 
+> **Rule check (Dec 2026):** statements about what the fare allows or counts were checked against the oneworld Explorer Rule 3015 filing dated 27 Feb 2026 and cite its paragraph ids. GDS and desk behaviour is practice from the FlyerTalk threads named.
+
 ---
 
 ## 1. Sabre vs Amadeus: Capabilities and Limitations
@@ -15,17 +17,17 @@
 |---------|---------------|----------------------------------------|
 | E-ticket segment limit | **16 coupons** per ticket | **16 coupons** per ticket (standard), historically could do more |
 | Machine-print limit | 16 segments | Can print up to 16 (some sources claim 20 historically for CX) |
-| Open-dated segments | Cannot e-ticket open segments | Can e-ticket with open dates (dummy dates more robust) |
+| Open-dated segments | Cannot e-ticket open segments | Can e-ticket with open dates (dummy dates more robust). The fare rule allows open dates after the first international flight (Rule 3015 5(a)) |
 | Cross-carrier revalidation | Poor -- known sync problems | Better across oneworld carriers |
 | RTW fare pricing | Strong (AA RTW desk specializes here) | Strong for experienced agents; QR's implementation less robust |
 | Married segment handling | "Carrier refuses cancellation" error when trying to split | XE command sometimes works, sometimes not (airline-dependent) |
-| RTW PNR annotation | OSI YY OW RTW added manually | Same annotation required |
+| RTW PNR annotation | OSI YY OW RTW added manually | Same annotation required (Rule 3015 5(a): "to avoid reservation cancellation") |
 | Validating carrier override | Agent can set manually | FV element in PNR controls this |
 | Best used by | AA RTW desk, AS-plated tickets | Travel agents, BA, CX, QR offices |
 
 ### Key Insight: The 16-Segment Rule
 
-The oneworld Explorer fare rule (Rule 3015) allows a **maximum of 16 segments** including surface sectors. This aligns with -- but is independent of -- the GDS e-ticket coupon limit. The fare rule limit is the binding constraint for most bookings.
+The oneworld Explorer fare rule allows **3 to 16 segments** for the whole journey, "including surface segments between any 2 airports" (Rule 3015 4(h)). This aligns with -- but is independent of -- the GDS e-ticket coupon limit. The fare rule limit is the binding constraint for most bookings.
 
 **Historical context**: Before electronic ticketing, the limit was effectively the number of coupons that could fit on paper ticket stock. AA's Sabre could only machine-print 16, requiring handwritten tickets for anything over that. CX (on Amadeus) could reportedly handle more via computer-printed tickets. This is now largely moot since the fare rule itself caps at 16.
 
@@ -41,9 +43,9 @@ The oneworld Explorer fare rule (Rule 3015) allows a **maximum of 16 segments** 
 
 ### Rule 3015 Limit: 16 Segments
 
-- Maximum 16 segments total (flown + surface)
+- Minimum 3, maximum 16 segments total (flown + surface) (Rule 3015 4(h))
 - This is the fare construction rule, not a GDS limitation
-- Surface sectors count toward this limit
+- Surface sectors count toward this limit, but not toward the per-continent limits (4, or 6 in North America), which count free flight segments only
 
 ### GDS E-Ticket Coupon Limit
 
@@ -65,7 +67,7 @@ From the FlyerTalk thread (185111 -- "BA vs AA greater than 16 segments RTW"):
 
 ### Modern Implications
 
-Since Rule 3015 limits to 16 segments, the GDS coupon limit is no longer the binding constraint. However, **through-flights** (single flight number with intermediate stops) are relevant: a QF1 SYD-SIN-LHR counts as ONE segment/coupon but touches THREE cities across TWO additional continents.
+Since Rule 3015 limits to 16 segments, the GDS coupon limit is no longer the binding constraint. However, **through-flights** (single flight number with intermediate stops) are relevant: a QF1 SYD-SIN-LHR counts as ONE segment/coupon but touches THREE cities across TWO additional continents. The fare rule says so directly for this case: travel between the South West Pacific and Europe/Middle East on a single flight number (or by surface) counts as travelling via Asia, so SWP, Asia and Europe/Middle East are all counted (Rule 3015 0).
 
 ---
 
@@ -239,7 +241,7 @@ These are the same thing in modern e-ticketing:
 |-----------|-------------|-------------|
 | **One-at-a-time booking** | Feed agent single segments, never connections | Always -- default approach |
 | **4+ hour AA domestic gaps** | Shorter gaps trigger automatic marriage | AA domestic connections |
-| **24+ hour international gaps** | Creates stopovers instead of transits | International connections |
+| **24+ hour international gaps** | Creates stopovers instead of transits | International connections (keep within Rule 3015 8: at most 2 stopovers in the continent of origin) |
 | **Dummy dates** | Book with placeholder dates, change later for free | When target dates show no D-class |
 | **Non-sequential build** | Add easy segments first, hard ones later | When D-class is tight |
 
@@ -263,7 +265,7 @@ From the FlyerTalk Amadeus thread (1885075):
 | **Waitlisting** | FlyerTalk research | Place on waitlist; carriers sometimes clear closer to departure |
 | **Direct carrier inventory request** | FlyerTalk research | Selling carrier contacts operating carrier's inventory desk |
 | **Finnair agent trick** | FlyerTalk research | Finnair agent: "I have a trick, let me try that..." (undisclosed method) |
-| **Book and hold** | Industry practice | Some carriers allow 72-hour hold on D-class without ticketing |
+| **Book and hold** | Industry practice | Some carriers allow 72-hour hold on D-class without ticketing. The fare rule's own ticketing deadlines (Rule 3015 5(a)): booked 29+ days out, ticket 25 days before departure; booked 28-8 days out, within 3 days or 7 days before departure, whichever is first; booked 7 days or less out, within 24 hours and at least one hour before departure |
 | **Call at 7 AM DFW time** | FlyerTalk (PresRDC) | Best AA RTW desk agents are available at desk opening |
 
 ---
@@ -330,17 +332,17 @@ FQD OSL OSL/VRW/D15MAR          -- Fare quote display: origin-origin, RTW fare, 
 
 The GDS returns applicable fare basis codes (DONE4, AONE5, etc.) with base fares. The agent or automated system then validates:
 
-| Check | Rule | How Validated |
+| Check | Rule (Rule 3015 paragraph) | How Validated |
 |-------|------|---------------|
-| Direction of travel | Continuous forward between TCs | Manual review + GDS route validation |
-| Segment count | Max 16 total | GDS counts automatically |
-| Per-continent segments | Max 4 (6 for North America) | Manual count by agent |
-| Continent count | Must match ticket type (e.g., DONE4 = 4 continents) | Manual check |
-| Intercontinental departures | 1 per continent (exceptions for NA, Asia, EU_ME+Africa) | Manual check |
-| Stopover limits | 2 per continent after departing origin | Manual count |
-| Backtracking | No returning to previously visited TC | Manual review |
-| Carrier eligibility | Must be oneworld member or approved codeshare | GDS carrier validation |
-| Origin match | Must return to origin city | GDS checks |
+| Direction of travel | Continuous forward direction TC1-TC2-TC3 (4(b)); one Atlantic and one Pacific crossing (4(a)) | Manual review + GDS route validation |
+| Segment count | 3 to 16 in total, surface segments included (4(h)) | GDS counts automatically |
+| Per-continent segments | Max 4 free flight segments (6 in North America) (4(h)) | Manual count by agent |
+| Continent count | Must match ticket type (e.g., DONE4 = 4 continents), counting origin and continents transited (0) | Manual check |
+| Intercontinental departures | 1 departure and 1 arrival per continent; 2 in North America, 2 in Asia, 2 in Europe/Middle East for travel to/from/via Africa (4(e)) | Manual check |
+| Stopover limits | At least 2 in total; at most 2 in the continent of origin (8) | Manual count |
+| Backtracking | Allowed within a continent, except between Hawaii and other points in North America (4(b)) | Manual review |
+| Carrier eligibility | Flights operated by the carriers and affiliates listed in 4(j); codeshares only when both marketing and operating carrier are listed, plus QF codes on Jetstar (JQ) and Alliance Airlines (QQ) | GDS carrier validation |
+| Origin match | End at the origin, except origin-destination surface segments in the listed zones (4(c)); never via the point of origin (4(d)) | GDS checks |
 
 ### Step 3: Pricing Calculation
 
@@ -361,7 +363,7 @@ For complex RTW tickets, automated pricing may fail. The agent may need to:
 - **Force the fare basis** (e.g., override DONE4 when system wants DONE5)
 - **Manually calculate YQ** when the GDS auto-calc is wrong
 - **Override validating carrier** (`/R,VC-QR` in Amadeus, or equivalent in Sabre)
-- **Add OSI message**: `OSI YY OW RTW` (required annotation identifying this as a oneworld RTW)
+- **Add OSI message**: `OSI YY OW RTW` (Rule 3015 5(a): must be in the PNR to avoid reservation cancellation)
 
 ### Step 5: Ticketing
 
@@ -397,7 +399,7 @@ This is **significantly slower** than the AA RTW desk, where validation and pric
 | Through-flight annotations | Implemented | `rtw/booking.py` -- via-stop warnings |
 | CX hub-connection warning | Implemented | `rtw/booking.py` -- CX non-HKG married risk |
 | Phone booking script | Implemented | `rtw/booking.py` -- segment-by-segment method |
-| Rule 3015 validation | Implemented | `rtw/rules/` -- 31 rules across 10 files |
+| Rule 3015 validation | Implemented | `rtw/rules/` -- one file per rule family, each rule citing its Rule 3015 paragraph |
 
 ### Potential Enhancements
 

@@ -1,7 +1,9 @@
 # Knowledge Base: Married Segments in RTW Ticketing
 
 **Date**: 2026-03-30
-**Sources**: FlyerTalk threads (1888592, 1330185, 1676534, 1914757, 1885075, 2152207, 2008084, 1511880, 1885940), existing KB articles (revenue management, GDS segment stitching, ExpertFlyer accuracy), Qantas AgencyConnect documentation, IATA/ATPCO fare rule data, RTW optimizer codebase (`rtw/rules/married.py`, `rtw/data/through_flights.yaml`)
+**Sources**: FlyerTalk threads (1888592, 1330185, 1676534, 1914757, 1885075, 2152207, 2008084, 1511880, 1885940), existing KB articles (revenue management, GDS segment stitching, ExpertFlyer accuracy), Qantas AgencyConnect documentation, IATA/ATPCO fare rule data, RTW optimizer codebase (`rtw/booking.py`, `rtw/verify/verifier.py`, `rtw/data/through_flights.yaml`; the old `rtw/rules/married.py` validator rule was deleted)
+
+**Rule status**: Married segment control is airline inventory practice. It does not appear in the oneworld Explorer Rule 3015 filing dated 27 FEB 2026, so nothing in this document is a fare rule unless it cites a Rule 3015 paragraph id. Fare-rule statements were re-checked against that filing on 2026-12-13. In the tool there is no validator rule for married segments: the hints are practice notes (source: Amadeus Service Hub, "Understanding married segments") in the booking script and the verifier, never violations.
 
 ---
 
@@ -140,7 +142,7 @@ Based on community reports and our revenue management KB:
 | **Aggressive** | Lufthansa Group (LH/LX/OS) | High | "Insane married segment control on awards" -- applies to codeshare flights on UA/LH |
 | **Significant** | Finnair (AY) | Medium-High | MSC on X, U, and F classes; applies to both awards and revenue fares |
 | **Significant** | Malaysia Airlines (MH) | Medium | Lots of married segment issues, but workable with agent persistence |
-| **Moderate** | American Airlines (AA) | Medium | MSC on domestic connections <4 hours; H-class (OWE business) can be affected |
+| **Moderate** | American Airlines (AA) | Medium | MSC on domestic connections <4 hours; D-class (OWE business on AA, Rule 3015 5(b)) can be affected |
 | **Low** | British Airways (BA) | Low-Medium | MSC less aggressive, but BA restricts partner D-class on competitive routes (separate issue) |
 | **Low** | Japan Airlines (JL) | Low-Medium | MSC less documented; primary issue is POC-based D-class blocking |
 
@@ -162,11 +164,11 @@ QR also has an explicit anti-manipulation policy:
 
 CX enforces strong hub-married patterns through Hong Kong. D-class on CX flights that do not touch HKG may only exist as married availability through HKG connections.
 
-Our `rtw/rules/married.py` already flags this: CX segments where neither origin nor destination is HKG get an INFO warning that D-class may only be available on connecting itineraries through HKG.
+The booking script (`rtw/booking.py`) notes this: a CX flight where neither end is HKG gets a practice note that, if it is sold as a connection via HKG, the flights may be married and cannot be rebooked or cancelled one at a time. It is a practice note (Amadeus Service Hub), not a validator rule.
 
 ### 3.4 Lufthansa Group (LH/LX/OS)
 
-The Lufthansa Group applies MSC not only to their own flights but to flights marketed under their codeshare agreements. This particularly affects UA codeshare flights used on Star Alliance awards, but the pattern is relevant to RTW planning when LH Group flights appear as intra-European connections.
+The Lufthansa Group applies MSC not only to their own flights but to flights marketed under their codeshare agreements. This particularly affects UA codeshare flights used on Star Alliance awards. It is included as background on how MSC works: LH Group flights cannot be part of a oneworld Explorer ticket, because the fare applies only to flights of the carriers listed in Rule 3015 0 and only to codeshares marketed and operated by those carriers (plus QF codeshares operated by JQ and QQ), Rule 3015 4(j).
 
 From FlyerTalk:
 
@@ -247,7 +249,7 @@ MSC compounds with other availability restrictions:
 | MSC (married segments) | Partial (advanced mode only) | Connection availability differs from standalone |
 | POC (point of commencement) | No | Ex-Cairo/ex-Japan may see less D than ex-UK |
 | POS (point of sale) | Yes (can change POS) | Minor effect compared to POC |
-| Capacity limitation | No | Carrier can block D on any flight per Rule 3015 |
+| Capacity limitation | No | Carrier can block D on any flight: "such fares will not necessarily be available on all flights" (Rule 3015 0, Capacity Limitations) |
 | Fare-type restriction | No | Some carriers block D specifically for RTW fares |
 
 When MSC and POC restrictions combine, availability can be effectively zero even when EF shows D9.
@@ -256,11 +258,11 @@ When MSC and POC restrictions combine, availability can be effectively zero even
 
 ## 5. Stopovers and MSC: The 24-Hour Question
 
-### 5.1 The Standard Rule
+### 5.1 The Standard Convention
 
-The standard rule for international flights is that a connection becomes a **stopover** when the time between arrival and next departure exceeds **24 hours**. Connections under 24 hours are **transfers** (or transits).
+The usual industry convention for international journeys is that a connection becomes a **stopover** when the time between arrival and next departure exceeds **24 hours**. Connections under 24 hours are **transits**. A **transfer** is any change of flight at a point: under 24 hours it is a transit, otherwise a stopover. Rule 3015 uses the words "stopover" and "transfer" (8, 4(f)) but does not itself define the 24-hour threshold; the tool applies the 24-hour convention. Because 4(f) speaks of "a transfer without stopover", the tool reads transfers as including stopovers, so the 4(f) limit of four international transfers from one country counts every international departure from it.
 
-MSC is triggered when segments fall within the transfer window (<24 hours). The theory is that converting a transit to a stopover (>24 hours) should break the marriage and cause each segment to be assessed independently.
+MSC is triggered when segments fall within the transit window (<24 hours). The theory is that converting a transit to a stopover (>24 hours) should break the marriage and cause each segment to be assessed independently.
 
 ### 5.2 Does Exceeding 24 Hours Always Break MSC?
 
@@ -292,11 +294,13 @@ Converting a transit to a stopover **does** help in many cases, particularly:
 
 ### 5.5 The Stopover Trade-Off for RTW
 
-Using a stopover to break MSC has costs under Rule 3015:
+Stopovers are cheap under Rule 3015, with two exceptions:
 
-- Stopovers are limited (typically 2 per continent after departing origin on DONE4)
-- Each stopover uses a finite resource on the ticket
-- If the carrier does not respect the 24-hour threshold (as QR sometimes does not), you have consumed a stopover for nothing
+- Stopovers are "Permitted" with no overall cap. The rule requires at least 2 and allows at most 2 in the continent of origin (Rule 3015 8). A hub in your continent of origin (for example DOH on a ticket from Europe/Middle East) uses one of those 2
+- Turning a transit into a stopover adds no segments, so it uses none of the 16 segments or the per-continent free-flight allowance (Rule 3015 4(h))
+- For a USA origin, a transfer without stopover is what allows a second international departure/arrival (Rule 3015 4(f)); turning that transfer into a stopover loses the exception
+- Changing a transit into a stopover after ticketing is usually treated as a ticketed-point change (USD 125, Rule 3015 16(a) items 1b, 2b; the "ticketed point" reading is FlyerTalk practice)
+- If the carrier does not respect the 24-hour threshold (as QR sometimes does not), the change gains nothing
 
 **Recommendation**: Do not rely on converting transits to stopovers as an MSC workaround without confirming with the specific carrier that it will actually release D-class availability for the standalone segment.
 
@@ -453,7 +457,7 @@ Adding "easy" segments first, then inserting harder ones later, can influence ho
 
 Book with placeholder dates where D-class is available, then change to preferred dates later:
 
-- Date changes are **free** on oneworld Explorer (as long as routing stays the same)
+- Date changes carry no USD 125 fee as long as the ticketed points stay the same (Rule 3015 16(a) items 1a, 2a). Local service fees may apply (Rule 3015 16), and before the first flight, changing the first coupon charges any fare increase (16(a) item 1a)
 - This separates the "construct the routing" problem from the "find availability on specific dates" problem
 - MSC may apply differently on different dates (e.g., Tuesday flights may have different married availability than Saturday flights)
 
@@ -475,7 +479,7 @@ The same physical flight may have different availability under different marketi
 - QF12 LAX-SYD might show D0 due to QF MSC
 - AA7387 (same flight, AA codeshare) might show D5
 
-Ask the agent: "Can you check the codeshare number?"
+Ask the agent: "Can you check the codeshare number?" The codeshare must be marketed and operated by Rule 3015 carriers (or be a QF code on a JQ- or QQ-operated flight), Rule 3015 4(j).
 
 ### 7.9 Workaround Summary Table
 
@@ -496,21 +500,16 @@ Ask the agent: "Can you check the codeshare number?"
 
 ### 8.1 Current Implementation
 
-The RTW optimizer already has basic married segment detection in two places:
+There is no validator rule for married segments (the old `rtw/rules/married.py` was deleted): married segments are a GDS practice, not a Rule 3015 term. The hints live in two places, as practice notes sourced to Amadeus Service Hub ("Understanding married segments"):
 
-**`rtw/rules/married.py` (MarriedSegmentRule)**:
-- Detects CX segments not touching HKG (hub-connection married pattern)
-- Detects through-flight split risks (via cities that overlap with stopover cities)
-- Returns INFO-level warnings
+**`rtw/booking.py`** (booking script notes):
+- Same-day connection note: two flights on the same day may be sold as a married pair
+- Hub notes for CX at HKG and QR at DOH: a flight that does not touch the hub, and a flight arriving at the hub that may sell better with its onward flight
+- Through-flight via stops (one flight number is one segment)
 
-**`rtw/verify/verifier.py`**:
-- Detects married patterns when nonstop shows D0 but connecting flights show D>0
-- References `_MARRIED_CHECK_HUBS` which includes QR/DOH
-
-**`rtw/booking.py`**:
-- Generates warnings for transit segments on the same day
-- Flags through-flight via stops
-- Warns about CX non-HKG married risk
+**`rtw/verify/verifier.py`** (`_check_married_pattern`):
+- Flags when the nonstop shows D0 but connecting flights show D>0
+- Uses `_MARRIED_CHECK_HUBS` (CX/HKG, QR/DOH)
 
 ### 8.2 Recommended Enhancements
 
@@ -518,7 +517,7 @@ Based on the research compiled here, several enhancements would improve married 
 
 #### 8.2.1 Expand Hub-Carrier MSC Detection
 
-Currently only CX/HKG is flagged. Add:
+CX/HKG and QR/DOH are flagged today. A possible extension:
 
 ```python
 _HUB_CARRIERS = {
@@ -536,7 +535,8 @@ When two consecutive segments have a connection time <24 hours and involve a kno
 WARNING: Segments 5-6 (HEL-DOH, DOH-SYD) connect in 3h45m on QR.
 Qatar applies aggressive married segment control on DOH connections.
 D-class shown by ExpertFlyer may not be available for this connection.
-Consider: (a) adding a DOH stopover (uses 1 of your stopover allowance),
+Consider: (a) adding a DOH stopover (counts toward the limit of 2
+stopovers in your continent of origin only if DOH is in it, Rule 3015 8),
 or (b) booking segments individually with the agent.
 ```
 
@@ -602,7 +602,8 @@ When the optimizer detects MSC risk, present this decision tree:
 MSC risk detected on connection through [HUB]:
 
 1. Is a stopover at [HUB] acceptable?
-   YES -> Convert transit to stopover (uses 1 stopover allowance)
+   YES -> Convert transit to stopover (no stopover cap, except max 2
+          in the continent of origin, Rule 3015 8)
           Note: May still not break MSC on QR connections
    NO  -> Continue to step 2
 

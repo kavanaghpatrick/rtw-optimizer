@@ -1,166 +1,107 @@
 ---
-description: Full route-building workflow (search, build, verify)
-allowed-tools: AskUserQuestion, Read, Write, Bash(python3:*), Glob, Grep
+description: Full route-building workflow — check nonstop service, build YAML, validate, scan D-class, analyze
+allowed-tools: Bash, Read, Write, Edit
+argument-hint: [route-string]
 model: opus
 ---
 
-# RTW Route Builder
+Build, verify, and analyze an RTW route end-to-end from a route string: **$ARGUMENTS**
 
-Orchestrate the full route-building workflow: define segments, verify nonstop service, build YAML, check D-class availability.
+Expected route format: `OSL>LHR>SEA>LAX>HKG>LHR>OSL` (origin first, comma- or `>`-separated city codes, repeats allowed).
 
-## Step 1: Gather Parameters
+## Workflow
 
-Use AskUserQuestion to collect trip parameters:
+Walk the user through these steps interactively. Pause after each step to confirm before continuing. Do NOT silently proceed if a step surfaces problems — surface them and ask how to handle.
 
-Question 1:
-- header: "Origin"
-- question: "Which city will you start and end your trip from?"
-- options:
-  - label: "LAX (Los Angeles)"
-    description: "DONE4: ~$7,200 — strong Pacific connections"
-  - label: "SYD (Sydney)"
-    description: "DONE4: $8,800 — QF/JL hub"
-  - label: "LHR (London)"
-    description: "DONE4: ~$6,800 — BA hub, most connections"
-  - label: "DOH (Doha)"
-    description: "DONE4: ~$5,200 — QR hub, generous D-class"
-- multiSelect: false
+### Step 0 — Parse and confirm
 
-Question 2:
-- header: "Direction"
-- question: "Which direction around the world?"
-- options:
-  - label: "Westbound"
-    description: "Origin → Asia → SWP → Middle East/Europe → Origin"
-  - label: "Eastbound"
-    description: "Origin → Europe → Americas → Asia → Origin"
-- multiSelect: false
+1. Parse `$ARGUMENTS` into ordered city codes. If the user passed something like `OSL>LHR>SEA>LAX>HKG>LHR>OSL`, split on `>` (and tolerate `,` or whitespace). Validate each token is a 3-letter IATA code.
+2. Show the user the parsed legs as a numbered list:
+   ```
+   1. OSL → LHR
+   2. LHR → SEA
+   3. SEA → LAX
+   ...
+   ```
+3. Ask the user to confirm:
+   - **Origin** (defaults to first city in the route)
+   - **Ticket type** (default DONE4 — business, 4 continents)
+   - **Departure date** (ISO format, e.g. 2026-09-15)
+   - **Carrier per leg** (optional — if omitted, `rtw build` will try to infer; ask if they want to specify, e.g. `JL` for LHR-HND)
+   - **Date range for D-class scan** (optional — `--from YYYY-MM-DD --to YYYY-MM-DD`; if omitted, skip Step 3)
 
-Question 3:
-- header: "Ticket"
-- question: "Which ticket type?"
-- options:
-  - label: "DONE4 (Recommended)"
-    description: "Business class, 4 continents"
-  - label: "DONE3"
-    description: "Business class, 3 continents"
-  - label: "LONE4"
-    description: "Economy, 4 continents"
-- multiSelect: false
+If the user supplies carriers, build a `LHR-SEA:BA,SEA-LAX:AA,...` style string for use in steps 1 and 2.
 
-Question 4:
-- header: "Dates"
-- question: "When do you want to depart?"
-- options:
-  - label: "Apr 2026"
-    description: "Northern spring, good availability"
-  - label: "Jun 2026"
-    description: "Early summer"
-  - label: "Sep 2026"
-    description: "Northern autumn, good availability"
-  - label: "Flexible"
-    description: "Will optimize around D-class availability"
-- multiSelect: false
+### Step 1 — Verify nonstop service on each leg
 
-## Step 2: Design Route Variants
+For each leg, run `python3 -m rtw check-nonstop ORIGIN DEST CARRIER` (single-leg form). If carriers are known, prefer the batch form:
 
-Based on origin and direction, propose 2-3 route variants. Use domain knowledge from CLAUDE.md:
-
-**Key carrier routing knowledge:**
-- JL: HND-SYD nonstop, HND-LAX nonstop (NOT from NRT)
-- QR: DOH is hub — DOH-LAX D9, DOH-LHR D9, DOH-SYD, DOH-HND all nonstop
-- AY: HND-HEL nonstop (NOT from NRT). HEL-LAX Mon/Wed/Thu only, D-class very scarce
-- BA: LHR-LAX D9 (5+ daily), LHR-JFK
-- CX: HKG hub (lower NTP: 25% rate)
-
-**NTP optimization:** Prefer JL, QR, AY (50% rate) over CX, QF (25%) or BA, AA (~0 on D-class).
-
-For each variant, write the route string, e.g.: `LAX-HND:JL,HND-SYD:JL,SYD-DOH:QR,DOH-LAX:QR`
-
-Present variants to user with AskUserQuestion.
-
-## Step 3: Verify Nonstop Service
-
-For EACH variant the user selects, run nonstop verification:
-
-```
-python3 -m rtw check-nonstop --route "ROUTE_STRING"
+```bash
+python3 -m rtw check-nonstop --route "OSL-LHR:BA,LHR-SEA:BA,SEA-LAX:AA,..."
 ```
 
-If any segment has NO nonstop service:
-1. Report which segments failed
-2. Suggest alternatives (e.g., HND instead of NRT, DOH-LAX instead of HEL-LAX)
-3. Ask user to choose a fix or try a different variant
+- If `check-nonstop` reports **no nonstop service** on any leg, STOP and tell the user. Suggest alternatives: pick a different carrier, add a connection, or accept a stopover-with-transfer. Do not proceed to Step 2 until the user confirms.
+- If any leg requires SerpAPI and `SERPAPI_API_KEY` is missing, surface the error and suggest `export SERPAPI_API_KEY=...`.
 
-**Do NOT proceed to Step 4 until all segments are nonstop-verified.**
+### Step 2 — Build the YAML itinerary
 
-## Step 4: Build Itinerary
+Pick a filename: default to `itineraries/<origin-lower>-<direction>-<n>city.yaml` (e.g. `itineraries/osl-eastbound-7city.yaml`). Confirm the path with the user, then run:
 
-Build the YAML itinerary:
-
-```
-python3 -m rtw build --route "ROUTE_STRING" --origin ORIGIN --type TICKET_TYPE --departure DATE --validate --ntp
-```
-
-Review the output:
-- Confirm validation PASS (20/20 rules)
-- Note the NTP total
-- Check segment dates make sense
-
-If validation fails, diagnose and fix (adjust route, dates, or type).
-
-Write to file:
-
-```
-python3 -m rtw build --route "ROUTE_STRING" --origin ORIGIN --type TICKET_TYPE --departure DATE --out itineraries/FILENAME.yaml
+```bash
+python3 -m rtw build \
+  --route "OSL-LHR:BA,LHR-SEA:BA,..." \
+  --origin OSL \
+  --type DONE4 \
+  --departure 2026-09-15 \
+  --out itineraries/osl-eastbound-7city.yaml \
+  --validate
 ```
 
-## Step 5: D-class Availability Check
+`--validate` runs Rule 3015 inline. If the build reports validation errors (e.g. wrong continent count, backtracking, surface sector limits), STOP and show the user. Discuss whether to adjust the route, the ticket type, or accept a warning.
 
-Run D-class availability check on the YAML file:
+If `--validate` is silent or returns OK, run a standalone validation to be safe:
 
-```
-python3 -m rtw scrape availability itineraries/FILENAME.yaml
-```
-
-**NOTE**: Use `scrape availability FILE.yaml`, NOT `verify FILE.yaml`. The `verify` command works on search results, not YAML files.
-
-Review results. For any segment WITHOUT nonstop D-class, scan dates to find availability:
-
-```
-python3 -m rtw scan-dates ORIGIN DEST CARRIER --from DATE --to DATE
+```bash
+python3 -m rtw validate itineraries/osl-eastbound-7city.yaml
 ```
 
-Use `--dow` filter if carrier has limited schedule (e.g., AY HEL-LAX: `--dow mon,wed,thu`).
+### Step 3 — D-class availability scan (optional)
 
-## Step 6: Optimize & Finalize
+Only if the user supplied date ranges. For each leg with a known carrier, run:
 
-If any segments lack D-class nonstop:
-1. Suggest date adjustments
-2. Suggest carrier/routing swaps
-3. Ask user which approach to take
-
-Once all segments confirmed:
-
-```
-python3 -m rtw analyze itineraries/FILENAME.yaml
+```bash
+python3 -m rtw scan-dates ORIGIN DEST CARRIER --from 2026-09-01 --to 2026-09-30 --nonstop-only
 ```
 
-Present the final summary:
-- Route overview with all segments
-- Total NTP
-- D-class status per segment
-- Estimated cost
-- Booking readiness assessment
+Run legs sequentially (ExpertFlyer is rate-limited). If `expertflyer` credentials are missing, surface the error and suggest `python3 -m rtw login expertflyer`.
 
-Use AskUserQuestion:
-- header: "Next"
-- question: "Route is ready. What would you like to do?"
-- options:
-  - label: "Generate booking script"
-    description: "Create phone booking script for travel agent"
-  - label: "Build another variant"
-    description: "Try a different routing for comparison"
-  - label: "Done"
-    description: "Save and finish"
-- multiSelect: false
+Summarize: for each leg, list the dates with confirmed D-class availability. If a leg has zero availability in the window, flag it loudly — the user may need to shift dates or rethink that leg.
+
+### Step 4 — Full analysis
+
+Run the full pipeline against the built YAML:
+
+```bash
+python3 -m rtw analyze itineraries/osl-eastbound-7city.yaml
+```
+
+This produces: Rule 3015 validation, base fare + YQ surcharge estimate, BA NTP earnings, and per-segment value rating.
+
+Present the analysis output to the user with a brief summary:
+- Total estimated cost (base + YQ)
+- Total NTP earned
+- Any segments with poor value rating (suggest reconsidering)
+- Any validation warnings (not errors — those would have stopped Step 2)
+
+### Final output
+
+Tell the user:
+- The YAML file path (absolute)
+- The total cost and NTP
+- Next suggested step (typically `/rtw-booking` to generate the phone script for an agent)
+
+## Notes
+
+- Always use `python3 -m rtw` (never plain `rtw`).
+- If any step fails with a missing-credential error, point the user at `/rtw-init` for first-time setup.
+- If the user already has an active trip in `~/.rtw/area.db` and the new route looks like an edit of it, ask whether they want to overwrite via `python3 -m rtw area new` or keep the existing trip and just generate a comparison YAML.

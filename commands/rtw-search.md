@@ -1,74 +1,59 @@
 ---
-description: Search for RTW itinerary options
-argument-hint: [cities] [--live]
-allowed-tools: Bash(python3:*), Read, Write, AskUserQuestion
+description: Search for itinerary options
+allowed-tools: Bash, Read
+argument-hint: [origin and cities, e.g. "LHR NRT,JFK,LAX,SYD DONE4"]
+model: sonnet
 ---
 
-# RTW Itinerary Search
+Wrap `python3 -m rtw search` and present results clearly. The user invoked `/rtw-search` with: `$ARGUMENTS`.
 
-Search for valid Round-the-World itinerary options.
+## Argument parsing
 
-## Parse Arguments
+`$ARGUMENTS` is freeform. Parse what you can; ask for missing required pieces in ONE follow-up question.
 
-`$ARGUMENTS` can be:
-- City codes: e.g. "LHR NRT JFK" or "LHR,NRT,JFK"
-- "--live" flag: run with availability checking (slower, real prices)
-- Both: "LHR,NRT,JFK --live"
+Required inputs:
+- **origin** — single 3-letter IATA code (e.g. LHR, SYD, JFK)
+- **cities** — comma-separated 3-letter IATA codes to visit, 3 to 8 (they should cover enough continents for the ticket type; the validator decides)
+- **date window** — `--from` / `--to` (YYYY-MM-DD); the search refuses to run without both
 
-## Resolve Parameters
+Optional inputs (with defaults):
+- **ticket type** — the fare basis: DONE4 (default), DONE3-6, IONE3, AONE3-6, LONE3-6. The cabin follows from it (DONE/IONE business, AONE first, LONE economy), so don't pass `--cabin`; a cabin that conflicts with the fare is rejected.
+- **top N** — default 10
+- **nonstop only** — flag
 
-If no cities in arguments, check `.claude/rtw-state.local.md` for saved state. If no state either, ask:
+## Run the search
 
-Use AskUserQuestion:
-- header: "Cities"
-- question: "Which cities do you want to visit? (I'll build routes around them)"
-- options:
-  - label: "LHR, NRT, JFK"
-    description: "London, Tokyo, New York — classic RTW"
-  - label: "HKG, LHR, JFK, SYD"
-    description: "Hong Kong, London, New York, Sydney — 4 continent sweep"
-  - label: "NRT, LAX, LHR"
-    description: "Tokyo, Los Angeles, London — minimal but scenic"
-- multiSelect: false
-
-For origin, ticket type, dates: read from `.claude/rtw-state.local.md` if available. Otherwise use defaults: origin=SYD, type=DONE4, dates=3 months from now spanning 2.5 months.
-
-## Run Search
-
-Build the command:
-
-```
+```bash
 python3 -m rtw search \
-  --cities [CITIES] \
-  --origin [ORIGIN] \
-  --from [DATE_FROM] \
-  --to [DATE_TO] \
-  --type [TYPE] \
-  --plain \
-  [--skip-availability if --live NOT specified] \
-  --top 3
+  --origin <ORIGIN> \
+  --cities <CITY1,CITY2,...> \
+  --type <TYPE> \
+  --from <YYYY-MM-DD> \
+  --to <YYYY-MM-DD> \
+  --top 10
 ```
 
-If `--live` was specified, omit `--skip-availability` (this enables real Google Flights pricing).
+Add `--nonstop` if requested.
 
-Show results to the user.
+If the user explicitly mentioned ExpertFlyer / D-class / availability, add `--verify-dclass` (it checks the fare's own booking class, D for DONE fares, and the lower classes Rule 3015 5(b) allows when that is sold out).
 
-## After Results
+Every option shown has already passed the Rule 3015 validator with no violations.
 
-If results found, ask:
+## Output
 
-Use AskUserQuestion:
-- header: "Action"
-- question: "What would you like to do?"
-- options:
-  - label: "Export best option"
-    description: "Save option 1 as YAML file for analysis/booking"
-  - label: "Full analysis"
-    description: "Run validate + cost + NTP + value on the best option"
-  - label: "Search again"
-    description: "Try different cities or parameters"
-- multiSelect: false
+Let the CLI print its own Rich table — it's already formatted nicely. After it finishes:
 
-If "Export": run with `--export 1`, save to `rtw_itinerary.yaml`, update state file.
-If "Full analysis": export to `/tmp/rtw_plan.yaml`, then run `/rtw-analyze /tmp/rtw_plan.yaml`.
-If "Search again": prompt for new cities.
+1. Summarize the top 3 options in 1 line each (origin → cities → segments → est. cost).
+2. Point out anything notable: warnings, low-availability carriers, surface sectors required, etc.
+3. Offer the next step:
+   - the same search command plus `--export <N> > itineraries/<slug>.yaml` to save one
+   - `/rtw-analyze <file>` to deep-dive a saved option
+   - `/rtw-plan` for interactive multi-turn planning
+
+## Error handling
+
+- Empty results → no generated route passed the validator. Suggest adding or swapping cities (too few continents for the fare is a common cause), widening dates, or relaxing `--nonstop`.
+- Invalid IATA code → list the offending code and ask for a correction.
+- Missing origin/cities → ask once, then re-run.
+
+Results are saved to `~/.rtw/last_search.json`, which `python3 -m rtw verify` reads.

@@ -1,6 +1,6 @@
 # RTW Optimizer
 
-oneworld Explorer round-the-world ticket optimizer. Validates itineraries against IATA Rule 3015, estimates costs + surcharges, calculates BA NTP, analyzes segment value, generates phone booking scripts, searches for optimal routes, and verifies D-class availability via ExpertFlyer.
+oneworld Explorer round-the-world ticket optimizer. Validates itineraries against the oneworld Explorer fare rule (Rule 3015, filing dated 27 FEB 2026), estimates costs + surcharges, calculates BA NTP, analyzes segment value, generates phone booking scripts, searches for optimal routes, and verifies booking-class availability via ExpertFlyer.
 
 ## Tech Stack
 
@@ -10,9 +10,9 @@ oneworld Explorer round-the-world ticket optimizer. Validates itineraries agains
 | CLI | Typer + Rich |
 | Models | Pydantic v2 |
 | Package mgr | uv (use `uv run`, `uv sync`) |
-| Tests | pytest (1180+ tests) |
+| Tests | pytest (about 2,200 tests, including the Rule 3015 conformance suite) |
 | Lint | ruff |
-| Scraping | Playwright + httpx |
+| Scraping | Playwright (ExpertFlyer), requests (SerpAPI), fast-flights (Google Flights) |
 
 ## Quick Commands
 
@@ -20,11 +20,12 @@ oneworld Explorer round-the-world ticket optimizer. Validates itineraries agains
 uv run pytest                          # Run all tests
 uv run pytest tests/test_cost.py -x    # Run one test file, stop on first failure
 uv run pytest -m "not slow" -x         # Skip slow/integration tests
+uv run pytest tests/conformance -q     # Rule 3015 quality gate: conformance + traceability (under 1 s, no network)
 ruff check rtw/ tests/                 # Lint check
 python3 -m rtw --help                  # Show all CLI commands
 python3 -m rtw validate FILE.yaml      # Validate itinerary
 python3 -m rtw search --cities LHR,NRT,JFK --origin SYD --type DONE4
-python3 -m rtw verify                  # Verify D-class availability (needs ExpertFlyer)
+python3 -m rtw verify                  # Verify booking-class availability for saved search results (needs ExpertFlyer)
 ```
 
 ## CLI Commands
@@ -38,7 +39,7 @@ python3 -m rtw verify                  # Verify D-class availability (needs Expe
 | `booking` | Generate phone booking script + GDS commands |
 | `analyze` | Full pipeline: validate + cost + NTP + value |
 | `search` | Find valid RTW route options across carriers |
-| `verify` | D-class availability check via ExpertFlyer |
+| `verify` | Booking-class availability check via ExpertFlyer (the fare's Rule 3015 5(b) code, D for DONE fares) |
 | `continent` | Airport → continent/tariff conference lookup |
 | `show` | Pretty-print itinerary segments |
 | `new` | Output blank YAML itinerary template |
@@ -49,6 +50,9 @@ python3 -m rtw verify                  # Verify D-class availability (needs Expe
 | `build` | Generate YAML itinerary from route string |
 | `scan-dates` | Scan date range for D-class availability |
 | `check-nonstop` | Verify nonstop service exists on a city-pair |
+| `codeshare` | Find higher-earning codeshare flight numbers for a leg (BA tier points) |
+| `kb` | Query the travel knowledge base (`rtw/data/knowledge.db`) |
+| `area` | Live trip state in `~/.rtw/area.db`: create, modify, validate the current itinerary |
 
 ## Module Map
 
@@ -56,8 +60,9 @@ python3 -m rtw verify                  # Verify D-class availability (needs Expe
 |--------|------|---------|
 | CLI | `rtw/cli.py` | All Typer commands and display logic |
 | Models | `rtw/models.py` | Itinerary, Segment, Ticket, CabinClass, TicketType |
-| Validator | `rtw/validator.py` | Rule 3015 orchestrator — builds ValidationContext, runs rules |
-| Rules | `rtw/rules/` | 31 rules across 10 files (segments, carriers, direction, geography, country, surface, validity, stopovers, hemisphere, intercontinental) |
+| Validator | `rtw/validator.py` | Rule 3015 orchestrator — builds ValidationContext (segment totals, journey legs, continent counts), runs rules |
+| Rules | `rtw/rules/` | 30 rules in 11 modules (segments, direction, stopovers, surface, geography, carriers, validity, intercontinental, country, continent_coverage, sales), plus `origin.py`, the shared reading of where a journey starts and ends (4(c), 4(d)) |
+| Rule spec | `rtw/data/rule3015_2026.yaml` | The 2026 filing clause by clause: verbatim text, status, the rules that enforce it, practice checks, interpretations, superseded wording |
 | Airports | `rtw/airports.py` | Shared airportsdata loader (fail-fast, single import) |
 | Cost | `rtw/cost.py` | Fare lookup + YQ surcharge calculation + FareLookupError |
 | NTP | `rtw/ntp.py` | BA New Tier Points estimator |
@@ -65,11 +70,16 @@ python3 -m rtw verify                  # Verify D-class availability (needs Expe
 | Booking | `rtw/booking.py` | Phone script + GDS command generator |
 | Search | `rtw/search/` | Route search engine (models, scorer, display) |
 | Nonstop | `rtw/nonstop/` | Nonstop route pre-verification via SerpAPI |
-| Verify | `rtw/verify/` | D-class verification (models, state, orchestrator) |
-| Scraper | `rtw/scraper/` | Google Flights (SerpAPI) + ExpertFlyer scrapers |
-| Continents | `rtw/continents.py` | Airport → continent mapping, country helpers, open-jaw validation |
+| Verify | `rtw/verify/` | Booking-class verification, including Rule 3015 5(b) lower-class fallbacks (models, state, orchestrator) |
+| Scraper | `rtw/scraper/` | Google Flights (fast-flights, Playwright or SerpAPI) + ExpertFlyer scrapers |
+| Continents | `rtw/continents.py` | Airport → continent mapping, country helpers, Europe/Middle East zones, 4(c) open-jaw pairs |
+| Carriers | `rtw/carriers.py` | Rule 3015 5(b) booking codes and lower-class fallbacks, 4(j) codeshare and affiliate eligibility |
+| Codeshare | `rtw/codeshare.py` | Codeshare earning comparison behind the `codeshare` command |
+| Through flights | `rtw/through_flights.py` | Reference list of through flights with via stops; not called by the validator, which reads each segment's `via` (continents transited, Rule 3015 0) |
+| Knowledge base | `rtw/kb.py` | SQLite FTS5 search over `rtw/data/knowledge.db` (built by `scripts/ingest_kb.py`) |
+| Area | `rtw/area/` | Live trip state (`~/.rtw/area.db`) behind the `area` command |
 | Distance | `rtw/distance.py` | Great-circle distance calculator |
-| Data | `rtw/data/` | YAML reference: carriers, fares, continents, hubs |
+| Data | `rtw/data/` | YAML reference (carriers, continents, hubs, same cities, through flights, surcharges, NTP rates, rule spec) plus `fares.db` (filed fares) |
 | Output | `rtw/output/` | Rich + plain text formatters |
 
 ## Domain Vocabulary
@@ -77,19 +87,20 @@ python3 -m rtw verify                  # Verify D-class availability (needs Expe
 | Term | Meaning |
 |------|---------|
 | RTW | Round-the-world ticket (oneworld Explorer) |
-| Rule 3015 | IATA fare rule governing RTW ticket construction |
-| AONE4 / AONE3 | First class, 4 or 3 continents |
-| DONE4 / DONE3 | Business class, 4 or 3 continents |
-| LONE4 / LONE3 | Economy class, 4 or 3 continents |
+| Rule 3015 | The oneworld Explorer fare rule (RWR2 Rule 3015) governing ticket construction |
+| AONE3-6 | First class, 3 to 6 continents |
+| DONE3-6 | Business class, 3 to 6 continents |
+| IONE3 | Business class, 3 continents, offered from select markets only |
+| LONE3-6 | Economy class, 3 to 6 continents |
 | NTP | New Tier Points — BA frequent flyer earning metric |
 | YQ | Carrier-imposed fuel/insurance surcharge |
-| D-class | Booking class for oneworld Explorer award-like fare |
+| D-class | Booking code for DONE business fares on almost every carrier (Rule 3015 5(b)) |
 | TC1 / TC2 / TC3 | IATA Tariff Conferences: Americas / Europe+Africa+Middle East / Asia+Pacific |
-| SWP | South West Pacific sub-area within TC3 |
-| Surface sector | Overland segment (not flown, counts toward routing but not fare) |
+| SWP | South West Pacific, one of the six continents (with Asia it makes up TC3) |
+| Surface sector | Travel between two airports that is not flown on the ticket (train, ferry, car or a change of airport). At the passenger's expense (4(g)); counts toward the 16 segments but not the per-continent flight limits (4(h)) |
 | Stopover | City where traveler stays >24 hours |
-| Transfer | Connection in a city (<24 hours) |
-| Backtrack | Returning to a previously visited tariff conference (restricted by Rule 3015) |
+| Transfer | Any change of flight at a point. Under 24 hours it is a transit, otherwise a stopover. The 4(f) limit of four international transfers from one country counts every international departure, stopover or not |
+| Backtrack | Travelling back the way you came. Rule 3015 4(b) requires a continuous forward direction between TC1, TC2 and TC3; backtracking within a continent is allowed, except between Hawaii and the rest of North America |
 | ExpertFlyer | Third-party tool for checking airline seat availability |
 | GDS | Global Distribution System (Amadeus/Sabre) used by booking agents |
 
@@ -102,18 +113,22 @@ python3 -m rtw verify                  # Verify D-class availability (needs Expe
 - **YAML**: Itinerary files use YAML format. See `python3 -m rtw new` for template.
 - **Credentials**: ExpertFlyer in system keyring (`python3 -m rtw login expertflyer`), SerpAPI via env var (`export SERPAPI_API_KEY=...`). Run `/rtw-init` to set up both.
 - **State files**: Search results saved to `~/.rtw/last_search.json`. Trip planning state in `.claude/rtw-state.local.md`.
-- **Rules engine**: Each rule is a separate file in `rtw/rules/`. Rules return `RuleResult` with severity. Never invent fare rules — read `01-fare-rules.md` (project root) for authoritative source.
-- **Continent overrides**: Some airports have non-obvious continent assignments (e.g., Egypt = EU_ME, Guam = Asia). See `rtw/continents.py`.
+- **Rules engine**: Rules live in `rtw/rules/`, grouped by topic, and register with `@register_rule`. Rules return `RuleResult` with severity. Every `rule_reference` cites the filing's own paragraph id (`Rule 3015 4(h)`, `Rule 3015 4(c), 4(d)`); the two practice checks use `Practice: <source>` and may only WARN. The old section-sign numbering from earlier summaries must not appear anywhere.
+- **Never invent fare rules**: the only authority is the oneworld Explorer Rule 3015 filing dated 27 FEB 2026 (`docs/first-party/oneworld-explorer-rule3015-2026-02-27.pdf`, text in the `.txt` beside it). `rtw/data/rule3015_2026.yaml` maps it clause by clause. A check that is not in the filing needs a first-party source and stays a WARNING or INFO, listed under `practical_checks` in the spec. `01-fare-rules.md` is a readable summary; where it differs, the filing wins.
+- **Quality gate**: `uv run pytest tests/conformance -q` (116 tests, under a second, no network). `test_conformance.py` runs one small itinerary per case in `tests/conformance/cases/` against `expect_*.yaml`; every enforced clause has at least one valid and one violation case. `test_traceability.py` checks that the spec's clause text is verbatim from the filing, every rule cites a spec clause or a listed practice, the spec's clause-to-rule map matches the code, and no code, test or doc carries legacy citations or superseded wording. To add or change a rule: change the code, update the spec mapping, and add a valid and a violation case.
+- **Continent assignments**: follow Rule 3015 0 and, for countries it does not name, the IATA sub-areas. Some are not obvious (Egypt = EU_ME, Guam = Asia, Russia split at the Urals). Data in `rtw/data/continents.yaml`, logic in `rtw/continents.py`.
 
 ## Reference Files
 
 | File | Content |
 |------|---------|
-| `docs/ARCHITECTURE.md` | Full architecture documentation (15KB) |
-| `01-fare-rules.md` | Authoritative IATA Rule 3015 fare rules (project root) |
+| `docs/first-party/oneworld-explorer-rule3015-2026-02-27.pdf` | The Rule 3015 filing (27 FEB 2026): the authority (`.txt` beside it is the text) |
+| `rtw/data/rule3015_2026.yaml` | Machine-readable spec of the filing, used by the traceability tests |
+| `docs/ARCHITECTURE.md` | Architecture overview |
+| `01-fare-rules.md` | Readable summary of Rule 3015 (project root); the filing wins where they differ |
 | `12-rtw-optimization-guide.md` | RTW trip optimization strategies (project root) |
-| `rtw/data/carriers.yaml` | oneworld carrier list (17 carriers incl. JQ codeshare, WY, S7 ineligible) |
-| `rtw/data/fares.yaml` | Base fare table: AONE/DONE/LONE x 8 origins |
+| `rtw/data/carriers.yaml` | 20 carrier entries: the 16 carriers named in Rule 3015 (eligible) plus HA, JQ, LA and S7 (not eligible); booking codes, affiliates, YQ, NTP method |
+| `rtw/data/fares.db` | Filed base fares (cheapest per origin and fare basis); `fares.yaml` holds source-annotated overrides only (none today) |
 | `rtw/data/continents.yaml` | Airport → continent/TC mappings |
 
 ## Slash Commands
@@ -142,6 +157,6 @@ python3 -m rtw verify                  # Verify D-class availability (needs Expe
 
 **First time?** The `SessionStart` hook auto-checks your environment (uv, .venv, SERPAPI_API_KEY, ExpertFlyer keyring, Playwright). If anything is missing, run `/rtw-init` to set it up.
 
-**Typical workflow**: `/rtw-plan` → `/rtw-search` → `/rtw-verify` (D-class) → `/rtw-analyze` → `/rtw-booking`
+**Typical workflow**: `/rtw-plan` → `/rtw-search` → `python3 -m rtw verify` (booking-class availability) → `/rtw-analyze` → `/rtw-booking`
 
 **Route building**: `/rtw-build` (interactive) or manually: `rtw check-nonstop` → `rtw build` → `rtw validate` → `rtw scan-dates` → `rtw analyze`

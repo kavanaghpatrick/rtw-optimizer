@@ -24,7 +24,7 @@ python3 -m rtw analyze <FILE>
 ```
 
 The CLI runs the full pipeline and prints Rich-formatted output covering:
-- **Validate** — Rule 3015 errors and warnings
+- **Validate** — Rule 3015 violations and warnings, each citing its paragraph (e.g. `Rule 3015 4(h)`)
 - **Cost** — base fare + YQ surcharges per segment, total
 - **NTP** — BA New Tier Points earnings estimate
 - **Value** — per-segment cost-per-mile rating
@@ -37,7 +37,7 @@ Let the CLI's output stand on its own. After it finishes, add a brief plain-Engl
 4. Any segment flagged as poor value (worth dropping or re-routing).
 5. Recommended next step:
    - Errors → fix the itinerary and re-run.
-   - Pass with warnings → consider `python3 -m rtw verify` to check D-class availability.
+   - Pass with warnings → consider `python3 -m rtw verify` to check booking-class availability.
    - Ready to book → `/rtw-booking <FILE>` for the phone agent script.
 
 ## Conventions

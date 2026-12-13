@@ -33,13 +33,13 @@ python3 -m rtw booking <FILE>
 
 This prints:
 - A natural-language script the user can read to a BA / oneworld phone agent
-- GDS commands (Amadeus / Sabre format) the agent can plug in directly
-- Required passenger info placeholders
-- D-class booking notes
+- Two Amadeus entries: the RTW fare display (`FQD.../VRW/...`) and the forced RTW pricing entry (`FXP/S{N}RW/A-{fare basis}`)
+- For each flight, the fare's booking class (Rule 3015 5(b): D for DONE fares on almost every carrier) and the lower classes the fare may drop to
+- A closing checklist: plating carrier on the Rule 3015 15 stock list, the OSI YY OW RTW element and ticketing deadlines (5(a)), change terms (16(a)), and the endorsement (18(b))
 
 ## After running
 
-1. Remind the user to verify D-class availability first (`python3 -m rtw verify` against the same saved search) — booking a script for unavailable inventory wastes the agent's time.
+1. Remind the user to verify booking-class availability first (`python3 -m rtw verify` against the same saved search) — booking a script for unavailable inventory wastes the agent's time.
 2. Mention the BA Executive Club Gold Line / oneworld booking desk as the recommended channel.
 3. If the itinerary has surface sectors, flag them — agents sometimes miss them and quote a flown-only fare.
 

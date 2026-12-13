@@ -15,7 +15,7 @@ Invoked via `python3 -m rtw`. The single `app()` call starts the Typer applicati
 
 ## App Structure
 
-The CLI is built with [Typer](https://typer.tiangolo.com/) and organized as one root app with five sub-apps (command groups):
+The CLI is built with [Typer](https://typer.tiangolo.com/) and organized as one root app (15 commands) with six sub-apps (command groups):
 
 | App | Mount Name | Purpose |
 |-----|-----------|---------|
@@ -25,6 +25,7 @@ The CLI is built with [Typer](https://typer.tiangolo.com/) and organized as one 
 | `cache_app` | `cache` | Scrape cache management |
 | `login_app` | `login` | Service credential management |
 | `kb_app` | `kb` | Knowledge base queries |
+| `area_app` (from `rtw/area/cli.py`) | `area` | Live trip state in `~/.rtw/area.db` |
 
 All sub-apps are registered via `app.add_typer(...)`.
 
@@ -103,7 +104,7 @@ All commands follow a consistent exit code scheme:
 
 ### `validate`
 
-**Purpose**: Validate an itinerary against oneworld Rule 3015.
+**Purpose**: Validate an itinerary against oneworld Rule 3015 (27 FEB 2026 filing): 30 rules, each citing its paragraph (see `kb-codebase-rules.md`).
 
 | Parameter | Type | Required | Description |
 |-----------|------|----------|-------------|
@@ -281,14 +282,14 @@ These verbose extras are rendered inline (not through the formatter).
 | `--from` / `-f` | Option | Yes | Start date (YYYY-MM-DD) |
 | `--to` / `-t` | Option | Yes | End date (YYYY-MM-DD) |
 | `--origin` / `-o` | Option | Yes | Origin airport IATA code |
-| `--cabin` | Option | No | Cabin class (default: `business`) |
-| `--type` | Option | No | Ticket type (default: `DONE4`) |
+| `--cabin` | Option | No | Cabin class; optional, follows `--type` (LONE* economy, DONE*/IONE3 business, AONE* first) and must match it |
+| `--type` | Option | No | Ticket type (fare basis): DONE3-6, IONE3, AONE3-6, LONE3-6 (default: `DONE4`) |
 | `--top` / `-n` | Option | No | Max results (default: 10) |
 | `--rank-by` | Option | No | Ranking strategy (default: `availability`) |
 | `--skip-availability` | Flag | No | Skip availability check phase |
 | `--nonstop` | Flag | No | Show only nonstop flights |
 | `--backend` / `-b` | Option | No | Search backend: `auto`, `serpapi`, `fast-flights`, `playwright` |
-| `--verify-dclass` | Flag | No | Auto-verify D-class on top results via ExpertFlyer |
+| `--verify-dclass` | Flag | No | Auto-verify the fare's booking class on top results via ExpertFlyer |
 | `--export` / `-e` | Option | No | Export option N as YAML (1-based) |
 | `--json` | Flag | No | JSON output |
 | `--plain` | Flag | No | Plain text output |
@@ -297,12 +298,12 @@ These verbose extras are rendered inline (not through the formatter).
 
 **Backend**: Multi-phase pipeline:
 1. **Parse**: `rtw.search.query.parse_search_query(...)` -> `SearchQuery`
-2. **Generate**: `rtw.search.generator.generate_candidates(query, nonstop_filter)` -> candidates
+2. **Generate**: `rtw.search.generator.generate_candidates(query, nonstop_filter)` -> candidates; every candidate kept passes `Validator().validate()` with 0 violations (whether the cities reach the fare's continent count is left to the Validator)
 3. **Score**: `rtw.search.scorer.score_candidates(scored, rank_by)` + `rank_candidates(scored, top_n)`
 4. **Display skeletons**: Shows initial results before availability check
 5. **Availability**: `rtw.search.availability.AvailabilityChecker` checks top 3 options, then re-scores
 6. **Fare comparison**: `rtw.search.fare_comparison.compute_fare_comparison(opt, query)` for each result
-7. **D-class verification** (optional): `rtw.verify.verifier.DClassVerifier` with `rtw.scraper.expertflyer.ExpertFlyerScraper`
+7. **Booking-class verification** (optional): `rtw.verify.verifier.DClassVerifier` with `rtw.scraper.expertflyer.ExpertFlyerScraper`
 8. **Export** (optional): `rtw.search.exporter.export_itinerary(...)` -> YAML string
 
 **Output**: Uses `rtw.output.search_formatter` functions directly (not the Formatter protocol):
@@ -323,13 +324,14 @@ These verbose extras are rendered inline (not through the formatter).
 
 ### `verify`
 
-**Purpose**: Verify D-class booking availability for saved search results via ExpertFlyer.
+**Purpose**: Verify booking-class availability for saved search results via ExpertFlyer: on each flown segment, the class the searched fare books in (Rule 3015 5(b)). When that class is sold out, the lower classes 5(b) allows are scanned and shown as a downgrade row (economy then B, or H on AA, for DONE*; business, economy, then Y for First; L for IONE3).
 
 | Parameter | Type | Required | Description |
 |-----------|------|----------|-------------|
 | `option_ids` | Argument (list, optional) | No | Option IDs to verify (1-based). Omit for top 3. |
-| `--class` / `-c` | Option | No | Override booking class (default: auto per carrier -- AA=H, others=D) |
+| `--class` / `-c` | Option | No | Override booking class (default: the searched fare's own 5(b) code per carrier: A or D for First, D for DONE*, I for IONE3, L for economy) |
 | `--no-cache` | Flag | No | Skip cache |
+| `--no-fallback` | Flag | No | Don't scan the lower classes 5(b) allows when the fare's class is sold out |
 | `--json` | Flag | No | JSON output |
 | `--plain` | Flag | No | Plain text output |
 | `--verbose` / `-v` | Flag | No | Verbose output |
@@ -337,11 +339,11 @@ These verbose extras are rendered inline (not through the formatter).
 
 **Backend**:
 - `rtw.verify.state.SearchState` -- loads saved search results from `~/.rtw/last_search.json`
-- `rtw.scraper.expertflyer.ExpertFlyerScraper` -- browser-based D-class checking (context-managed)
+- `rtw.scraper.expertflyer.ExpertFlyerScraper` -- browser-based availability checking (context-managed)
 - `rtw.verify.verifier.DClassVerifier` -- orchestrates verification per option
 
 **Output**: Custom Rich table display via `_display_verify_result()` and `_display_verify_summary()` (both defined in cli.py). Features:
-- Color-coded D-class status (green=available, red=unavailable, yellow=error)
+- Color-coded availability status (green=available, red=unavailable, yellow=error), plus a downgrade row when a lower class has seats
 - Per-flight sub-rows showing individual available flights with departure times, aircraft, stops
 - "TIGHT" badge when 2 or fewer flights have D availability
 - Alternate date hints for unavailable segments
@@ -401,13 +403,14 @@ These verbose extras are rendered inline (not through the formatter).
 |-----------|------|----------|-------------|
 | `--route` / `-r` | Option | Yes | Route string: `LAX-HND:JL,HND-SYD:JL,SYD-DOH:QR,DOH-LAX:QR` |
 | `--origin` / `-o` | Option | No | Origin airport (inferred from first segment if omitted) |
-| `--type` / `-t` | Option | No | Ticket type (default: `DONE4`) |
-| `--cabin` / `-c` | Option | No | Cabin class (default: `business`) |
+| `--type` / `-t` | Option | No | Ticket type (fare basis): DONE3-6, IONE3, AONE3-6, LONE3-6 (default: `DONE4`) |
+| `--cabin` / `-c` | Option | No | Cabin class; optional, follows `--type` |
 | `--departure` / `-d` | Option | No | Departure date (default: 60 days from now) |
 | `--gap` / `-g` | Option | No | Days between stopovers (default: 4) |
 | `--out` | Option | No | Write YAML to file instead of stdout |
 | `--validate` | Flag | No | Run validation after building |
 | `--ntp` | Flag | No | Calculate NTP after building |
+| `--plating` | Option | No | Plating (ticketing) carrier; left out of the YAML unless given |
 | `--plain` | Flag | No | Plain text output |
 
 **Backend**: Uses `rtw.models` directly (`Itinerary`, `Segment`, `Ticket`, `TicketType`, `CabinClass`, `SegmentType`). Optionally chains:
@@ -420,8 +423,25 @@ These verbose extras are rendered inline (not through the formatter).
 - Reuses `_parse_route_string()` for parsing the route
 - Auto-assigns dates based on departure + gap interval
 - Last segment gets `SegmentType.FINAL`, others get `SegmentType.STOPOVER`
-- Hardcodes `plating_carrier: AA` and `passengers: 1`
+- Sets `passengers: 1`; writes `plating_carrier` only when `--plating` is given (Rule 3015 15 limits the ticket stock, so the tool does not pick one)
 - NTP display includes per-segment breakdown with rate and mileage
+
+---
+
+### `codeshare`
+
+**Purpose**: Find higher-earning codeshare flight numbers for one leg (BA Club tier points). Earning follows the marketing carrier, but an Explorer fare may not permit re-marketing a coupon, so the output says to confirm with the ticketing agent.
+
+| Parameter | Type | Required | Description |
+|-----------|------|----------|-------------|
+| `origin`, `dest`, `date` | Arguments | Yes | The leg |
+| `--current` / `-c` | Option | No | Currently ticketed marketing carrier (e.g. CX) |
+| `--class` | Option | No | Booking class (default: D) |
+| `--rows` | Option | No | JSON list of codeshare rows to analyze instead of querying ExpertFlyer |
+| `--json` | Flag | No | JSON output |
+| `--verbose` / `-v`, `--quiet` / `-q` | Flags | No | Output detail |
+
+**Backend**: `rtw.codeshare` (earning bands from `ntp_rates.yaml`, eligibility from `rtw.carriers.codeshare_permitted`), with ExpertFlyer for the flight list unless `--rows` is given.
 
 ---
 
@@ -490,7 +510,7 @@ These verbose extras are rendered inline (not through the formatter).
 | Parameter | Type | Required | Description |
 |-----------|------|----------|-------------|
 | `file` | Argument | Yes | Path to itinerary YAML file |
-| `--class` / `-c` | Option | No | Override booking class (default: auto per carrier -- AA=H, others=D) |
+| `--class` / `-c` | Option | No | Override booking class (default: the ticket's fare's own 5(b) code per carrier) |
 | `--verbose` / `-v` | Flag | No | Verbose output |
 | `--quiet` / `-q` | Flag | No | Suppress non-essential output |
 
@@ -801,6 +821,13 @@ All KB commands use `rtw.kb.KnowledgeBase` as the backend, opened via the helper
 
 ---
 
+
+---
+
+## Area Subcommands (`area`)
+
+Live state of a booked trip, kept in SQLite at `~/.rtw/area.db` (`rtw/area/`). Commands: `new` (create a trip and set it active), `list` (active marked `*`), `switch`, `show` (trip meta and ordered segments), `rm-trip`, `add`, `move`, `rm` (segment edits on the active trip), and `validate` (runs the Rule 3015 Validator on the active trip).
+
 ## Command-to-Module Dependency Map
 
 | Command | Primary Module(s) | External Service |
@@ -827,6 +854,8 @@ All KB commands use `rtw.kb.KnowledgeBase` as the backend, opened via the helper
 | `login status` | `keyring` | None |
 | `login clear` | `keyring` | None |
 | `kb *` | `rtw.kb.KnowledgeBase` | None (SQLite) |
+| `codeshare` | `rtw.codeshare`, `rtw.scraper.expertflyer` | ExpertFlyer (unless `--rows`) |
+| `area *` | `rtw.area`, `rtw.validator` (validate) | None (SQLite) |
 
 ## Output Format Support Matrix
 

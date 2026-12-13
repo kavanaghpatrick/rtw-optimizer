@@ -60,7 +60,7 @@ segments:
   carrier: QF
   type: stopover
   date: '2026-09-26'   # Sat
-- from: HNL            # GREEN  EF 2026-10-03: D7 nonstop (AS, 3 flights). AA alt books H not D.
+- from: HNL            # GREEN  EF 2026-10-03: D7 nonstop (AS, 3 flights). AA alt also books D (H only as last fallback, 5(b)).
   to: LAX
   carrier: AS
   type: stopover
