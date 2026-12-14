@@ -11,7 +11,6 @@ Rule 3015 references are to the 27 FEB 2026 filing (paragraph ids as printed).
 """
 
 from pathlib import Path
-from typing import Optional
 
 import yaml
 from pydantic import BaseModel, Field
@@ -64,9 +63,7 @@ def fare_booking_class(
         return None
     from rtw.carriers import get_booking_class
 
-    return get_booking_class(
-        carrier, fare.cabin, from_airport, to_airport, fare_basis=fare.value
-    )
+    return get_booking_class(carrier, fare.cabin, from_airport, to_airport, fare_basis=fare.value)
 
 
 def downgrade_classes(
@@ -103,18 +100,22 @@ def downgrade_classes(
     if fare.cabin == CabinClass.FIRST:
         # The business code a business (DONE*) passenger would book.
         steps.append(
-            (get_booking_class(carrier, CabinClass.BUSINESS, from_airport, to_airport),
-             BUSINESS_CABIN)
+            (
+                get_booking_class(carrier, CabinClass.BUSINESS, from_airport, to_airport),
+                BUSINESS_CABIN,
+            )
         )
     steps.append(
-        (get_booking_class(carrier, CabinClass.ECONOMY, from_airport, to_airport),
-         ECONOMY_CABIN)
+        (get_booking_class(carrier, CabinClass.ECONOMY, from_airport, to_airport), ECONOMY_CABIN)
     )
     # Last resort: Y for First, B (H on AA) for DONE*, none for IONE3.
     steps.append(
-        (get_fallback_class(
-            carrier, fare.cabin, from_airport, to_airport, fare_basis=fare.value
-        ), ECONOMY_CABIN)
+        (
+            get_fallback_class(
+                carrier, fare.cabin, from_airport, to_airport, fare_basis=fare.value
+            ),
+            ECONOMY_CABIN,
+        )
     )
 
     primary = fare_booking_class(carrier, fare, from_airport, to_airport)
@@ -270,9 +271,7 @@ class BookingGenerator:
             booking_class = self._get_booking_class(
                 seg.carrier, fare, seg.from_airport, seg.to_airport
             )
-            lower = downgrade_classes(
-                seg.carrier, fare, seg.from_airport, seg.to_airport
-            )
+            lower = downgrade_classes(seg.carrier, fare, seg.from_airport, seg.to_airport)
             fallback_class = lower[-1][0] if lower else None
             route = f"{seg.from_airport}-{seg.to_airport}"
 
@@ -386,8 +385,7 @@ class BookingGenerator:
                             next_city = segments[j].to_airport
                             break
                     onward = (
-                        f"together with the onward flight, as "
-                        f"\"{from_apt} to {next_city} via {hub}\""
+                        f'together with the onward flight, as "{from_apt} to {next_city} via {hub}"'
                         if next_city
                         else f"together with an onward flight from {hub}"
                     )
@@ -415,8 +413,7 @@ class BookingGenerator:
             qr_note = self._qr_middle_east_note(seg, fare)
 
             instruction = (
-                f"Segment {i + 1}: {seg.carrier}{flight_info} — {route} — {date_str}\n"
-                f"{class_line}"
+                f"Segment {i + 1}: {seg.carrier}{flight_info} — {route} — {date_str}\n{class_line}"
             )
             if via_info:
                 instruction += via_info
@@ -473,8 +470,7 @@ class BookingGenerator:
         plating_line = (
             f"  2. Verify plating carrier is {plating}"
             if plating
-            else "  2. Agree the plating carrier with the agent (ticket stock rules:"
-            " Rule 3015 15)"
+            else "  2. Agree the plating carrier with the agent (ticket stock rules: Rule 3015 15)"
         )
 
         lines = [
@@ -605,9 +601,7 @@ class BookingGenerator:
             )
 
         # RTW ticketing notes (first-party: docs/kb-owe-rtw-gds-firstparty.md)
-        all_warnings.append(
-            f"Endorsement required (Rule 3015 18(b)): {_RTW_ENDORSEMENT}."
-        )
+        all_warnings.append(f"Endorsement required (Rule 3015 18(b)): {_RTW_ENDORSEMENT}.")
         first_flown = self._first_flown_line(itinerary)
         all_warnings.append(
             f"FXP/S{first_flown}RW: 'S{first_flown}' targets the first flown "

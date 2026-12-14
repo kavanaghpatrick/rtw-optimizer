@@ -238,12 +238,10 @@ def test_second_bootstrap_does_not_duplicate_tables(tmp_path):
     try:
         # Exactly one trips table and one segments table must exist.
         trip_count = conn2.execute(
-            "SELECT COUNT(*) AS n FROM sqlite_master "
-            "WHERE type='table' AND name='trips'"
+            "SELECT COUNT(*) AS n FROM sqlite_master WHERE type='table' AND name='trips'"
         ).fetchone()["n"]
         seg_count = conn2.execute(
-            "SELECT COUNT(*) AS n FROM sqlite_master "
-            "WHERE type='table' AND name='segments'"
+            "SELECT COUNT(*) AS n FROM sqlite_master WHERE type='table' AND name='segments'"
         ).fetchone()["n"]
         assert trip_count == 1
         assert seg_count == 1
@@ -283,13 +281,10 @@ def test_open_area_db_no_arg_uses_env_var(monkeypatch, tmp_path):
     conn = open_area_db()
     try:
         # The DB file must now exist at the env-var path.
-        assert target.exists(), (
-            f"expected DB file at env-var path {target}, not created"
-        )
+        assert target.exists(), f"expected DB file at env-var path {target}, not created"
         # And the schema must be bootstrapped.
         tables = {
-            r["name"]
-            for r in conn.execute("SELECT name FROM sqlite_master WHERE type='table'")
+            r["name"] for r in conn.execute("SELECT name FROM sqlite_master WHERE type='table'")
         }
         assert "trips" in tables
         assert "segments" in tables
@@ -365,9 +360,7 @@ def test_foreign_keys_cascade_actually_works(tmp_path):
         orphan = conn.execute(
             "SELECT COUNT(*) AS n FROM segments WHERE trip_id = ?", (tid,)
         ).fetchone()
-        assert orphan["n"] == 0, (
-            "cascade delete failed — foreign_keys pragma likely off"
-        )
+        assert orphan["n"] == 0, "cascade delete failed — foreign_keys pragma likely off"
     finally:
         conn.close()
 

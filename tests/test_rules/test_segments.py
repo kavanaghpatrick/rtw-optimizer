@@ -185,17 +185,21 @@ class TestImplicitSurfaceSectors:
         assert results[0].message == "4 segments (limit: 16)."
 
     def test_listed_and_unlisted_airport_change_count_the_same(self):
-        listed = _make_itinerary([
-            {"from": "CAI", "to": "NRT", "carrier": "QR"},
-            {"from": "NRT", "to": "HND", "type": "surface"},
-            {"from": "HND", "to": "SIN", "carrier": "JL"},
-            {"from": "SIN", "to": "CAI", "carrier": "QR"},
-        ])
-        unlisted = _make_itinerary([
-            {"from": "CAI", "to": "NRT", "carrier": "QR"},
-            {"from": "HND", "to": "SIN", "carrier": "JL"},
-            {"from": "SIN", "to": "CAI", "carrier": "QR"},
-        ])
+        listed = _make_itinerary(
+            [
+                {"from": "CAI", "to": "NRT", "carrier": "QR"},
+                {"from": "NRT", "to": "HND", "type": "surface"},
+                {"from": "HND", "to": "SIN", "carrier": "JL"},
+                {"from": "SIN", "to": "CAI", "carrier": "QR"},
+            ]
+        )
+        unlisted = _make_itinerary(
+            [
+                {"from": "CAI", "to": "NRT", "carrier": "QR"},
+                {"from": "HND", "to": "SIN", "carrier": "JL"},
+                {"from": "SIN", "to": "CAI", "carrier": "QR"},
+            ]
+        )
         a, b = build_context(listed), build_context(unlisted)
         assert a.segment_total == b.segment_total == 4
         assert a.segments_per_continent == b.segments_per_continent

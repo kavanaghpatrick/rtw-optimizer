@@ -133,9 +133,7 @@ def test_raw_sql_cannot_force_two_active_trips(repo):
     # partial unique index WHERE is_active = 1.
     with pytest.raises(sqlite3.IntegrityError):
         with repo.conn:
-            repo.conn.execute(
-                "UPDATE trips SET is_active = 1 WHERE id IN (?, ?)", (a, b)
-            )
+            repo.conn.execute("UPDATE trips SET is_active = 1 WHERE id IN (?, ?)", (a, b))
 
 
 # ---------------------------------------------------------------------------
@@ -226,9 +224,7 @@ def test_delete_trip_cascades_only_its_segments(repo):
     repo.delete_trip(a)
 
     # A's segments are gone.
-    row = repo.conn.execute(
-        "SELECT COUNT(*) AS n FROM segments WHERE trip_id=?", (a,)
-    ).fetchone()
+    row = repo.conn.execute("SELECT COUNT(*) AS n FROM segments WHERE trip_id=?", (a,)).fetchone()
     assert row["n"] == 0
     # B's segments remain, unchanged in position and route.
     assert _positions(repo, b) == b_pos_before

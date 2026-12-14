@@ -102,6 +102,42 @@ class TestGetFallbackClass:
         assert get_fallback_class("ZZ", CabinClass.BUSINESS) is None
 
 
+class TestFallbackClassSchema:
+    """Every eligible carrier must define a business fallback class (Rule 3015 5(b) NOTE)."""
+
+    @staticmethod
+    def _carriers():
+        import yaml
+        from pathlib import Path
+
+        carriers_path = Path(__file__).parent.parent / "rtw" / "data" / "carriers.yaml"
+        with open(carriers_path) as f:
+            return yaml.safe_load(f)
+
+    def test_aa_primary_d_fallback_h(self):
+        aa = self._carriers()["AA"]
+        assert aa["rtw_booking_classes"]["business"] == "D"
+        assert aa["rtw_fallback_class"] == "H"
+
+    def test_every_eligible_carrier_has_fallback(self):
+        carriers = self._carriers()
+        eligible = {c: v for c, v in carriers.items() if isinstance(v, dict) and v.get("eligible")}
+        missing = [c for c, v in eligible.items() if not v.get("rtw_fallback_class")]
+        assert not missing, f"eligible carriers missing rtw_fallback_class: {missing}"
+
+    def test_non_aa_eligible_fallback_is_b(self):
+        carriers = self._carriers()
+        bad = [
+            c
+            for c, v in carriers.items()
+            if isinstance(v, dict)
+            and v.get("eligible")
+            and c != "AA"
+            and v.get("rtw_fallback_class") != "B"
+        ]
+        assert not bad, f"non-AA eligible carriers with fallback != B: {bad}"
+
+
 class TestRule3015BookingCodeTable:
     """Rule 3015 5(b) booking codes, 27 FEB 2026 filing."""
 
@@ -166,7 +202,9 @@ class TestFareBasisColumn:
     )
     def test_ba_by_fare(self, fare, expected):
         # cabin is ignored when the fare basis is given
-        assert get_booking_class("BA", CabinClass.BUSINESS, "LHR", "JFK", fare_basis=fare) == expected
+        assert (
+            get_booking_class("BA", CabinClass.BUSINESS, "LHR", "JFK", fare_basis=fare) == expected
+        )
 
     def test_ione3_domestic_and_nu_rows(self):
         """5(b): IONE3 is Y on AY domestic and E on NU international."""
@@ -192,8 +230,16 @@ class TestPremiumEconomyCodes:
 
     @pytest.mark.parametrize(
         "carrier,code",
-        [("AA", "P"), ("BA", "T"), ("IB", "T"), ("CX", "R"), ("QF", "R"),
-         ("JL", "E"), ("NU", "E"), ("RJ", "W")],
+        [
+            ("AA", "P"),
+            ("BA", "T"),
+            ("IB", "T"),
+            ("CX", "R"),
+            ("QF", "R"),
+            ("JL", "E"),
+            ("NU", "E"),
+            ("RJ", "W"),
+        ],
     )
     def test_codes(self, carrier, code):
         assert get_premium_economy_class(carrier) == code
@@ -220,7 +266,24 @@ class TestCodeshare4j:
     """Rule 3015 4(j), 27 FEB 2026 wording and affiliated-airline table."""
 
     def test_eligible_carriers_are_the_16_named(self):
-        assert eligible_codes() == {"AA", "AS", "AT", "AY", "BA", "CX", "FJ", "IB", "JL", "MH", "NU", "QF", "QR", "RJ", "UL", "WY"}
+        assert eligible_codes() == {
+            "AA",
+            "AS",
+            "AT",
+            "AY",
+            "BA",
+            "CX",
+            "FJ",
+            "IB",
+            "JL",
+            "MH",
+            "NU",
+            "QF",
+            "QR",
+            "RJ",
+            "UL",
+            "WY",
+        }
 
     def test_qf_operated_by_jetstar(self):
         assert codeshare_permitted("QF", "JQ")[0]
@@ -235,9 +298,20 @@ class TestCodeshare4j:
 
     @pytest.mark.parametrize(
         "operator,parents",
-        [("QX", {"AS"}), ("OO", {"AA", "AS"}), ("MQ", {"AA"}), ("PT", {"AA"}),
-         ("OH", {"AA"}), ("YX", {"AA"}), ("CJ", {"BA"}), ("N7", {"AY"}),
-         ("YW", {"IB"}), ("I2", {"IB"}), ("XM", {"JL"}), ("JC", {"JL"})],
+        [
+            ("QX", {"AS"}),
+            ("OO", {"AA", "AS"}),
+            ("MQ", {"AA"}),
+            ("PT", {"AA"}),
+            ("OH", {"AA"}),
+            ("YX", {"AA"}),
+            ("CJ", {"BA"}),
+            ("N7", {"AY"}),
+            ("YW", {"IB"}),
+            ("I2", {"IB"}),
+            ("XM", {"JL"}),
+            ("JC", {"JL"}),
+        ],
     )
     def test_affiliate_table(self, operator, parents):
         assert affiliate_parents(operator) == parents

@@ -6,6 +6,7 @@
 set -u
 
 PROJECT_DIR="${CLAUDE_PROJECT_DIR:-$(pwd)}"
+VENV_PY="$PROJECT_DIR/.venv/bin/python"
 warnings=()
 
 # 1. uv
@@ -23,18 +24,38 @@ if [ -z "${SERPAPI_API_KEY:-}" ]; then
     warnings+=("SERPAPI_API_KEY not set -> add 'export SERPAPI_API_KEY=...' to ~/.zshrc")
 fi
 
-# 4. ExpertFlyer keyring entry
-if command -v python3 >/dev/null 2>&1; then
-    ef_check=$(python3 -c "import keyring; v=keyring.get_password('expertflyer','user'); print('ok' if v else 'missing')" 2>/dev/null)
-    if [ "$ef_check" != "ok" ]; then
-        warnings+=("ExpertFlyer credentials missing -> python3 -m rtw login expertflyer")
-    fi
+# 4. ExpertFlyer credentials (presence only; never reads or prints them).
+# The scraper stores them under keyring service "expertflyer.com".
+ef_found=0
+if command -v security >/dev/null 2>&1; then
+    security find-generic-password -s expertflyer.com >/dev/null 2>&1 && ef_found=1
+elif [ -x "$VENV_PY" ]; then
+    "$VENV_PY" -c "import keyring,sys; sys.exit(0 if keyring.get_password('expertflyer.com','username') else 1)" >/dev/null 2>&1 && ef_found=1
+fi
+if [ "$ef_found" -ne 1 ]; then
+    warnings+=("ExpertFlyer credentials missing -> python3 -m rtw login expertflyer")
 fi
 
-# 5. Playwright
-if command -v python3 >/dev/null 2>&1; then
-    if ! python3 -c "import playwright" >/dev/null 2>&1; then
-        warnings+=("Playwright not installed -> uv run playwright install chromium")
+# 5. Playwright package in the project venv, plus a downloaded Chromium
+if [ -x "$VENV_PY" ]; then
+    if ! "$VENV_PY" -c "import playwright" >/dev/null 2>&1; then
+        warnings+=("Playwright not installed -> uv sync")
+    else
+        if [ -n "${PLAYWRIGHT_BROWSERS_PATH:-}" ]; then
+            browser_dirs=("$PLAYWRIGHT_BROWSERS_PATH")
+        else
+            browser_dirs=("$HOME/Library/Caches/ms-playwright" "$HOME/.cache/ms-playwright")
+        fi
+        chromium_found=0
+        for d in "${browser_dirs[@]}"; do
+            if ls "$d"/chromium-* >/dev/null 2>&1; then
+                chromium_found=1
+                break
+            fi
+        done
+        if [ "$chromium_found" -ne 1 ]; then
+            warnings+=("Playwright Chromium not downloaded -> uv run playwright install chromium")
+        fi
     fi
 fi
 

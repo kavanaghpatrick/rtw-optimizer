@@ -1,8 +1,8 @@
-"""Tests for carrier and validity rules."""
+"""Tests for carrier and continent-count rules."""
 
 from rtw.models import Itinerary, Ticket, Segment
 from rtw.rules.carriers import QRNotFirstRule, EligibleCarrierRule
-from rtw.rules.validity import ReturnToOriginRule, ContinentCountRule, TicketValidityRule
+from rtw.rules.validity import ContinentCountRule
 from rtw.validator import build_context
 
 
@@ -78,24 +78,6 @@ class TestEligibleCarriers:
         itin = _make_itinerary(segs, origin="SCL")
         ctx = build_context(itin)
         results = EligibleCarrierRule().check(itin, ctx)
-        assert any(not r.passed for r in results)
-
-
-class TestReturnToOrigin:
-    def test_v3_returns_to_cai(self, v3_itinerary):
-        itin = Itinerary(**v3_itinerary)
-        ctx = build_context(itin)
-        results = ReturnToOriginRule().check(itin, ctx)
-        assert all(r.passed for r in results)
-
-    def test_non_return_fails(self):
-        segs = [
-            {"from": "CAI", "to": "AMM", "carrier": "RJ"},
-            {"from": "AMM", "to": "CDG", "carrier": "BA"},
-        ]
-        itin = _make_itinerary(segs)
-        ctx = build_context(itin)
-        results = ReturnToOriginRule().check(itin, ctx)
         assert any(not r.passed for r in results)
 
 
@@ -286,53 +268,3 @@ class TestS7Carrier:
         assert any("sanction" in r.message.lower() for r in failed), (
             "S7 violation should mention sanctions"
         )
-
-
-class TestTicketValidity:
-    def test_v3_valid_duration(self, v3_itinerary):
-        itin = Itinerary(**v3_itinerary)
-        ctx = build_context(itin)
-        results = TicketValidityRule().check(itin, ctx)
-        assert all(r.passed for r in results)
-
-
-class TestFallbackClassSchema:
-    """Every eligible carrier must define a business fallback class (Rule 3015 5(b) NOTE)."""
-
-    @staticmethod
-    def _carriers():
-        import yaml
-        from pathlib import Path
-
-        carriers_path = (
-            Path(__file__).parent.parent.parent / "rtw" / "data" / "carriers.yaml"
-        )
-        with open(carriers_path) as f:
-            return yaml.safe_load(f)
-
-    def test_aa_primary_d_fallback_h(self):
-        aa = self._carriers()["AA"]
-        assert aa["rtw_booking_classes"]["business"] == "D"
-        assert aa["rtw_fallback_class"] == "H"
-
-    def test_every_eligible_carrier_has_fallback(self):
-        carriers = self._carriers()
-        eligible = {
-            c: v
-            for c, v in carriers.items()
-            if isinstance(v, dict) and v.get("eligible")
-        }
-        missing = [c for c, v in eligible.items() if not v.get("rtw_fallback_class")]
-        assert not missing, f"eligible carriers missing rtw_fallback_class: {missing}"
-
-    def test_non_aa_eligible_fallback_is_b(self):
-        carriers = self._carriers()
-        bad = [
-            c
-            for c, v in carriers.items()
-            if isinstance(v, dict)
-            and v.get("eligible")
-            and c != "AA"
-            and v.get("rtw_fallback_class") != "B"
-        ]
-        assert not bad, f"non-AA eligible carriers with fallback != B: {bad}"

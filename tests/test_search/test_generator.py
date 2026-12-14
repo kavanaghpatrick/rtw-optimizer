@@ -6,7 +6,7 @@ import pytest
 
 from rtw.search.generator import generate_candidates
 from rtw.search.hubs import HubTable
-from rtw.search.models import Direction, SearchQuery
+from rtw.search.models import SearchQuery
 from rtw.models import CabinClass, TicketType
 from rtw.validator import Validator
 
@@ -59,9 +59,7 @@ class TestContinentCountFilter:
         assert candidates
         for c in candidates:
             ctx = build_context(c.itinerary)
-            assert len(ctx.continents_visited) == 4, (
-                f"{c.route_segments}: {ctx.continents_visited}"
-            )
+            assert len(ctx.continents_visited) == 4, f"{c.route_segments}: {ctx.continents_visited}"
 
 
 def _route_airports(candidate) -> list[str]:
@@ -158,8 +156,7 @@ class TestInvariants:
         for c in candidates:
             report = validator.validate(c.itinerary)
             assert report.passed, (
-                f"Candidate failed validation: "
-                f"{[v.message for v in report.violations]}"
+                f"Candidate failed validation: {[v.message for v in report.violations]}"
             )
 
     def test_every_candidate_starts_ends_at_origin(self, hub_table):
@@ -183,18 +180,14 @@ class TestInvariants:
                 airports.add(seg.from_airport)
                 airports.add(seg.to_airport)
             for city in query.cities:
-                assert city in airports, (
-                    f"City {city} not found in candidate route"
-                )
+                assert city in airports, f"City {city} not found in candidate route"
 
     def test_no_duplicate_candidates(self, hub_table):
         query = _make_query()
         candidates = generate_candidates(query, hub_table)
         routes = []
         for c in candidates:
-            route = tuple(
-                (s.from_airport, s.to_airport) for s in c.itinerary.segments
-            )
+            route = tuple((s.from_airport, s.to_airport) for s in c.itinerary.segments)
             assert route not in routes, f"Duplicate candidate: {route}"
             routes.append(route)
 
@@ -213,12 +206,13 @@ class TestBounds:
     @pytest.mark.slow
     def test_8_city_completes_within_10s(self, hub_table):
         import time
+
         query = _make_query(
             cities=["LHR", "NRT", "JFK", "SYD", "HKG", "DEL", "DOH", "LAX"],
             ticket_type=TicketType.DONE6,
         )
         start = time.time()
-        candidates = generate_candidates(query, hub_table)
+        generate_candidates(query, hub_table)
         elapsed = time.time() - start
         assert elapsed < 10, f"8-city generation took {elapsed:.1f}s (limit: 10s)"
 

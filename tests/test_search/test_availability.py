@@ -47,7 +47,9 @@ def _make_candidate(num_segs=5, surface_indices=None) -> ScoredCandidate:
     for i in range(num_segs):
         st = SegmentType.SURFACE if i in surface_indices else SegmentType.STOPOVER
         segs.append(Segment(**{"from": "AAA", "to": "BBB", "carrier": "AA", "type": st.value}))
-        route_segs.append(RouteSegment(from_airport="AAA", to_airport="BBB", carrier="AA", segment_type=st))
+        route_segs.append(
+            RouteSegment(from_airport="AAA", to_airport="BBB", carrier="AA", segment_type=st)
+        )
 
     itin = Itinerary(
         ticket=Ticket(type=TicketType.DONE3, cabin=CabinClass.BUSINESS, origin="SYD"),
@@ -102,10 +104,13 @@ class TestCoreAvailability:
     def test_availability_pct_calculated(self, mock_search, tmp_cache):
         # 2 available, 1 unknown
         call_count = [0]
+
         def _mock_search(*args, **kwargs):
             call_count[0] += 1
             if call_count[0] <= 2:
-                return FlightPrice(origin="A", dest="B", carrier="AA", price_usd=100, cabin="business")
+                return FlightPrice(
+                    origin="A", dest="B", carrier="AA", price_usd=100, cabin="business"
+                )
             return None
 
         mock_search.side_effect = _mock_search
@@ -122,6 +127,7 @@ class TestProgressCallback:
     @patch("rtw.scraper.google_flights.search_fast_flights", return_value=None)
     def test_progress_called_per_segment(self, mock_search, tmp_cache):
         calls = []
+
         def cb(idx, total, seg_info, result):
             calls.append((idx, total))
 
@@ -139,9 +145,10 @@ class TestCacheBehavior:
     @patch("rtw.scraper.google_flights.search_fast_flights")
     def test_cache_hit_avoids_scraper(self, mock_search, tmp_cache):
         # Pre-populate cache
-        tmp_cache.set(f"avail_AAA_BBB_{FUTURE.isoformat()}_business", {
-            "status": "available", "price_usd": 500, "carrier": "AA"
-        })
+        tmp_cache.set(
+            f"avail_AAA_BBB_{FUTURE.isoformat()}_business",
+            {"status": "available", "price_usd": 500, "carrier": "AA"},
+        )
 
         checker = AvailabilityChecker(cache=tmp_cache, cabin="business")
         cand = _make_candidate(num_segs=1)
@@ -199,8 +206,12 @@ class TestAvailabilityCascade:
     @patch("rtw.scraper.serpapi_flights.search_serpapi")
     def test_auto_mode_tries_serpapi_first(self, mock_serpapi, mock_avail, tmp_cache):
         mock_serpapi.return_value = FlightPrice(
-            origin="AAA", dest="BBB", carrier="QR", price_usd=2000,
-            cabin="business", source="serpapi",
+            origin="AAA",
+            dest="BBB",
+            carrier="QR",
+            price_usd=2000,
+            cabin="business",
+            source="serpapi",
         )
         checker = AvailabilityChecker(cache=tmp_cache, backend=SearchBackend.AUTO)
         result = checker._search_with_cascade("AAA", "BBB", FUTURE, "business")
@@ -211,10 +222,16 @@ class TestAvailabilityCascade:
     @patch("rtw.scraper.google_flights.search_fast_flights")
     @patch("rtw.scraper.serpapi_flights.serpapi_available", return_value=True)
     @patch("rtw.scraper.serpapi_flights.search_serpapi", return_value=None)
-    def test_auto_mode_falls_back_on_serpapi_none(self, mock_serpapi, mock_avail, mock_ff, tmp_cache):
+    def test_auto_mode_falls_back_on_serpapi_none(
+        self, mock_serpapi, mock_avail, mock_ff, tmp_cache
+    ):
         mock_ff.return_value = FlightPrice(
-            origin="AAA", dest="BBB", carrier="AA", price_usd=1500,
-            cabin="business", source="fast_flights",
+            origin="AAA",
+            dest="BBB",
+            carrier="AA",
+            price_usd=1500,
+            cabin="business",
+            source="fast_flights",
         )
         checker = AvailabilityChecker(cache=tmp_cache, backend=SearchBackend.AUTO)
         result = checker._search_with_cascade("AAA", "BBB", FUTURE, "business")
@@ -224,10 +241,16 @@ class TestAvailabilityCascade:
     @patch("rtw.scraper.google_flights.search_fast_flights")
     @patch("rtw.scraper.serpapi_flights.serpapi_available", return_value=True)
     @patch("rtw.scraper.serpapi_flights.search_serpapi", side_effect=Exception("API down"))
-    def test_auto_mode_falls_back_on_serpapi_exception(self, mock_serpapi, mock_avail, mock_ff, tmp_cache):
+    def test_auto_mode_falls_back_on_serpapi_exception(
+        self, mock_serpapi, mock_avail, mock_ff, tmp_cache
+    ):
         mock_ff.return_value = FlightPrice(
-            origin="AAA", dest="BBB", carrier="AA", price_usd=1500,
-            cabin="business", source="fast_flights",
+            origin="AAA",
+            dest="BBB",
+            carrier="AA",
+            price_usd=1500,
+            cabin="business",
+            source="fast_flights",
         )
         checker = AvailabilityChecker(cache=tmp_cache, backend=SearchBackend.AUTO)
         result = checker._search_with_cascade("AAA", "BBB", FUTURE, "business")
@@ -238,8 +261,12 @@ class TestAvailabilityCascade:
     @patch("rtw.scraper.google_flights.search_fast_flights")
     def test_auto_mode_skips_serpapi_without_key(self, mock_ff, mock_avail, tmp_cache):
         mock_ff.return_value = FlightPrice(
-            origin="AAA", dest="BBB", carrier="AA", price_usd=1500,
-            cabin="business", source="fast_flights",
+            origin="AAA",
+            dest="BBB",
+            carrier="AA",
+            price_usd=1500,
+            cabin="business",
+            source="fast_flights",
         )
         checker = AvailabilityChecker(cache=tmp_cache, backend=SearchBackend.AUTO)
         result = checker._search_with_cascade("AAA", "BBB", FUTURE, "business")
@@ -258,8 +285,13 @@ class TestCacheWithSerpAPI:
     @patch("rtw.scraper.serpapi_flights.search_serpapi")
     def test_serpapi_result_cached(self, mock_serpapi, mock_avail, tmp_cache):
         mock_serpapi.return_value = FlightPrice(
-            origin="AAA", dest="BBB", carrier="QR", price_usd=2000,
-            cabin="business", source="serpapi", flight_number="QR 807",
+            origin="AAA",
+            dest="BBB",
+            carrier="QR",
+            price_usd=2000,
+            cabin="business",
+            source="serpapi",
+            flight_number="QR 807",
             duration_minutes=540,
         )
         checker = AvailabilityChecker(cache=tmp_cache, backend=SearchBackend.AUTO)
@@ -274,9 +306,10 @@ class TestCacheWithSerpAPI:
 
     def test_old_cache_entry_missing_new_fields(self, tmp_cache):
         """Old cache entries without source/flight_number/duration_minutes still work."""
-        tmp_cache.set(f"avail_AAA_BBB_{FUTURE.isoformat()}_business", {
-            "status": "available", "price_usd": 500, "carrier": "AA"
-        })
+        tmp_cache.set(
+            f"avail_AAA_BBB_{FUTURE.isoformat()}_business",
+            {"status": "available", "price_usd": 500, "carrier": "AA"},
+        )
         checker = AvailabilityChecker(cache=tmp_cache, cabin="business")
         cand = _make_candidate(num_segs=1)
         query = _make_query()
@@ -289,13 +322,24 @@ class TestCacheWithSerpAPI:
 
     @patch("rtw.scraper.serpapi_flights.serpapi_available", return_value=True)
     @patch("rtw.scraper.serpapi_flights.search_serpapi")
-    def test_cached_serpapi_result_returned_for_any_backend(self, mock_serpapi, mock_avail, tmp_cache):
+    def test_cached_serpapi_result_returned_for_any_backend(
+        self, mock_serpapi, mock_avail, tmp_cache
+    ):
         """A cached serpapi result is returned even with a different backend."""
-        tmp_cache.set(f"avail_AAA_BBB_{FUTURE.isoformat()}_business", {
-            "status": "available", "price_usd": 2000, "carrier": "QR",
-            "source": "serpapi", "flight_number": "QR 807", "duration_minutes": 540,
-        })
-        checker = AvailabilityChecker(cache=tmp_cache, cabin="business", backend=SearchBackend.FAST_FLIGHTS)
+        tmp_cache.set(
+            f"avail_AAA_BBB_{FUTURE.isoformat()}_business",
+            {
+                "status": "available",
+                "price_usd": 2000,
+                "carrier": "QR",
+                "source": "serpapi",
+                "flight_number": "QR 807",
+                "duration_minutes": 540,
+            },
+        )
+        checker = AvailabilityChecker(
+            cache=tmp_cache, cabin="business", backend=SearchBackend.FAST_FLIGHTS
+        )
         cand = _make_candidate(num_segs=1)
         query = _make_query()
         checker.check_candidate(cand, query)

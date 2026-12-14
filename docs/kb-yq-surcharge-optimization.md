@@ -510,6 +510,5 @@ For 2 passengers: **~$7,564 saved**.
 | `rtw/data/surcharges.yaml` | Per-carrier YQ estimates, plating comparison |
 | `rtw/data/carriers.yaml` | Carrier reference with yq_estimate_per_segment |
 | `rtw/data/fares.db` | Base fares by origin city (filed fares); `rtw/data/fares.yaml` holds only source-annotated overrides (none today) |
-| `12-rtw-optimization-guide.md` | Full optimization guide with YQ sections |
+| `docs/kb-definitive-playbook-2026.md` | Booking playbook: plating, carrier YQ tiers, codeshares |
 | `docs/segment-bank-strategy.md` | Carrier strategy by route type |
-| `docs/flyertalk-research-2026-03-30.md` | APD, Oslo pricing, ExpertFlyer data |

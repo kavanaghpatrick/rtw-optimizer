@@ -61,27 +61,35 @@ class TestIntercontinentalClassification:
 
     def test_intercontinental_excluded_from_per_continent(self):
         """JNB->HKG (intercontinental) + HKG->DEL (intra) => Asia segments = 1."""
-        itin = _make_itinerary([
-            {"from": "JNB", "to": "HKG", "carrier": "CX"},
-            {"from": "HKG", "to": "DEL", "carrier": "CX"},
-        ], origin="JNB")
+        itin = _make_itinerary(
+            [
+                {"from": "JNB", "to": "HKG", "carrier": "CX"},
+                {"from": "HKG", "to": "DEL", "carrier": "CX"},
+            ],
+            origin="JNB",
+        )
         ctx = build_context(itin)
         assert ctx.segments_per_continent.get(Continent.ASIA, 0) == 1
 
     def test_intra_continental_counted_in_per_continent(self):
         """HKG->DEL + DEL->KUL (both intra-Asia) => Asia segments = 2."""
-        itin = _make_itinerary([
-            {"from": "HKG", "to": "DEL", "carrier": "CX"},
-            {"from": "DEL", "to": "KUL", "carrier": "MH"},
-        ])
+        itin = _make_itinerary(
+            [
+                {"from": "HKG", "to": "DEL", "carrier": "CX"},
+                {"from": "DEL", "to": "KUL", "carrier": "MH"},
+            ]
+        )
         ctx = build_context(itin)
         assert ctx.segments_per_continent[Continent.ASIA] == 2
 
     def test_intercontinental_arrivals_counted(self):
         """JNB->HKG counts as 1 arrival in Asia, 1 departure from Africa."""
-        itin = _make_itinerary([
-            {"from": "JNB", "to": "HKG", "carrier": "CX"},
-        ], origin="JNB")
+        itin = _make_itinerary(
+            [
+                {"from": "JNB", "to": "HKG", "carrier": "CX"},
+            ],
+            origin="JNB",
+        )
         ctx = build_context(itin)
         assert ctx.intercontinental_arrivals.get(Continent.ASIA, 0) == 1
         assert ctx.intercontinental_departures.get(Continent.AFRICA, 0) == 1
@@ -90,18 +98,23 @@ class TestIntercontinentalClassification:
         """JNB->HKG (stopover, intercontinental) still counts as Asia stopover.
         A second segment is needed: the arrival that ends the journey is never
         a stopover (Rule 3015 8)."""
-        itin = _make_itinerary([
-            {"from": "JNB", "to": "HKG", "carrier": "CX", "type": "stopover"},
-            {"from": "HKG", "to": "JNB", "carrier": "CX", "type": "final"},
-        ], origin="JNB")
+        itin = _make_itinerary(
+            [
+                {"from": "JNB", "to": "HKG", "carrier": "CX", "type": "stopover"},
+                {"from": "HKG", "to": "JNB", "carrier": "CX", "type": "final"},
+            ],
+            origin="JNB",
+        )
         ctx = build_context(itin)
         assert ctx.stopovers_per_continent.get(Continent.ASIA, 0) == 1
 
     def test_surface_sector_intercontinental(self):
         """A surface segment crossing continents is still intercontinental."""
-        itin = _make_itinerary([
-            {"from": "JFK", "to": "LHR", "carrier": "BA", "type": "surface"},
-        ])
+        itin = _make_itinerary(
+            [
+                {"from": "JFK", "to": "LHR", "carrier": "BA", "type": "surface"},
+            ]
+        )
         ctx = build_context(itin)
         assert ctx.is_intercontinental[0] is True
 
@@ -180,8 +193,7 @@ class TestJNBFixture:
         itin = self._load_jnb()
         report = Validator().validate(itin)
         assert report.passed, (
-            f"JNB routing should pass but got violations: "
-            f"{[v.message for v in report.violations]}"
+            f"JNB routing should pass but got violations: {[v.message for v in report.violations]}"
         )
 
 
@@ -191,13 +203,17 @@ class TestJNBFixture:
 class TestIntercontinentalLimitViolations:
     def test_two_arrivals_in_asia_passes(self):
         """2 IC arrivals in Asia => passes (4(e)2: "Two permitted in Asia", no condition)."""
-        itin = _make_itinerary([
-            {"from": "JNB", "to": "HKG", "carrier": "CX"},  # IC arrival Asia #1
-            {"from": "HKG", "to": "NRT", "carrier": "CX"},  # intra-Asia
-            {"from": "NRT", "to": "SFO", "carrier": "JL"},  # IC depart Asia
-            {"from": "SFO", "to": "NRT", "carrier": "JL"},  # IC arrival Asia #2
-            {"from": "NRT", "to": "JNB", "carrier": "CX"},  # IC depart Asia
-        ], origin="JNB", ticket_type="DONE3")
+        itin = _make_itinerary(
+            [
+                {"from": "JNB", "to": "HKG", "carrier": "CX"},  # IC arrival Asia #1
+                {"from": "HKG", "to": "NRT", "carrier": "CX"},  # intra-Asia
+                {"from": "NRT", "to": "SFO", "carrier": "JL"},  # IC depart Asia
+                {"from": "SFO", "to": "NRT", "carrier": "JL"},  # IC arrival Asia #2
+                {"from": "NRT", "to": "JNB", "carrier": "CX"},  # IC depart Asia
+            ],
+            origin="JNB",
+            ticket_type="DONE3",
+        )
         ctx = build_context(itin)
         results = IntercontinentalLimitRule().check(itin, ctx)
         violations = [r for r in results if not r.passed]
@@ -207,14 +223,18 @@ class TestIntercontinentalLimitViolations:
 
     def test_three_arrivals_in_asia_fails(self):
         """3 IC arrivals in Asia => violation (limit is 2)."""
-        itin = _make_itinerary([
-            {"from": "JNB", "to": "HKG", "carrier": "CX"},  # IC arrival Asia #1
-            {"from": "HKG", "to": "SFO", "carrier": "CX"},  # IC depart Asia
-            {"from": "SFO", "to": "NRT", "carrier": "JL"},  # IC arrival Asia #2
-            {"from": "NRT", "to": "SYD", "carrier": "QF"},  # IC depart Asia
-            {"from": "SYD", "to": "BKK", "carrier": "QF"},  # IC arrival Asia #3
-            {"from": "BKK", "to": "JNB", "carrier": "QR"},  # IC depart Asia
-        ], origin="JNB", ticket_type="DONE4")
+        itin = _make_itinerary(
+            [
+                {"from": "JNB", "to": "HKG", "carrier": "CX"},  # IC arrival Asia #1
+                {"from": "HKG", "to": "SFO", "carrier": "CX"},  # IC depart Asia
+                {"from": "SFO", "to": "NRT", "carrier": "JL"},  # IC arrival Asia #2
+                {"from": "NRT", "to": "SYD", "carrier": "QF"},  # IC depart Asia
+                {"from": "SYD", "to": "BKK", "carrier": "QF"},  # IC arrival Asia #3
+                {"from": "BKK", "to": "JNB", "carrier": "QR"},  # IC depart Asia
+            ],
+            origin="JNB",
+            ticket_type="DONE4",
+        )
         ctx = build_context(itin)
         results = IntercontinentalLimitRule().check(itin, ctx)
         violations = [r for r in results if not r.passed]
@@ -223,12 +243,16 @@ class TestIntercontinentalLimitViolations:
 
     def test_two_arrivals_in_na_passes(self):
         """2 IC arrivals in N_America => passes (NA always allows 2)."""
-        itin = _make_itinerary([
-            {"from": "LHR", "to": "JFK", "carrier": "BA"},  # IC arr NA #1
-            {"from": "JFK", "to": "NRT", "carrier": "JL"},  # IC dep NA
-            {"from": "NRT", "to": "SFO", "carrier": "JL"},  # IC arr NA #2
-            {"from": "SFO", "to": "LHR", "carrier": "BA"},  # IC dep NA
-        ], origin="LHR", ticket_type="DONE3")
+        itin = _make_itinerary(
+            [
+                {"from": "LHR", "to": "JFK", "carrier": "BA"},  # IC arr NA #1
+                {"from": "JFK", "to": "NRT", "carrier": "JL"},  # IC dep NA
+                {"from": "NRT", "to": "SFO", "carrier": "JL"},  # IC arr NA #2
+                {"from": "SFO", "to": "LHR", "carrier": "BA"},  # IC dep NA
+            ],
+            origin="LHR",
+            ticket_type="DONE3",
+        )
         ctx = build_context(itin)
         results = IntercontinentalLimitRule().check(itin, ctx)
         violations = [r for r in results if not r.passed]
@@ -237,13 +261,17 @@ class TestIntercontinentalLimitViolations:
 
     def test_three_arrivals_in_na_fails(self):
         """3 IC arrivals in N_America => violation (NA limit is 2)."""
-        itin = _make_itinerary([
-            {"from": "LHR", "to": "JFK", "carrier": "BA"},  # IC arr NA #1
-            {"from": "JFK", "to": "NRT", "carrier": "JL"},  # IC dep NA
-            {"from": "NRT", "to": "SFO", "carrier": "JL"},  # IC arr NA #2
-            {"from": "SFO", "to": "LHR", "carrier": "BA"},  # IC dep NA
-            {"from": "LHR", "to": "LAX", "carrier": "BA"},  # IC arr NA #3
-        ], origin="LHR", ticket_type="DONE3")
+        itin = _make_itinerary(
+            [
+                {"from": "LHR", "to": "JFK", "carrier": "BA"},  # IC arr NA #1
+                {"from": "JFK", "to": "NRT", "carrier": "JL"},  # IC dep NA
+                {"from": "NRT", "to": "SFO", "carrier": "JL"},  # IC arr NA #2
+                {"from": "SFO", "to": "LHR", "carrier": "BA"},  # IC dep NA
+                {"from": "LHR", "to": "LAX", "carrier": "BA"},  # IC arr NA #3
+            ],
+            origin="LHR",
+            ticket_type="DONE3",
+        )
         ctx = build_context(itin)
         results = IntercontinentalLimitRule().check(itin, ctx)
         violations = [r for r in results if not r.passed]
@@ -252,12 +280,16 @@ class TestIntercontinentalLimitViolations:
 
     def test_two_departures_in_eu_me_with_africa_passes(self):
         """2 IC departures from EU/ME with Africa visited => passes."""
-        itin = _make_itinerary([
-            {"from": "JNB", "to": "LHR", "carrier": "BA"},  # IC arr EU_ME (from Africa)
-            {"from": "LHR", "to": "JFK", "carrier": "BA"},  # IC dep EU_ME #1
-            {"from": "JFK", "to": "MAD", "carrier": "IB"},  # IC arr EU_ME
-            {"from": "MAD", "to": "JNB", "carrier": "BA"},  # IC dep EU_ME #2 (to Africa)
-        ], origin="JNB", ticket_type="DONE3")
+        itin = _make_itinerary(
+            [
+                {"from": "JNB", "to": "LHR", "carrier": "BA"},  # IC arr EU_ME (from Africa)
+                {"from": "LHR", "to": "JFK", "carrier": "BA"},  # IC dep EU_ME #1
+                {"from": "JFK", "to": "MAD", "carrier": "IB"},  # IC arr EU_ME
+                {"from": "MAD", "to": "JNB", "carrier": "BA"},  # IC dep EU_ME #2 (to Africa)
+            ],
+            origin="JNB",
+            ticket_type="DONE3",
+        )
         ctx = build_context(itin)
         results = IntercontinentalLimitRule().check(itin, ctx)
         violations = [r for r in results if not r.passed]
@@ -266,12 +298,16 @@ class TestIntercontinentalLimitViolations:
 
     def test_two_departures_in_eu_me_without_africa_fails(self):
         """2 IC departures from EU/ME without Africa => violation."""
-        itin = _make_itinerary([
-            {"from": "NRT", "to": "LHR", "carrier": "BA"},  # IC arr EU_ME
-            {"from": "LHR", "to": "JFK", "carrier": "BA"},  # IC dep EU_ME #1
-            {"from": "JFK", "to": "MAD", "carrier": "IB"},  # IC arr EU_ME
-            {"from": "MAD", "to": "NRT", "carrier": "JL"},  # IC dep EU_ME #2
-        ], origin="NRT", ticket_type="DONE3")
+        itin = _make_itinerary(
+            [
+                {"from": "NRT", "to": "LHR", "carrier": "BA"},  # IC arr EU_ME
+                {"from": "LHR", "to": "JFK", "carrier": "BA"},  # IC dep EU_ME #1
+                {"from": "JFK", "to": "MAD", "carrier": "IB"},  # IC arr EU_ME
+                {"from": "MAD", "to": "NRT", "carrier": "JL"},  # IC dep EU_ME #2
+            ],
+            origin="NRT",
+            ticket_type="DONE3",
+        )
         ctx = build_context(itin)
         results = IntercontinentalLimitRule().check(itin, ctx)
         violations = [r for r in results if not r.passed]
@@ -282,16 +318,20 @@ class TestIntercontinentalLimitViolations:
         """4(e)3 gives Europe/Middle East two "for travel to/from/via Africa".
         Africa reached only from Asia/SWP is not travel to/from Europe/Middle
         East, so the second EU/ME arrival and departure are not permitted."""
-        itin = _make_itinerary([
-            {"from": "JNB", "to": "HKG", "carrier": "CX"},  # Africa -> Asia
-            {"from": "HKG", "to": "DOH", "carrier": "QR"},  # IC arr EU_ME #1
-            {"from": "DOH", "to": "DEL", "carrier": "QR"},  # IC dep EU_ME #1
-            {"from": "DEL", "to": "LHR", "carrier": "BA"},  # IC arr EU_ME #2
-            {"from": "LHR", "to": "JFK", "carrier": "BA"},  # IC dep EU_ME #2
-            {"from": "JFK", "to": "LAX", "carrier": "AA"},
-            {"from": "LAX", "to": "SYD", "carrier": "QF"},
-            {"from": "SYD", "to": "JNB", "carrier": "QF"},  # SWP -> Africa
-        ], origin="JNB", ticket_type="DONE5")
+        itin = _make_itinerary(
+            [
+                {"from": "JNB", "to": "HKG", "carrier": "CX"},  # Africa -> Asia
+                {"from": "HKG", "to": "DOH", "carrier": "QR"},  # IC arr EU_ME #1
+                {"from": "DOH", "to": "DEL", "carrier": "QR"},  # IC dep EU_ME #1
+                {"from": "DEL", "to": "LHR", "carrier": "BA"},  # IC arr EU_ME #2
+                {"from": "LHR", "to": "JFK", "carrier": "BA"},  # IC dep EU_ME #2
+                {"from": "JFK", "to": "LAX", "carrier": "AA"},
+                {"from": "LAX", "to": "SYD", "carrier": "QF"},
+                {"from": "SYD", "to": "JNB", "carrier": "QF"},  # SWP -> Africa
+            ],
+            origin="JNB",
+            ticket_type="DONE5",
+        )
         ctx = build_context(itin)
         results = IntercontinentalLimitRule().check(itin, ctx)
         eu_violations = [r for r in results if not r.passed and "EU_ME" in r.message]
@@ -299,14 +339,18 @@ class TestIntercontinentalLimitViolations:
 
     def test_surface_between_eu_me_and_africa_counts_as_africa_travel(self):
         """Travel to/from Africa by surface also qualifies for 4(e)3."""
-        itin = _make_itinerary([
-            {"from": "LHR", "to": "CAI", "carrier": "BA"},
-            {"from": "CAI", "to": "ADD", "type": "surface"},  # EU_ME -> Africa overland
-            {"from": "ADD", "to": "DOH", "carrier": "QR"},    # Africa -> EU_ME
-            {"from": "DOH", "to": "HKG", "carrier": "QR"},
-            {"from": "HKG", "to": "LAX", "carrier": "CX"},
-            {"from": "LAX", "to": "LHR", "carrier": "BA"},
-        ], origin="LHR", ticket_type="DONE5")
+        itin = _make_itinerary(
+            [
+                {"from": "LHR", "to": "CAI", "carrier": "BA"},
+                {"from": "CAI", "to": "ADD", "type": "surface"},  # EU_ME -> Africa overland
+                {"from": "ADD", "to": "DOH", "carrier": "QR"},  # Africa -> EU_ME
+                {"from": "DOH", "to": "HKG", "carrier": "QR"},
+                {"from": "HKG", "to": "LAX", "carrier": "CX"},
+                {"from": "LAX", "to": "LHR", "carrier": "BA"},
+            ],
+            origin="LHR",
+            ticket_type="DONE5",
+        )
         ctx = build_context(itin)
         results = IntercontinentalLimitRule().check(itin, ctx)
         assert not [r for r in results if not r.passed and "EU_ME" in r.message]
@@ -317,10 +361,12 @@ class TestIntercontinentalLimitViolations:
 
     def test_no_intercontinental_segments_passes(self):
         """All intra-continental => passes with info message."""
-        itin = _make_itinerary([
-            {"from": "HKG", "to": "DEL", "carrier": "CX"},
-            {"from": "DEL", "to": "KUL", "carrier": "MH"},
-        ])
+        itin = _make_itinerary(
+            [
+                {"from": "HKG", "to": "DEL", "carrier": "CX"},
+                {"from": "DEL", "to": "KUL", "carrier": "MH"},
+            ]
+        )
         ctx = build_context(itin)
         results = IntercontinentalLimitRule().check(itin, ctx)
         assert all(r.passed for r in results)
@@ -381,8 +427,7 @@ class TestMELFixture:
         itin = self._load_mel()
         report = Validator().validate(itin)
         assert report.passed, (
-            f"MEL routing should pass but got violations: "
-            f"{[v.message for v in report.violations]}"
+            f"MEL routing should pass but got violations: {[v.message for v in report.violations]}"
         )
 
     def test_mel_passes_intercontinental_limit(self):
@@ -407,44 +452,56 @@ class TestEuMeAfricaZone:
     Europe/Middle East; the Middle East zone (incl. Egypt, Libya, Sudan) is not."""
 
     def test_no_africa_segments_passes(self):
-        results = _zone_results([
-            {"from": "CAI", "to": "NRT", "carrier": "QR"},
-            {"from": "NRT", "to": "LAX", "carrier": "JL"},
-            {"from": "LAX", "to": "LHR", "carrier": "BA"},
-            {"from": "LHR", "to": "CAI", "carrier": "BA"},
-        ], origin="CAI")
+        results = _zone_results(
+            [
+                {"from": "CAI", "to": "NRT", "carrier": "QR"},
+                {"from": "NRT", "to": "LAX", "carrier": "JL"},
+                {"from": "LAX", "to": "LHR", "carrier": "BA"},
+                {"from": "LHR", "to": "CAI", "carrier": "BA"},
+            ],
+            origin="CAI",
+        )
         assert all(r.passed for r in results)
 
     def test_africa_to_asia_does_not_apply(self):
-        results = _zone_results([
-            {"from": "CAI", "to": "NBO", "carrier": "QR"},
-            {"from": "NBO", "to": "NRT", "carrier": "QR"},
-            {"from": "NRT", "to": "LAX", "carrier": "JL"},
-            {"from": "LAX", "to": "LHR", "carrier": "BA"},
-            {"from": "LHR", "to": "CAI", "carrier": "BA"},
-        ], origin="CAI")
+        results = _zone_results(
+            [
+                {"from": "CAI", "to": "NBO", "carrier": "QR"},
+                {"from": "NBO", "to": "NRT", "carrier": "QR"},
+                {"from": "NRT", "to": "LAX", "carrier": "JL"},
+                {"from": "LAX", "to": "LHR", "carrier": "BA"},
+                {"from": "LHR", "to": "CAI", "carrier": "BA"},
+            ],
+            origin="CAI",
+        )
         assert all(r.passed for r in results)
         assert any("does not apply" in r.message for r in results)
 
     def test_europe_both_ways_without_za_mu_passes(self):
-        results = _zone_results([
-            {"from": "LHR", "to": "NBO", "carrier": "BA"},
-            {"from": "NBO", "to": "LHR", "carrier": "BA"},
-            {"from": "LHR", "to": "NRT", "carrier": "JL"},
-            {"from": "NRT", "to": "LAX", "carrier": "JL"},
-            {"from": "LAX", "to": "LHR", "carrier": "BA"},
-        ], origin="LHR")
+        results = _zone_results(
+            [
+                {"from": "LHR", "to": "NBO", "carrier": "BA"},
+                {"from": "NBO", "to": "LHR", "carrier": "BA"},
+                {"from": "LHR", "to": "NRT", "carrier": "JL"},
+                {"from": "NRT", "to": "LAX", "carrier": "JL"},
+                {"from": "LAX", "to": "LHR", "carrier": "BA"},
+            ],
+            origin="LHR",
+        )
         assert all(r.passed for r in results)
         assert any("no excluded airports" in r.message for r in results)
 
     def test_europe_both_ways_with_jnb_fails(self):
-        results = _zone_results([
-            {"from": "LHR", "to": "JNB", "carrier": "BA"},
-            {"from": "JNB", "to": "LHR", "carrier": "BA"},
-            {"from": "LHR", "to": "HKG", "carrier": "CX"},
-            {"from": "HKG", "to": "LAX", "carrier": "CX"},
-            {"from": "LAX", "to": "LHR", "carrier": "BA"},
-        ], origin="LHR")
+        results = _zone_results(
+            [
+                {"from": "LHR", "to": "JNB", "carrier": "BA"},
+                {"from": "JNB", "to": "LHR", "carrier": "BA"},
+                {"from": "LHR", "to": "HKG", "carrier": "CX"},
+                {"from": "HKG", "to": "LAX", "carrier": "CX"},
+                {"from": "LAX", "to": "LHR", "carrier": "BA"},
+            ],
+            origin="LHR",
+        )
         failed = [r for r in results if not r.passed]
         assert len(failed) == 1
         assert failed[0].severity == Severity.VIOLATION
@@ -453,13 +510,16 @@ class TestEuMeAfricaZone:
         assert failed[0].segments_involved == [0, 1]
 
     def test_europe_both_ways_with_mauritius_fails(self):
-        results = _zone_results([
-            {"from": "MAD", "to": "MRU", "carrier": "IB"},
-            {"from": "MRU", "to": "LHR", "carrier": "BA"},
-            {"from": "LHR", "to": "NRT", "carrier": "JL"},
-            {"from": "NRT", "to": "LAX", "carrier": "JL"},
-            {"from": "LAX", "to": "MAD", "carrier": "IB"},
-        ], origin="MAD")
+        results = _zone_results(
+            [
+                {"from": "MAD", "to": "MRU", "carrier": "IB"},
+                {"from": "MRU", "to": "LHR", "carrier": "BA"},
+                {"from": "LHR", "to": "NRT", "carrier": "JL"},
+                {"from": "NRT", "to": "LAX", "carrier": "JL"},
+                {"from": "LAX", "to": "MAD", "carrier": "IB"},
+            ],
+            origin="MAD",
+        )
         assert any(not r.passed and "Mauritius" in r.message for r in results)
 
     def test_jnb_fixture_not_affected(self):
@@ -471,46 +531,58 @@ class TestEuMeAfricaZone:
 
     def test_doha_both_ways_passes(self):
         """LHR-DOH-JNB-DOH-...: both Africa flights touch the Middle East zone."""
-        results = _zone_results([
-            {"from": "LHR", "to": "DOH", "carrier": "QR"},
-            {"from": "DOH", "to": "JNB", "carrier": "QR"},
-            {"from": "JNB", "to": "DOH", "carrier": "QR", "type": "transit"},
-            {"from": "DOH", "to": "HKG", "carrier": "QR"},
-            {"from": "HKG", "to": "LAX", "carrier": "CX"},
-            {"from": "LAX", "to": "JFK", "carrier": "AA"},
-            {"from": "JFK", "to": "LHR", "carrier": "BA", "type": "final"},
-        ], origin="LHR")
+        results = _zone_results(
+            [
+                {"from": "LHR", "to": "DOH", "carrier": "QR"},
+                {"from": "DOH", "to": "JNB", "carrier": "QR"},
+                {"from": "JNB", "to": "DOH", "carrier": "QR", "type": "transit"},
+                {"from": "DOH", "to": "HKG", "carrier": "QR"},
+                {"from": "HKG", "to": "LAX", "carrier": "CX"},
+                {"from": "LAX", "to": "JFK", "carrier": "AA"},
+                {"from": "JFK", "to": "LHR", "carrier": "BA", "type": "final"},
+            ],
+            origin="LHR",
+        )
         assert all(r.passed for r in results)
         assert any("does not apply" in r.message for r in results)
 
     def test_europe_one_way_middle_east_other_passes(self):
-        results = _zone_results([
-            {"from": "MAD", "to": "JNB", "carrier": "IB"},
-            {"from": "JNB", "to": "DOH", "carrier": "QR"},
-            {"from": "DOH", "to": "HKG", "carrier": "QR"},
-            {"from": "HKG", "to": "LAX", "carrier": "CX"},
-            {"from": "LAX", "to": "MAD", "carrier": "IB"},
-        ], origin="MAD")
+        results = _zone_results(
+            [
+                {"from": "MAD", "to": "JNB", "carrier": "IB"},
+                {"from": "JNB", "to": "DOH", "carrier": "QR"},
+                {"from": "DOH", "to": "HKG", "carrier": "QR"},
+                {"from": "HKG", "to": "LAX", "carrier": "CX"},
+                {"from": "LAX", "to": "MAD", "carrier": "IB"},
+            ],
+            origin="MAD",
+        )
         assert all(r.passed for r in results)
 
     def test_egypt_is_middle_east_zone(self):
-        results = _zone_results([
-            {"from": "CAI", "to": "JNB", "carrier": "QR"},
-            {"from": "JNB", "to": "CAI", "carrier": "QR"},
-            {"from": "CAI", "to": "NRT", "carrier": "QR"},
-            {"from": "NRT", "to": "LAX", "carrier": "JL"},
-            {"from": "LAX", "to": "CAI", "carrier": "BA"},
-        ], origin="CAI")
+        results = _zone_results(
+            [
+                {"from": "CAI", "to": "JNB", "carrier": "QR"},
+                {"from": "JNB", "to": "CAI", "carrier": "QR"},
+                {"from": "CAI", "to": "NRT", "carrier": "QR"},
+                {"from": "NRT", "to": "LAX", "carrier": "JL"},
+                {"from": "LAX", "to": "CAI", "carrier": "BA"},
+            ],
+            origin="CAI",
+        )
         assert all(r.passed for r in results)
 
     def test_sudan_is_middle_east_zone(self):
         """Paragraph 0 names Sudan in the Middle East zone."""
-        results = _zone_results([
-            {"from": "LHR", "to": "JNB", "carrier": "BA"},
-            {"from": "JNB", "to": "KRT", "type": "surface"},
-            {"from": "KRT", "to": "DOH", "carrier": "QR"},
-            {"from": "DOH", "to": "HKG", "carrier": "QR"},
-            {"from": "HKG", "to": "LAX", "carrier": "CX"},
-            {"from": "LAX", "to": "LHR", "carrier": "BA"},
-        ], origin="LHR")
+        results = _zone_results(
+            [
+                {"from": "LHR", "to": "JNB", "carrier": "BA"},
+                {"from": "JNB", "to": "KRT", "type": "surface"},
+                {"from": "KRT", "to": "DOH", "carrier": "QR"},
+                {"from": "DOH", "to": "HKG", "carrier": "QR"},
+                {"from": "HKG", "to": "LAX", "carrier": "CX"},
+                {"from": "LAX", "to": "LHR", "carrier": "BA"},
+            ],
+            origin="LHR",
+        )
         assert all(r.passed for r in results)

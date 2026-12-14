@@ -229,11 +229,3 @@ Codeshares are permitted only when both the marketing and operating carrier are 
 - Codeshare selection directly affects status earning
 
 ---
-
-## Source Reports
-
-- `/tmp/ft_real_stories_booking.md` — 11 complete booking narratives (644 lines)
-- `/tmp/ft_real_stories_dclass.md` — D-class battle stories (358 lines)
-- `/tmp/ft_real_stories_agents.md` — Agent vs DIY experiences (383 lines)
-- `/tmp/ft_real_stories_changes.md` — Post-booking change stories (370 lines)
-- `/tmp/ft_real_stories_codeshare.md` — Codeshare stories (459 lines)

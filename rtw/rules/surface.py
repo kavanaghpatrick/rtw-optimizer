@@ -43,8 +43,7 @@ class SameCityResolutionRule:
                         f"it uses one of the 16 segments."
                     ),
                     fix_suggestion=(
-                        f"Fly into and out of the same airport ({arr} or {dep}) "
-                        f"to save a segment."
+                        f"Fly into and out of the same airport ({arr} or {dep}) to save a segment."
                     ),
                     segments_involved=[seg_idx, next_idx],
                 )

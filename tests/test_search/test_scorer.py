@@ -1,14 +1,9 @@
 """Tests for scoring and ranking."""
 
-from datetime import date, timedelta
-
-import pytest
-
 from rtw.models import (
     CabinClass,
     Itinerary,
     Segment,
-    SegmentType,
     Ticket,
     TicketType,
 )
@@ -41,7 +36,14 @@ def _make_scored(
         carriers = ["AA"] * num_segments
 
     segs = [
-        Segment(**{"from": "AAA", "to": "BBB", "carrier": carriers[i % len(carriers)], "type": "stopover"})
+        Segment(
+            **{
+                "from": "AAA",
+                "to": "BBB",
+                "carrier": carriers[i % len(carriers)],
+                "type": "stopover",
+            }
+        )
         for i in range(num_segments)
     ]
     itin = Itinerary(
@@ -199,9 +201,11 @@ class TestImplicitSurfaceSegmentCount:
 
     def test_segment_count_includes_airport_changes(self):
         # 13 listed + NRT->HND gap = 14 segments
-        pairs = [("CAI", "DOH"), ("DOH", "NRT"), ("HND", "SIN")] + [("SIN", "SIN")] * 9 + [
-            ("SIN", "CAI")
-        ]
+        pairs = (
+            [("CAI", "DOH"), ("DOH", "NRT"), ("HND", "SIN")]
+            + [("SIN", "SIN")] * 9
+            + [("SIN", "CAI")]
+        )
         cand = self._candidate(pairs)
         assert len(cand.itinerary.segments) == 13
         assert cand.segment_count == 14
@@ -212,18 +216,20 @@ class TestImplicitSurfaceSegmentCount:
         origin-destination surface segment (AMM->CAI, 4(c)) both count."""
         from rtw.validator import build_context
 
-        cand = self._candidate(
-            [("CAI", "DOH"), ("DOH", "JFK"), ("PHL", "LHR"), ("LHR", "AMM")]
-        )
+        cand = self._candidate([("CAI", "DOH"), ("DOH", "JFK"), ("PHL", "LHR"), ("LHR", "AMM")])
         assert cand.segment_count == 6
         assert cand.segment_count == build_context(cand.itinerary).segment_total
 
     def test_quality_penalises_airport_change(self):
         gap = self._candidate(
-            [("CAI", "DOH"), ("DOH", "NRT"), ("HND", "SIN")] + [("SIN", "SIN")] * 9 + [("SIN", "CAI")]
+            [("CAI", "DOH"), ("DOH", "NRT"), ("HND", "SIN")]
+            + [("SIN", "SIN")] * 9
+            + [("SIN", "CAI")]
         )
         same = self._candidate(
-            [("CAI", "DOH"), ("DOH", "NRT"), ("NRT", "SIN")] + [("SIN", "SIN")] * 9 + [("SIN", "CAI")]
+            [("CAI", "DOH"), ("DOH", "NRT"), ("NRT", "SIN")]
+            + [("SIN", "SIN")] * 9
+            + [("SIN", "CAI")]
         )
         assert same.segment_count == 13
         s_gap = route_quality_score(ScoredCandidate(candidate=gap))

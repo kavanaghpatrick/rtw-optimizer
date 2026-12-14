@@ -39,7 +39,9 @@ class TestJetstar:
 
     def test_jq_under_other_marketing_code_violation(self):
         """Only QF codeshares on Jetstar are excepted, not e.g. BA-marketed."""
-        v = _violations([{"from": "SYD", "to": "MEL", "carrier": "BA", "operating_carrier": "JQ"}], "SYD")
+        v = _violations(
+            [{"from": "SYD", "to": "MEL", "carrier": "BA", "operating_carrier": "JQ"}], "SYD"
+        )
         assert len(v) == 1
 
 
@@ -55,24 +57,46 @@ class TestAllianceAirlines:
         assert len(_violations([{"from": "BNE", "to": "ROK", "carrier": "QQ"}], "BNE")) == 1
 
     def test_qq_under_other_marketing_code_violation(self):
-        v = _violations([{"from": "BNE", "to": "ROK", "carrier": "AA", "operating_carrier": "QQ"}], "BNE")
+        v = _violations(
+            [{"from": "BNE", "to": "ROK", "carrier": "AA", "operating_carrier": "QQ"}], "BNE"
+        )
         assert len(v) == 1
 
 
 class TestCodeshare4j:
     def test_qf_operated_by_ek_violation(self):
-        v = _violations([{"from": "SYD", "to": "DXB", "carrier": "QF", "operating_carrier": "EK"}], "SYD")
+        v = _violations(
+            [{"from": "SYD", "to": "DXB", "carrier": "QF", "operating_carrier": "EK"}], "SYD"
+        )
         assert len(v) == 1
         assert "EK" in v[0].message and "4(j)" in v[0].message
 
     def test_aa_operated_by_ei_violation(self):
-        assert len(_violations([{"from": "JFK", "to": "DUB", "carrier": "AA", "operating_carrier": "EI"}], "JFK")) == 1
+        assert (
+            len(
+                _violations(
+                    [{"from": "JFK", "to": "DUB", "carrier": "AA", "operating_carrier": "EI"}],
+                    "JFK",
+                )
+            )
+            == 1
+        )
 
     def test_qr_operated_by_la_violation(self):
-        assert len(_violations([{"from": "GRU", "to": "SCL", "carrier": "QR", "operating_carrier": "LA"}], "GRU")) == 1
+        assert (
+            len(
+                _violations(
+                    [{"from": "GRU", "to": "SCL", "carrier": "QR", "operating_carrier": "LA"}],
+                    "GRU",
+                )
+            )
+            == 1
+        )
 
     def test_operated_by_other_eligible_member_passes(self):
-        assert not _violations([{"from": "LHR", "to": "HEL", "carrier": "BA", "operating_carrier": "AY"}])
+        assert not _violations(
+            [{"from": "LHR", "to": "HEL", "carrier": "BA", "operating_carrier": "AY"}]
+        )
 
     def test_affiliate_operators_pass(self):
         """The 4(j) affiliated-airline table, operators with their own codes."""
@@ -95,11 +119,27 @@ class TestCodeshare4j:
 
     def test_mesa_no_longer_listed(self):
         """Mesa Airlines (YV) was in the 2023 table and is not in the 2026 one."""
-        assert len(_violations([{"from": "LAX", "to": "PHX", "carrier": "AA", "operating_carrier": "YV"}], "LAX")) == 1
+        assert (
+            len(
+                _violations(
+                    [{"from": "LAX", "to": "PHX", "carrier": "AA", "operating_carrier": "YV"}],
+                    "LAX",
+                )
+            )
+            == 1
+        )
 
     def test_sun_air_no_longer_listed(self):
         """SUN-AIR of Scandinavia (EZ) was in the 2023 table and is not in the 2026 one."""
-        assert len(_violations([{"from": "BLL", "to": "LHR", "carrier": "BA", "operating_carrier": "EZ"}], "BLL")) == 1
+        assert (
+            len(
+                _violations(
+                    [{"from": "BLL", "to": "LHR", "carrier": "BA", "operating_carrier": "EZ"}],
+                    "BLL",
+                )
+            )
+            == 1
+        )
 
     def test_affiliate_entered_as_marketing_code_passes(self):
         """'travel permitted on the following affiliated airlines'."""
@@ -131,10 +171,12 @@ class TestGroundTransport:
     """4(j): ground transportation operated by/for BA/QF may not be included."""
 
     def test_surface_under_ba_is_violation(self):
-        v = _violations([
-            {"from": "LHR", "to": "JFK", "carrier": "BA"},
-            {"from": "JFK", "to": "EWR", "carrier": "BA", "type": "surface"},
-        ])
+        v = _violations(
+            [
+                {"from": "LHR", "to": "JFK", "carrier": "BA"},
+                {"from": "JFK", "to": "EWR", "carrier": "BA", "type": "surface"},
+            ]
+        )
         assert len(v) == 1 and "ground transportation" in v[0].message
 
     def test_surface_operated_for_qf_is_violation(self):
@@ -144,10 +186,12 @@ class TestGroundTransport:
         assert len(v) == 1
 
     def test_plain_surface_passes(self):
-        assert not _violations([
-            {"from": "LHR", "to": "JFK", "carrier": "BA"},
-            {"from": "JFK", "to": "EWR", "type": "surface"},
-        ])
+        assert not _violations(
+            [
+                {"from": "LHR", "to": "JFK", "carrier": "BA"},
+                {"from": "JFK", "to": "EWR", "type": "surface"},
+            ]
+        )
 
 
 class TestQFWithinUSADeleted:

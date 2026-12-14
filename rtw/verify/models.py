@@ -2,7 +2,7 @@
 
 import datetime
 from enum import Enum
-from typing import Callable, Optional
+from typing import Callable
 
 from pydantic import BaseModel, Field
 
@@ -75,7 +75,8 @@ class DClassResult(BaseModel):
     def nonstop_flights(self) -> list[FlightAvailability]:
         """Nonstop flights (stops==0) matching the requested O&D with seats > 0."""
         return [
-            f for f in self.flights
+            f
+            for f in self.flights
             if f.stops == 0
             and f.seats > 0
             and f.origin == self.origin
@@ -132,10 +133,7 @@ class DClassResult(BaseModel):
     @property
     def available_connections(self) -> list[list[FlightAvailability]]:
         """Connection options where every leg has seats."""
-        return [
-            legs for legs in self.connection_options
-            if min(f.seats for f in legs) > 0
-        ]
+        return [legs for legs in self.connection_options if min(f.seats for f in legs) > 0]
 
     @property
     def connection_seats(self) -> int:
@@ -166,10 +164,7 @@ class DClassResult(BaseModel):
             if ns:
                 return f"{bc}{self.nonstop_seats} ({len(ns)} ns)"
             # Has flights but none are nonstop — flag with *
-            return (
-                f"{bc}{self.connection_seats}* "
-                f"({len(self.available_connections)} conn)"
-            )
+            return f"{bc}{self.connection_seats}* ({len(self.available_connections)} conn)"
         return f"{bc}{self.seats}"
 
     @property
@@ -221,11 +216,7 @@ class VerifyResult(BaseModel):
     @property
     def confirmed(self) -> int:
         """Count of flown segments with nonstop D-class available."""
-        return sum(
-            1
-            for s in self.flown_segments
-            if s.dclass and s.dclass.has_nonstop
-        )
+        return sum(1 for s in self.flown_segments if s.dclass and s.dclass.has_nonstop)
 
     @property
     def confirmed_any(self) -> int:
@@ -252,7 +243,8 @@ class VerifyResult(BaseModel):
     def connection_only_segments(self) -> list[SegmentVerification]:
         """Segments with D-class available only via connections (no nonstop)."""
         return [
-            s for s in self.flown_segments
+            s
+            for s in self.flown_segments
             if s.dclass
             and s.dclass.status not in (DClassStatus.ERROR, DClassStatus.UNKNOWN)
             and not s.dclass.has_nonstop
@@ -267,11 +259,9 @@ class VerifyResult(BaseModel):
         fare for the highest class used applies, without refund.
         """
         return [
-            s for s in self.flown_segments
-            if s.dclass
-            and not s.dclass.has_nonstop
-            and s.fallback
-            and s.fallback.has_nonstop
+            s
+            for s in self.flown_segments
+            if s.dclass and not s.dclass.has_nonstop and s.fallback and s.fallback.has_nonstop
         ]
 
     @property

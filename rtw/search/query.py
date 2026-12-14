@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import difflib
 from datetime import date
-from typing import Optional
 
 from pydantic import ValidationError
 
@@ -43,8 +42,6 @@ def parse_search_query(
 
     Raises ValueError with helpful messages for invalid inputs.
     """
-    errors: list[str] = []
-
     # Uppercase
     cities_upper = [c.upper() for c in cities]
     origin_upper = origin.upper()
@@ -96,8 +93,7 @@ def parse_search_query(
     warnings: list[str] = []
     if window_days < 30:
         warnings.append(
-            f"Date window is only {window_days} days. "
-            f"RTW trips typically need 30+ days."
+            f"Date window is only {window_days} days. RTW trips typically need 30+ days."
         )
 
     try:

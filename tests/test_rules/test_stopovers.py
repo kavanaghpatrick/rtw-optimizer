@@ -239,11 +239,41 @@ class TestOriginCountryStopoversAreLegal:
     def test_usa_origin_two_outbound_stopovers(self):
         report = self._validate(
             [
-                {"from": "JFK", "to": "ORD", "carrier": "AA", "date": "2027-03-01", "type": "stopover"},
-                {"from": "ORD", "to": "LAX", "carrier": "AA", "date": "2027-03-04", "type": "stopover"},
-                {"from": "LAX", "to": "HND", "carrier": "JL", "date": "2027-03-07", "type": "stopover"},
-                {"from": "HND", "to": "LHR", "carrier": "JL", "date": "2027-03-14", "type": "stopover"},
-                {"from": "LHR", "to": "JFK", "carrier": "BA", "date": "2027-03-20", "type": "final"},
+                {
+                    "from": "JFK",
+                    "to": "ORD",
+                    "carrier": "AA",
+                    "date": "2027-03-01",
+                    "type": "stopover",
+                },
+                {
+                    "from": "ORD",
+                    "to": "LAX",
+                    "carrier": "AA",
+                    "date": "2027-03-04",
+                    "type": "stopover",
+                },
+                {
+                    "from": "LAX",
+                    "to": "HND",
+                    "carrier": "JL",
+                    "date": "2027-03-07",
+                    "type": "stopover",
+                },
+                {
+                    "from": "HND",
+                    "to": "LHR",
+                    "carrier": "JL",
+                    "date": "2027-03-14",
+                    "type": "stopover",
+                },
+                {
+                    "from": "LHR",
+                    "to": "JFK",
+                    "carrier": "BA",
+                    "date": "2027-03-20",
+                    "type": "final",
+                },
             ],
             "JFK",
             "DONE3",
@@ -256,13 +286,55 @@ class TestOriginCountryStopoversAreLegal:
     def test_australia_origin_two_outbound_stopovers(self):
         report = self._validate(
             [
-                {"from": "SYD", "to": "MEL", "carrier": "QF", "date": "2027-03-01", "type": "stopover"},
-                {"from": "MEL", "to": "BNE", "carrier": "QF", "date": "2027-03-05", "type": "stopover"},
-                {"from": "BNE", "to": "LAX", "carrier": "QF", "date": "2027-03-09", "type": "stopover"},
-                {"from": "LAX", "to": "JFK", "carrier": "AA", "date": "2027-03-14", "type": "stopover"},
-                {"from": "JFK", "to": "LHR", "carrier": "BA", "date": "2027-03-19", "type": "stopover"},
-                {"from": "LHR", "to": "HKG", "carrier": "CX", "date": "2027-03-24", "type": "stopover"},
-                {"from": "HKG", "to": "SYD", "carrier": "CX", "date": "2027-03-29", "type": "final"},
+                {
+                    "from": "SYD",
+                    "to": "MEL",
+                    "carrier": "QF",
+                    "date": "2027-03-01",
+                    "type": "stopover",
+                },
+                {
+                    "from": "MEL",
+                    "to": "BNE",
+                    "carrier": "QF",
+                    "date": "2027-03-05",
+                    "type": "stopover",
+                },
+                {
+                    "from": "BNE",
+                    "to": "LAX",
+                    "carrier": "QF",
+                    "date": "2027-03-09",
+                    "type": "stopover",
+                },
+                {
+                    "from": "LAX",
+                    "to": "JFK",
+                    "carrier": "AA",
+                    "date": "2027-03-14",
+                    "type": "stopover",
+                },
+                {
+                    "from": "JFK",
+                    "to": "LHR",
+                    "carrier": "BA",
+                    "date": "2027-03-19",
+                    "type": "stopover",
+                },
+                {
+                    "from": "LHR",
+                    "to": "HKG",
+                    "carrier": "CX",
+                    "date": "2027-03-24",
+                    "type": "stopover",
+                },
+                {
+                    "from": "HKG",
+                    "to": "SYD",
+                    "carrier": "CX",
+                    "date": "2027-03-29",
+                    "type": "final",
+                },
             ],
             "SYD",
             "DONE4",
@@ -389,12 +461,24 @@ def _two(arr_date, arrives, offset, dep_date, departs, label="transit"):
     """OSL-LHR then LHR-DOH: the stay at LHR is what is measured."""
     return _make_itinerary(
         [
-            {"from": "OSL", "to": "LHR", "carrier": "BA", "date": arr_date,
-             "arrives": arrives, "arrival_day_offset": offset, "type": label},
-            {"from": "LHR", "to": "DOH", "carrier": "QR", "date": dep_date,
-             "departs": departs, "type": "stopover"},
-            {"from": "DOH", "to": "OSL", "carrier": "QR", "date": "2027-03-01",
-             "type": "final"},
+            {
+                "from": "OSL",
+                "to": "LHR",
+                "carrier": "BA",
+                "date": arr_date,
+                "arrives": arrives,
+                "arrival_day_offset": offset,
+                "type": label,
+            },
+            {
+                "from": "LHR",
+                "to": "DOH",
+                "carrier": "QR",
+                "date": dep_date,
+                "departs": departs,
+                "type": "stopover",
+            },
+            {"from": "DOH", "to": "OSL", "carrier": "QR", "date": "2027-03-01", "type": "final"},
         ],
         origin="OSL",
     )
@@ -424,7 +508,9 @@ class TestStayTiming:
     def test_overnight_offset(self):
         # Lands 01:30 the next day, leaves 21:50 seven days after the flight's date.
         itin = _two("2027-02-05", "01:30", 1, "2027-02-13", "21:50")
-        assert round(itin.stay_hours(0), 2) == round(7 * 24 + 20 + 20 / 60, 2)  # 6 Feb 01:30 -> 13 Feb 21:50
+        assert round(itin.stay_hours(0), 2) == round(
+            7 * 24 + 20 + 20 / 60, 2
+        )  # 6 Feb 01:30 -> 13 Feb 21:50
         assert itin.stay_over_24h(0) is True
 
     def test_date_line_minus_one(self):

@@ -69,20 +69,30 @@ class TestValidQueries:
 
     def test_cabin_follows_ticket_type(self):
         """Rule 3015 0 / 18(a): the fare basis fixes the class purchased (F01)."""
-        for tt, cabin in (("LONE4", "economy"), ("AONE3", "first"),
-                          ("DONE4", "business"), ("IONE3", "business")):
+        for tt, cabin in (
+            ("LONE4", "economy"),
+            ("AONE3", "first"),
+            ("DONE4", "business"),
+            ("IONE3", "business"),
+        ):
             q = parse_search_query(
-                cities=["LHR", "NRT", "JFK"], origin="SYD",
-                date_from=FUTURE, date_to=FUTURE_END, ticket_type=tt,
+                cities=["LHR", "NRT", "JFK"],
+                origin="SYD",
+                date_from=FUTURE,
+                date_to=FUTURE_END,
+                ticket_type=tt,
             )
             assert q.cabin.value == cabin, tt
 
     def test_cabin_conflicting_with_type_rejected(self):
         with pytest.raises(ValueError, match="conflicts with fare basis LONE4"):
             parse_search_query(
-                cities=["LHR", "NRT", "JFK"], origin="SYD",
-                date_from=FUTURE, date_to=FUTURE_END,
-                cabin="business", ticket_type="LONE4",
+                cities=["LHR", "NRT", "JFK"],
+                origin="SYD",
+                date_from=FUTURE,
+                date_to=FUTURE_END,
+                cabin="business",
+                ticket_type="LONE4",
             )
 
 

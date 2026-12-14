@@ -26,7 +26,6 @@ class (Y, B or H); the lower cabin's own code comes before it.
 """
 
 from pathlib import Path
-from typing import Optional
 
 import yaml
 
@@ -173,9 +172,10 @@ def get_middle_east_business_alternative(
 
     from rtw.continents import MIDDLE_EAST_COUNTRIES, get_country
 
-    if get_country(from_airport) in MIDDLE_EAST_COUNTRIES and get_country(
-        to_airport
-    ) in MIDDLE_EAST_COUNTRIES:
+    if (
+        get_country(from_airport) in MIDDLE_EAST_COUNTRIES
+        and get_country(to_airport) in MIDDLE_EAST_COUNTRIES
+    ):
         return alt
     return None
 
@@ -227,9 +227,7 @@ def affiliate_parents(operator: str | None) -> frozenset[str]:
     return _CODESHARE_AFFILIATES.get(operator.upper(), frozenset()) & eligible_codes()
 
 
-def codeshare_permitted(
-    marketing: str | None, operating: str | None = None
-) -> tuple[bool, str]:
+def codeshare_permitted(marketing: str | None, operating: str | None = None) -> tuple[bool, str]:
     """Whether a marketing/operating pair is allowed under Rule 3015 4(j).
 
     Returns ``(permitted, reason)``. ``reason`` explains a refusal, or names

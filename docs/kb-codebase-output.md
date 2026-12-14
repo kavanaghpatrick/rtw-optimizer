@@ -220,7 +220,7 @@ Not part of the formatter layer. Renders booking-class verification results ("Bo
 
 ## Test Coverage
 
-**File**: `tests/test_output.py` (568 lines)
+**File**: `tests/test_output.py`
 
 | Test Class | What It Covers |
 |------------|----------------|

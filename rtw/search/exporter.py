@@ -93,7 +93,9 @@ def export_itinerary(
 
     fc = scored.fare_comparison
     if fc is not None and fc.base_fare_usd > 0:
-        header += f"# RTW Fare: ${fc.base_fare_usd:,.0f} ({query.origin}/{query.ticket_type.value})\n"
+        header += (
+            f"# RTW Fare: ${fc.base_fare_usd:,.0f} ({query.origin}/{query.ticket_type.value})\n"
+        )
         if fc.segments_priced > 0:
             incomplete = " (incomplete)" if not fc.is_complete else ""
             header += (

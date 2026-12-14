@@ -179,17 +179,9 @@ def find_airport_gaps(segments) -> list[tuple[int, int]]:
     ]
 
 
-def find_same_city_gaps(segments) -> list[tuple[int, int]]:
-    """The airport gaps where both airports are in one city (e.g. NRT -> HND)."""
-    return [
-        (i, j)
-        for i, j in find_airport_gaps(segments)
-        if are_same_city(segments[i].to_airport, segments[j].from_airport)
-    ]
-
-
-def _leg(from_apt: str, to_apt: str, *, surface: bool, index: int | None,
-         after: int, od: bool = False) -> JourneyLeg:
+def _leg(
+    from_apt: str, to_apt: str, *, surface: bool, index: int | None, after: int, od: bool = False
+) -> JourneyLeg:
     return JourneyLeg(
         from_airport=from_apt,
         to_airport=to_apt,
@@ -217,25 +209,35 @@ def build_legs(itinerary: Itinerary) -> list[JourneyLeg]:
     legs: list[JourneyLeg] = []
 
     if segs and not are_same_city(origin, segs[0].from_airport):
-        legs.append(_leg(origin, segs[0].from_airport, surface=True, index=None,
-                         after=-1, od=True))
+        legs.append(_leg(origin, segs[0].from_airport, surface=True, index=None, after=-1, od=True))
 
     for i, seg in enumerate(segs):
         if i > 0 and segs[i - 1].to_airport != seg.from_airport:
-            legs.append(_leg(segs[i - 1].to_airport, seg.from_airport, surface=True,
-                             index=None, after=i - 1))
+            legs.append(
+                _leg(
+                    segs[i - 1].to_airport, seg.from_airport, surface=True, index=None, after=i - 1
+                )
+            )
         od = seg.is_surface and (
-            (i == 0 and are_same_city(seg.from_airport, origin)
-             and not are_same_city(seg.to_airport, origin))
-            or (i == last and are_same_city(seg.to_airport, origin)
-                and not are_same_city(seg.from_airport, origin))
+            (
+                i == 0
+                and are_same_city(seg.from_airport, origin)
+                and not are_same_city(seg.to_airport, origin)
+            )
+            or (
+                i == last
+                and are_same_city(seg.to_airport, origin)
+                and not are_same_city(seg.from_airport, origin)
+            )
         )
-        legs.append(_leg(seg.from_airport, seg.to_airport, surface=seg.is_surface,
-                         index=i, after=i, od=od))
+        legs.append(
+            _leg(seg.from_airport, seg.to_airport, surface=seg.is_surface, index=i, after=i, od=od)
+        )
 
     if segs and not are_same_city(segs[-1].to_airport, origin):
-        legs.append(_leg(segs[-1].to_airport, origin, surface=True, index=None,
-                         after=last, od=True))
+        legs.append(
+            _leg(segs[-1].to_airport, origin, surface=True, index=None, after=last, od=True)
+        )
     return legs
 
 
@@ -264,9 +266,7 @@ def build_context(itinerary: Itinerary) -> ValidationContext:
     if ctx.origin_continent:
         ctx.origin_tc = CONTINENT_TO_TC[ctx.origin_continent]
     else:
-        ctx.unknown_continent_airports.setdefault(
-            itinerary.ticket.origin.upper(), []
-        ).append(-1)
+        ctx.unknown_continent_airports.setdefault(itinerary.ticket.origin.upper(), []).append(-1)
 
     # Per listed segment. The segment is assigned to its arrival continent; if
     # that is unknown it stays unassigned rather than borrowing the departure
@@ -292,7 +292,8 @@ def build_context(itinerary: Itinerary) -> ValidationContext:
     ctx.implicit_surface_count = sum(1 for leg in ctx.legs if not leg.is_listed)
     ctx.airport_gaps = find_airport_gaps(segs)
     ctx.same_city_pairs = [
-        (i, j) for i, j in ctx.airport_gaps
+        (i, j)
+        for i, j in ctx.airport_gaps
         if are_same_city(segs[i].to_airport, segs[j].from_airport)
     ]
     ctx.od_surfaces = [leg for leg in ctx.legs if leg.origin_destination]
@@ -301,8 +302,12 @@ def build_context(itinerary: Itinerary) -> ValidationContext:
     # Free flight segments within each continent (4(h)): flights only.
     per: dict[Continent, int] = {}
     for leg in ctx.legs:
-        if (leg.is_listed and leg.is_flight and leg.from_continent is not None
-                and leg.from_continent == leg.to_continent):
+        if (
+            leg.is_listed
+            and leg.is_flight
+            and leg.from_continent is not None
+            and leg.from_continent == leg.to_continent
+        ):
             per[leg.from_continent] = per.get(leg.from_continent, 0) + 1
     ctx.segments_per_continent = per
 
@@ -388,8 +393,7 @@ def _detect_implicit_continents(ctx: ValidationContext, itinerary: Itinerary) ->
     number), a listed surface sector, or an unlisted change of airport.
     """
     legs = [
-        leg for leg in ctx.travelled_legs
-        if {leg.from_continent, leg.to_continent} == _SWP_EU_ME
+        leg for leg in ctx.travelled_legs if {leg.from_continent, leg.to_continent} == _SWP_EU_ME
     ]
     ctx.implied_asia_legs = legs
     listed = [leg.segment_index for leg in legs if leg.is_listed]

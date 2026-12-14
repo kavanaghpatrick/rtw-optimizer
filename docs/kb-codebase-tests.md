@@ -1,19 +1,19 @@
 # Test Suite Analysis
 
-Last updated: 2026-12-13
+Last updated: 2026-12-14
 
 ## Summary
 
 | Metric | Value |
 |--------|-------|
-| Total tests | 2,199 collected |
-| Test files | 76 (`test_*.py`) |
+| Total tests | 2,203 collected |
+| Test files | 72 (`test_*.py`) |
 | Lines of test code | about 22,000 |
-| Fixture YAML files | 45 in `tests/fixtures/`, plus 91 conformance cases in `tests/conformance/cases/` |
+| Fixture YAML files | 35 in `tests/fixtures/`, plus 95 conformance cases in `tests/conformance/cases/` |
 | Test subdirectories | 7 (`conformance/`, `test_rules/`, `test_scraper/`, `test_search/`, `test_verify/`, `test_nonstop/`, `fixtures/`) |
 | Framework | pytest 8+ with Hypothesis (property-based), pytest-asyncio |
 | Runner command | `uv run pytest` |
-| Rule 3015 quality gate | `uv run pytest tests/conformance -q` (116 tests, under a second) |
+| Rule 3015 quality gate | `uv run pytest tests/conformance -q` (120 tests, under a second) |
 
 ## Rule 3015 conformance suite (`tests/conformance/`)
 
@@ -21,7 +21,7 @@ This is the quality gate for the fare rule. It needs no network and runs in unde
 
 | Test File | Tests | Purpose |
 |-----------|------:|---------|
-| `test_conformance.py` | 92 | One test per expectation in `expect_<lane>.yaml` (91 cases), plus a format check. Each case is a small itinerary in `cases/<lane>/` named for one clause of the 27 FEB 2026 filing. A `valid` case must have no VIOLATION at all; a `violation` case must fire exactly the listed `rule_ids`. Optional `warnings` and `continent_count` are checked too. |
+| `test_conformance.py` | 96 | One test per expectation in `expect_<lane>.yaml` (95 cases), plus a format check. Each case is a small itinerary in `cases/<lane>/` named for one clause of the 27 FEB 2026 filing. A `valid` case must have no VIOLATION at all; a `violation` case must fire exactly the listed `rule_ids`. Optional `warnings` and `continent_count` are checked too. |
 | `test_traceability.py` | 24 | Ties the filing, the spec (`rtw/data/rule3015_2026.yaml`), the rules, the cases and the docs together (see below). |
 
 What `test_traceability.py` checks:
@@ -32,7 +32,7 @@ What `test_traceability.py` checks:
 4. Every enforced clause has at least one valid and one violation case, and every violation case is caught by a rule of its clause.
 5. No code, test, data file or doc uses legacy citations (section signs, "SS" numbering), cites a paragraph the filing does not have, or repeats any of the spec's superseded phrases. A line may mention old wording only if it also says "superseded", "pre-2026", "2023" or "not in the filing".
 
-Cases per enforced clause (valid / violation): 0 (7/4), 4(a) (2/1), 4(b) (1/1), 4(c) (5/4), 4(d) (1/2), 4(e) (2/2), 4(f) (2/1), 4(g) (3/3), 4(h) (4/4), 4(i) (1/1), 4(j) (4/4), 4(k) (3/2), 4(l) (1/1), 6 (3/1), 7 (2/1), 8 (6/4), 15 (3/4). There is also one informational case for 18(a).
+Cases per enforced clause (valid / violation): 0 (7/4), 4(a) (2/1), 4(b) (1/1), 4(c) (5/4), 4(d) (1/2), 4(e) (2/2), 4(f) (2/1), 4(g) (3/3), 4(h) (4/4), 4(i) (1/1), 4(j) (4/4), 4(k) (3/2), 4(l) (1/1), 6 (3/1), 7 (2/1), 8 (8/6), 15 (3/4). There is also one informational case for 18(a).
 
 To add or change a rule: change the code, update the clause's `rule_ids` in the spec, and add a valid and a violation case with an expectation entry.
 
@@ -46,19 +46,17 @@ Tests mirror the source module structure. Top-level test files cover top-level `
 |-----------|--------------|------:|---------|
 | `test_validator.py` | `rtw/validator.py` | 22 | Rule discovery, context building, full validation pipeline |
 | `test_models.py` | `rtw/models.py` | 56 | Model creation and validation, cabin must match the fare basis, IONE3 |
-| `test_cost.py` | `rtw/cost.py` | 64 | FareSource (fares.db + overrides), YQ surcharges, origin and plating comparison |
+| `test_cost.py` | `rtw/cost.py` | 66 | FareSource (fares.db + overrides), YQ surcharges, origin and plating comparison |
 | `test_ntp.py` | `rtw/ntp.py` | 52 | BA tier points by marketing carrier and booking class |
 | `test_value.py` | `rtw/value.py` | 7 | Per-segment value rating |
-| `test_booking.py` | `rtw/booking.py` | 73 | Phone script, GDS commands, 5(b) booking codes and downgrade order |
-| `test_output.py` | `rtw/output/` | 65 | Rich, plain and JSON formatters |
+| `test_booking.py` | `rtw/booking.py` | 75 | Phone script, GDS commands, 5(b) booking codes and downgrade order |
+| `test_output.py` | `rtw/output/` | 69 | Rich, plain and JSON formatters |
 | `test_continents_country.py` | `rtw/continents.py` | 33 | Airport-to-continent mapping, country helpers, zones |
 | `test_continents_coverage.py` | `rtw/continents.py`, `rtw/data/continents.yaml` | 278 | Every country and boundary airport lands in the right Rule 3015 0 continent |
 | `test_distance.py` | `rtw/distance.py` | 9 | Great-circle distance |
 | `test_airports.py` | `rtw/airports.py` | 6 | Airport data loader |
-| `test_carriers.py` | `rtw/carriers.py`, `rtw/data/carriers.yaml` | 92 | Carrier data, 5(b) booking codes and fallbacks, 4(j) affiliates |
+| `test_carriers.py` | `rtw/carriers.py`, `rtw/data/carriers.yaml` | 95 | Carrier data, 5(b) booking codes and fallbacks, 4(j) affiliates |
 | `test_codeshare.py` | `rtw/codeshare.py` | 19 | Codeshare tier-point earning checker |
-| `test_verify_models.py` | `rtw/verify/models.py` | 23 | Verify data models |
-| `test_fare_comparison.py` | `rtw/search/fare_comparison.py` | 35 | RTW fare vs sum of segment prices |
 
 ### CLI tests (`tests/*.py`)
 
@@ -88,14 +86,14 @@ Tests mirror the source module structure. Top-level test files cover top-level `
 | `test_via_counting.py` | `validator.py` | 10 | Via stops add continents but not segments |
 | `test_direction.py` | `rules/direction.py` | 20 | direction_of_travel (4(b)), ocean_crossings (4(a)) |
 | `test_direction_citypair.py` | `rules/direction.py` | 9 | city_pair_direction (4(i)) |
-| `test_stopovers.py` | `rules/stopovers.py` | 25 | minimum_stopovers, origin_continent_stopovers (8) |
+| `test_stopovers.py` | `rules/stopovers.py` | 38 | minimum_stopovers, origin_continent_stopovers (8) |
 | `test_surface.py` | `rules/surface.py`, `rules/origin.py` | 7 | same_city_resolution (4(h)), the 4(c) split into origin-destination surface and flown journey |
 | `test_surface_first_segment.py` | `rules/origin.py` and others | 4 | A leading surface sector is the 4(c) origin-destination sector, not a violation in itself |
 | `test_surface_transoceanic.py` | `rules/surface.py` | 14 | transoceanic_surface (4(g)), including unlisted airport changes |
 | `test_geography.py` | `rules/geography.py` | 34 | hawaii_alaska (4(b), 4(k)), transcontinental_us (4(k)), implicit_asia (0) |
 | `test_geography_au.py` | `rules/geography.py` | 13 | transcontinental_au (4(l)) |
 | `test_implicit_asia.py` | `validator.py`, `rules/geography.py` | 16 | Implied Asia (0), by flight or by surface |
-| `test_carriers.py` | `rules/carriers.py`, `rules/validity.py` | 26 | eligible_carriers, qr_not_first (practice), continent_count, return_to_origin, ticket_validity |
+| `test_carriers.py` | `rules/carriers.py`, `rules/validity.py` | 20 | eligible_carriers, qr_not_first (practice), continent_count |
 | `test_codeshare.py` | `rules/carriers.py` | 23 | eligible_carriers 4(j) codeshare and affiliate handling |
 | `test_sales.py` | `rules/sales.py` | 38 | ticket_stock, qf_jq_codeshare, cuba_restriction (15) |
 | `test_open_jaw.py` | `rules/validity.py` | 30 | return_to_origin (4(c)): open jaws and leading/trailing surface |
@@ -104,19 +102,19 @@ Tests mirror the source module structure. Top-level test files cover top-level `
 | `test_intercontinental.py` | `rules/intercontinental.py` | 44 | intercontinental_limit, eu_me_africa_zone (4(e)) |
 | `test_country.py` | `rules/country.py` | 26 | origin_country_intl_limit (4(f)), via_origin (4(d)) |
 | `test_continent_coverage.py` | `rules/continent_coverage.py` | 7 | unknown_continent (0) |
-| `test_married.py` | (none) | 1 | Confirms no married-segment rule is registered |
 | `test_framework.py` | `rules/base.py` | 21 | Rule registry and continent classifier |
-| `test_fixture_validation.py` | (cross-cutting) | 17 | Challenge and rule fixtures through the full validator |
+| `test_fixture_validation.py` | (cross-cutting) | 18 | Challenge and rule fixtures through the full validator |
 
 ### Scraper tests (`tests/test_scraper/`)
 
 | Test File | Tests | Purpose |
 |-----------|------:|---------|
-| `test_serpapi_flights.py` | 67 | SerpAPI Google Flights integration |
-| `test_google_flights.py` | 74 | Google Flights backends |
+| `test_serpapi_flights.py` | 65 | SerpAPI Google Flights integration |
+| `test_google_flights.py` | 73 | Google Flights backends |
 | `test_batch.py` | 8 | Async batch scraping |
 | `test_cache.py` | 11 | Scrape result caching |
-| `test_expertflyer.py` | 15 | ExpertFlyer scraper |
+| `test_expertflyer.py` | 12 | ExpertFlyer scraper |
+| `test_expertflyer_parser.py` | 11 | ExpertFlyer HTML parser against a captured results page |
 
 ### Search tests (`tests/test_search/`)
 
@@ -131,16 +129,15 @@ Tests mirror the source module structure. Top-level test files cover top-level `
 | `test_hubs.py` | 14 | Hub data |
 | `test_integration.py` | 11 | Search pipeline end to end |
 | `test_exporter.py` | 9 | Result export |
+| `test_fare_comparison.py` | 35 | RTW fare vs sum of segment prices |
 
 ### Verify tests (`tests/test_verify/`)
 
 | Test File | Tests | Purpose |
 |-----------|------:|---------|
-| `test_models.py` | 34 | Verify data models |
+| `test_models.py` | 57 | Verify data models |
 | `test_verifier.py` | 38 | Orchestrator, including 5(b) lower-class scans |
-| `test_parser.py` | 14 | ExpertFlyer HTML parser |
 | `test_state.py` | 8 | Verification state |
-| `test_session.py` | 6 | Session handling |
 | `test_integration.py` | 5 | End-to-end verification |
 
 ### Nonstop tests (`tests/test_nonstop/`)
@@ -157,13 +154,12 @@ Tests mirror the source module structure. Top-level test files cover top-level `
 | `test_integration.py` | 53 | Full pipeline: validate + cost + NTP + value + booking against the V3 fixture |
 | `test_new_fixtures.py` | 26 | Real-world FlyerTalk and oneworld itineraries |
 | `test_fuzz.py` | 9 | Hypothesis fuzzing: no rule crashes on any input |
-| `test_smoke.py` | 3 | Basic sanity checks |
 
 ## Fixture patterns
 
 ### YAML fixtures (`tests/fixtures/`)
 
-45 YAML files of real and synthetic itineraries, plus one captured ExpertFlyer HTML page. Their header comments cite the Rule 3015 clause they exercise.
+35 YAML files of real and synthetic itineraries, plus one captured ExpertFlyer HTML page. Their header comments cite the Rule 3015 clause they exercise.
 
 Valid reference routings:
 - `valid_v3.yaml`: CAI DONE4, 16 segments, two passengers
@@ -203,7 +199,12 @@ From CLAUDE.md: "NEVER use mocks for API responses -- tests use real data from t
 
 Mocked: credentials (keyring), external calls (fast-flights, SerpAPI, ExpertFlyer, HTTP), environment variables, rate limiters. 18 test files use mocks or monkeypatch; the heaviest are `test_nonstop/test_checker.py`, `test_scraper/test_serpapi_flights.py`, `test_search/test_cli.py` and `test_search/test_availability.py`.
 
-Never mocked: the validation rules (all 31 run on real data), cost estimation (real `fares.db`), NTP, models, continent and country classification, and HTML parsing (real captured pages).
+Never mocked: the validation rules (all 31 run on real data), cost estimation (real `fares.db`), NTP, models, continent and country classification, and ExpertFlyer HTML parsing (a real captured page).
+
+Known gaps against the policy, left for a later fix:
+- `test_scraper/test_serpapi_flights.py` parses hand-written SerpAPI JSON rather than a captured real response.
+- `test_scraper/test_google_flights.py` builds mocked Playwright elements with invented card text rather than loading a captured Google Flights page.
+- `test_search/test_cli.py` patches the project's own query parser and candidate generator, although those tests could run the real pipeline offline.
 
 ### Property-based testing (Hypothesis)
 
@@ -211,11 +212,10 @@ Never mocked: the validation rules (all 31 run on real data), cost estimation (r
 
 ### Test markers
 
-- `@pytest.mark.slow`: 6 uses (fuzz depth, scraper integration)
-- `@pytest.mark.integration`: 3 uses (live ExpertFlyer, SerpAPI)
-- `@pytest.mark.live`: 1 use (live Google Flights)
+- `@pytest.mark.slow`: 4 uses (fuzz depth, search generation)
+- `@pytest.mark.integration`: 1 use (live ExpertFlyer, also needs `RTW_LIVE=1`)
 - `@pytest.mark.asyncio`: 4 uses (batch scraping)
-- `@pytest.mark.parametrize`: 47 uses
+- `@pytest.mark.parametrize`: 48 uses
 
 Skip slow tests: `uv run pytest -m "not slow" -x`.
 
@@ -226,11 +226,11 @@ Skip slow tests: `uv run pytest -m "not slow" -x`.
 | `test_integration.py` (53) | Full pipeline against the V3 fixture |
 | `test_cli_e2e.py` (33) | CLI end to end against real fixtures |
 | `test_new_fixtures.py` (26) | Real-world itineraries through full validation |
-| `test_rules/test_fixture_validation.py` (17) | Challenge fixtures through the full validator |
-| `conformance/test_conformance.py` (92) | One itinerary per Rule 3015 clause case |
+| `test_rules/test_fixture_validation.py` (18) | Challenge fixtures through the full validator |
+| `conformance/test_conformance.py` (96) | One itinerary per Rule 3015 clause case |
 | `test_search/test_integration.py` (11) | Search pipeline |
 | `test_verify/test_integration.py` (5) | Verify pipeline |
 
 ## Test execution
 
-`uv run pytest --collect-only -q` collects 2,199 tests in under a second. The full suite runs in about 16 seconds (13 Dec 2026). The conformance gate alone runs in under a second.
+`uv run pytest --collect-only -q` collects 2,203 tests in under a second (14 Dec 2026). The full suite ran in about 16 seconds on 13 Dec 2026. The conformance gate alone runs in under a second.

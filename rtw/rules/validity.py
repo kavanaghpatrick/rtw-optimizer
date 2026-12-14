@@ -52,8 +52,7 @@ class ReturnToOriginRule:
             return [
                 self._result(
                     False,
-                    "No flights in the itinerary, so there is no fare to originate "
-                    "and terminate.",
+                    "No flights in the itinerary, so there is no fare to originate and terminate.",
                     severity=Severity.VIOLATION,
                 )
             ]
@@ -132,8 +131,10 @@ class ContinentCountRule:
             if actual > expected:
                 # The fare is priced on continents visited, so an
                 # under-labelled ticket is under-priced and cannot be issued.
-                must = f"this must be ticketed as {suggested}" if suggested else (
-                    "no oneworld Explorer fare covers this routing"
+                must = (
+                    f"this must be ticketed as {suggested}"
+                    if suggested
+                    else ("no oneworld Explorer fare covers this routing")
                 )
                 return [
                     RuleResult(
@@ -208,20 +209,16 @@ class MinimumStayRule:
 
     def check(self, itinerary, context) -> list[RuleResult]:
         if context.origin_tc != TariffConference.TC1:
-            return [
-                self._result(True, "No minimum stay: the fare does not originate in TC1.")
-            ]
+            return [self._result(True, "No minimum stay: the fare does not originate in TC1.")]
 
         segs = itinerary.segments
-        intl = [i for i in journey_ends(segs).core() if is_international(
-            segs[i].from_airport, segs[i].to_airport
-        )]
+        intl = [
+            i
+            for i in journey_ends(segs).core()
+            if is_international(segs[i].from_airport, segs[i].to_airport)
+        ]
         if not intl:
-            return [
-                self._result(
-                    True, "No international sectors found.", severity=Severity.INFO
-                )
-            ]
+            return [self._result(True, "No international sectors found.", severity=Severity.INFO)]
 
         first, last = segs[intl[0]], segs[intl[-1]]
         if first.date is None or last.date is None:
@@ -307,8 +304,7 @@ class TicketValidityRule:
             ]
 
         stopovers = [
-            i for i in ends.core()
-            if i != ends.last_flown and itinerary.is_effective_stopover(i)
+            i for i in ends.core() if i != ends.last_flown and itinerary.is_effective_stopover(i)
         ]
         if not stopovers:
             return [
@@ -423,9 +419,7 @@ class DateSequenceRule:
     rule_reference = "Practice: AA Conditions of Carriage (impossible trips)"
 
     def check(self, itinerary, context) -> list[RuleResult]:
-        dated_segments = [
-            (i, s) for i, s in enumerate(itinerary.segments) if s.date is not None
-        ]
+        dated_segments = [(i, s) for i, s in enumerate(itinerary.segments) if s.date is not None]
 
         if len(dated_segments) < 2:
             return [
@@ -444,9 +438,7 @@ class DateSequenceRule:
             idx_a, seg_a = dated_segments[j]
             idx_b, seg_b = dated_segments[j + 1]
             if seg_b.date < seg_a.date:
-                violations.append(
-                    (idx_a, idx_b, seg_a.date, seg_b.date)
-                )
+                violations.append((idx_a, idx_b, seg_a.date, seg_b.date))
 
         if violations:
             results = []

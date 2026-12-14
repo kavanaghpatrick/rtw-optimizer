@@ -1,15 +1,15 @@
 # LHR Island RTW — DONE4, EF-VERIFIED (2026-05-31 scan campaign)
 # Every leg below was live-scanned on ExpertFlyer on the exact date shown. No scraper
-# artifacts in any trusted result (verbose logs: /tmp/ef_phase{1,2,3}.log).
+# artifacts in any trusted result.
 #
-# What the scans changed vs the v3 draft:
-#   * KILLED the fictional FJ inter-island chain (APW-TBU/TBU-VLI/VLI-SYD) — EF showed
-#     nonstop D0 with availability ONLY via connection: those directs don't exist (hub-spoke from NAN).
-#   * REPLACED the UL EF-blind CMB-SIN (D0/0-conn, real route EF can't see) with MH via KUL
-#     (CMB-KUL D6 + KUL-SIN D9 — both EF-green).
-#   * Pacific path is the REAL funnel NAN->SYD (FJ911 D9) then SYD->HNL (QF103) — confirmed green,
-#     NOT the dead NAN-HNL 8-seat 737.
-#   * Every fragile leg sits on a scanned operating day (the original Tue-09-15 bug is gone).
+# Routing notes from the scans:
+#   * Fiji has no inter-island nonstops to Tonga or Vanuatu (APW-TBU, TBU-VLI, VLI-SYD): EF showed
+#     D0 nonstop and seats only via connections, because FJ runs hub-and-spoke from NAN.
+#   * CMB-SIN on UL is invisible to EF (D0, no connections, though the route is real), so this
+#     route goes via KUL on MH instead (CMB-KUL D6 + KUL-SIN D9, both EF-green).
+#   * The Pacific crossing uses the real funnel NAN->SYD (FJ911 D9) then SYD->HNL (QF103), both
+#     green, not the dead NAN-HNL 8-seat 737.
+#   * Every fragile leg sits on a scanned operating day.
 #
 # Beach islands: Maldives, Sri Lanka, Fiji, Hawaii (the big 3 crossings all EF-green). +KL, Singapore, Sydney.
 # Continents: EU_ME(LHR) + Asia(MLE,CMB,KUL,SIN) + SWP(NAN,SYD) + N.America(HNL,LAX) = 4 = DONE4.

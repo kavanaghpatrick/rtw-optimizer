@@ -88,9 +88,7 @@ class DClassVerifier:
         """
         if self._booking_class_override is not None:
             return self._booking_class_override
-        return fare_booking_class(
-            seg.carrier or "", self.fare, seg.origin, seg.destination
-        ) or "D"
+        return fare_booking_class(seg.carrier or "", self.fare, seg.origin, seg.destination) or "D"
 
     def _fallback_plan(self, seg: SegmentVerification) -> list[tuple[str, str]]:
         """Lower classes to scan when the fare's class is sold out.
@@ -100,17 +98,13 @@ class DClassVerifier:
         classes nest (L inside B inside Y), so the last one answers whether
         any permitted economy seat is left with a single query.
         """
-        chain = downgrade_classes(
-            seg.carrier, self.fare, seg.origin, seg.destination
-        )
+        chain = downgrade_classes(seg.carrier, self.fare, seg.origin, seg.destination)
         plan = [step for step in chain if step[1] == BUSINESS_CABIN][:1]
         if chain and chain[-1] not in plan:
             plan.append(chain[-1])
         return plan
 
-    def _cache_key(
-        self, seg: SegmentVerification, booking_class: Optional[str] = None
-    ) -> str:
+    def _cache_key(self, seg: SegmentVerification, booking_class: Optional[str] = None) -> str:
         """Build cache key for a segment + booking class.
 
         Defaults to the segment's resolved primary class; pass an explicit
@@ -216,9 +210,7 @@ class DClassVerifier:
             error_message="Scraper returned None (no session?)",
         )
 
-    def _should_scan_fallback(
-        self, seg: SegmentVerification, primary: DClassResult
-    ) -> bool:
+    def _should_scan_fallback(self, seg: SegmentVerification, primary: DClassResult) -> bool:
         """Whether to scan the lower classes after the primary result.
 
         Only when fallback is enabled, no explicit override is in force, the
@@ -347,9 +339,7 @@ class DClassVerifier:
                 dclass = self._scan_class(seg, seg_bc, no_cache)
                 verified.dclass = dclass
                 # Check for married segment pattern on the primary result
-                verified.married_segment_note = self._check_married_pattern(
-                    seg, dclass
-                )
+                verified.married_segment_note = self._check_married_pattern(seg, dclass)
 
                 # Primary sold out → scan the lower classes Rule 3015 5(b)
                 # allows, best first; stop at the first with nonstop seats.

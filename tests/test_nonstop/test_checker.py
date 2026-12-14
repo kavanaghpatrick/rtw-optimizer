@@ -3,10 +3,8 @@
 import datetime
 from unittest.mock import MagicMock, patch
 
-import pytest
 
 from rtw.nonstop.checker import NonstopChecker, _carrier_name
-from rtw.nonstop.models import NonstopAlternative, NonstopResult
 from rtw.scraper.serpapi_flights import (
     SerpAPIAuthError,
     SerpAPIFlight,
@@ -101,10 +99,12 @@ class TestCacheKey:
 class TestCheck:
     @patch("rtw.nonstop.checker.search_serpapi_all")
     def test_nonstop_found(self, mock_search):
-        mock_search.return_value = _make_response([
-            _nonstop_flight(),
-            _nonstop_flight(number="AY 1336", price=749.0),
-        ])
+        mock_search.return_value = _make_response(
+            [
+                _nonstop_flight(),
+                _nonstop_flight(number="AY 1336", price=749.0),
+            ]
+        )
         checker = NonstopChecker()
         result = checker.check("LHR", "HEL", "AY", TEST_DATE)
         assert result.has_nonstop is True
@@ -283,10 +283,14 @@ class TestCheckWithAlternatives:
             # carrier check (AY)
             _make_response([_nonstop_flight()]),
             # oneworld check (returns AY + BA)
-            _make_response([
-                _nonstop_flight(carrier="AY", name="Finnair"),
-                _nonstop_flight(carrier="BA", name="British Airways", number="BA 798", price=950.0),
-            ]),
+            _make_response(
+                [
+                    _nonstop_flight(carrier="AY", name="Finnair"),
+                    _nonstop_flight(
+                        carrier="BA", name="British Airways", number="BA 798", price=950.0
+                    ),
+                ]
+            ),
         ]
         checker = NonstopChecker()
         result = checker.check_with_alternatives("LHR", "HEL", "AY", TEST_DATE)
@@ -298,10 +302,12 @@ class TestCheckWithAlternatives:
     def test_alternatives_sorted_nonstop_first(self, mock_search):
         mock_search.side_effect = [
             _make_response([_nonstop_flight()]),
-            _make_response([
-                _nonstop_flight(carrier="BA", name="British Airways"),
-                _nonstop_flight(carrier="CX", name="Cathay Pacific"),
-            ]),
+            _make_response(
+                [
+                    _nonstop_flight(carrier="BA", name="British Airways"),
+                    _nonstop_flight(carrier="CX", name="Cathay Pacific"),
+                ]
+            ),
         ]
         checker = NonstopChecker()
         result = checker.check_with_alternatives("LHR", "HEL", "AY", TEST_DATE)
@@ -359,7 +365,9 @@ class TestCheckBatch:
         checker = NonstopChecker()
         calls = []
         segments = [("LHR", "HEL", "AY"), ("HEL", "DOH", "QR")]
-        checker.check_batch(segments, TEST_DATE, progress_cb=lambda c, t, l: calls.append((c, t, l)))
+        checker.check_batch(
+            segments, TEST_DATE, progress_cb=lambda c, t, label: calls.append((c, t, label))
+        )
         assert len(calls) == 2
         assert calls[0] == (1, 2, "LHR-HEL AY")
         assert calls[1] == (2, 2, "HEL-DOH QR")
@@ -369,10 +377,10 @@ class TestCheckBatch:
         # First segment: nonstop found (2 calls: carrier + oneworld)
         # Second segment: no nonstop (2 calls: carrier + oneworld)
         mock_search.side_effect = [
-            _make_response([_nonstop_flight()]),      # AY carrier check
-            _make_response([_nonstop_flight()]),      # AY oneworld check
-            _make_response([]),                        # QR carrier check
-            _make_response([]),                        # QR oneworld check (empty)
+            _make_response([_nonstop_flight()]),  # AY carrier check
+            _make_response([_nonstop_flight()]),  # AY oneworld check
+            _make_response([]),  # QR carrier check
+            _make_response([]),  # QR oneworld check (empty)
         ]
         checker = NonstopChecker()
         result = checker.check_batch(
@@ -466,11 +474,13 @@ class TestCheckHubConnections:
 class TestOneWorldAlternatives:
     @patch("rtw.nonstop.checker.search_serpapi_all")
     def test_groups_by_carrier(self, mock_search):
-        mock_search.return_value = _make_response([
-            _nonstop_flight(carrier="AY", name="Finnair", number="AY 1334"),
-            _nonstop_flight(carrier="AY", name="Finnair", number="AY 1336"),
-            _nonstop_flight(carrier="BA", name="British Airways", number="BA 798"),
-        ])
+        mock_search.return_value = _make_response(
+            [
+                _nonstop_flight(carrier="AY", name="Finnair", number="AY 1334"),
+                _nonstop_flight(carrier="AY", name="Finnair", number="AY 1336"),
+                _nonstop_flight(carrier="BA", name="British Airways", number="BA 798"),
+            ]
+        )
         checker = NonstopChecker()
         alts = checker._check_oneworld("LHR", "HEL", TEST_DATE)
         carriers = {a.carrier for a in alts}
@@ -481,10 +491,12 @@ class TestOneWorldAlternatives:
 
     @patch("rtw.nonstop.checker.search_serpapi_all")
     def test_price_range(self, mock_search):
-        mock_search.return_value = _make_response([
-            _nonstop_flight(carrier="AY", price=700.0),
-            _nonstop_flight(carrier="AY", price=800.0),
-        ])
+        mock_search.return_value = _make_response(
+            [
+                _nonstop_flight(carrier="AY", price=700.0),
+                _nonstop_flight(carrier="AY", price=800.0),
+            ]
+        )
         checker = NonstopChecker()
         alts = checker._check_oneworld("LHR", "HEL", TEST_DATE)
         ay = alts[0]
@@ -519,7 +531,12 @@ class TestOneWorldAlternatives:
     def test_oneworld_cached(self, mock_search):
         cache = MagicMock()
         cache.get.return_value = [
-            {"carrier": "BA", "carrier_name": "British Airways", "has_nonstop": True, "nonstop_flight_count": 1},
+            {
+                "carrier": "BA",
+                "carrier_name": "British Airways",
+                "has_nonstop": True,
+                "nonstop_flight_count": 1,
+            },
         ]
         checker = NonstopChecker(cache=cache)
         alts = checker._check_oneworld("LHR", "HEL", TEST_DATE)

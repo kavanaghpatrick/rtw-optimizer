@@ -1,14 +1,18 @@
 """Tests for rtw check-nonstop CLI command."""
 
 import datetime
-from pathlib import Path
-from unittest.mock import MagicMock, patch
+from unittest.mock import patch
 
 import pytest
 from typer.testing import CliRunner
 
 from rtw.cli import app, _parse_route_string, _parse_pairs_file
-from rtw.nonstop.models import NonstopAlternative, NonstopBatchResult, NonstopResult, NonstopSegmentResult
+from rtw.nonstop.models import (
+    NonstopAlternative,
+    NonstopBatchResult,
+    NonstopResult,
+    NonstopSegmentResult,
+)
 
 
 runner = CliRunner()
@@ -41,11 +45,13 @@ class TestParseRouteString:
 
     def test_invalid_format_raises(self):
         import typer
+
         with pytest.raises(typer.BadParameter, match="Invalid route segment"):
             _parse_route_string("INVALID")
 
     def test_empty_string_raises(self):
         import typer
+
         with pytest.raises(typer.BadParameter, match="Empty route"):
             _parse_route_string("")
 
@@ -77,11 +83,13 @@ class TestParsePairsFile:
 
     def test_file_not_found(self, tmp_path):
         import typer
+
         with pytest.raises(typer.BadParameter, match="File not found"):
             _parse_pairs_file(tmp_path / "missing.txt")
 
     def test_empty_file(self, tmp_path):
         import typer
+
         f = tmp_path / "pairs.txt"
         f.write_text("# only comments\n\n")
         with pytest.raises(typer.BadParameter, match="No segments found"):
@@ -110,7 +118,9 @@ def _mock_result(has_nonstop=True, carrier="AY", origin="LHR", dest="HEL", error
                 has_nonstop=True,
                 nonstop_flight_count=2,
             ),
-        ] if has_nonstop else [],
+        ]
+        if has_nonstop
+        else [],
         error=error,
     )
 
@@ -143,9 +153,11 @@ class TestCheckNonstopCLI:
     @patch("rtw.scraper.serpapi_flights.serpapi_available", return_value=True)
     def test_single_nonstop_exit_0(self, mock_avail, mock_search):
         from rtw.scraper.serpapi_flights import SerpAPIFlight, SerpAPIFlightsResponse
+
         mock_search.return_value = SerpAPIFlightsResponse(
             flights=[SerpAPIFlight(carrier="AY", airline_name="Finnair", stops=0, price_usd=700.0)],
-            total_count=1, nonstop_count=1,
+            total_count=1,
+            nonstop_count=1,
         )
         result = runner.invoke(app, ["check-nonstop", "LHR", "HEL", "AY", "--plain"])
         assert result.exit_code == 0
@@ -154,7 +166,10 @@ class TestCheckNonstopCLI:
     @patch("rtw.scraper.serpapi_flights.serpapi_available", return_value=True)
     def test_no_nonstop_exit_1(self, mock_avail, mock_search):
         from rtw.scraper.serpapi_flights import SerpAPIFlightsResponse
-        mock_search.return_value = SerpAPIFlightsResponse(flights=[], total_count=0, nonstop_count=0)
+
+        mock_search.return_value = SerpAPIFlightsResponse(
+            flights=[], total_count=0, nonstop_count=0
+        )
         result = runner.invoke(app, ["check-nonstop", "NRT", "JFK", "JL", "--plain"])
         assert result.exit_code == 1
 
@@ -172,9 +187,11 @@ class TestCheckNonstopCLI:
     def test_json_output(self, mock_avail, mock_search):
         import json
         from rtw.scraper.serpapi_flights import SerpAPIFlight, SerpAPIFlightsResponse
+
         mock_search.return_value = SerpAPIFlightsResponse(
             flights=[SerpAPIFlight(carrier="AY", airline_name="Finnair", stops=0, price_usd=700.0)],
-            total_count=1, nonstop_count=1,
+            total_count=1,
+            nonstop_count=1,
         )
         result = runner.invoke(app, ["check-nonstop", "LHR", "HEL", "AY", "--json"])
         data = json.loads(result.output)
@@ -185,29 +202,39 @@ class TestCheckNonstopCLI:
     @patch("rtw.scraper.serpapi_flights.serpapi_available", return_value=True)
     def test_route_option_batch(self, mock_avail, mock_search):
         from rtw.scraper.serpapi_flights import SerpAPIFlight, SerpAPIFlightsResponse
+
         mock_search.return_value = SerpAPIFlightsResponse(
             flights=[SerpAPIFlight(carrier="AY", airline_name="Finnair", stops=0, price_usd=700.0)],
-            total_count=1, nonstop_count=1,
+            total_count=1,
+            nonstop_count=1,
         )
-        result = runner.invoke(app, ["check-nonstop", "--route", "LHR-HEL:AY,HEL-DOH:QR", "--plain"])
+        result = runner.invoke(
+            app, ["check-nonstop", "--route", "LHR-HEL:AY,HEL-DOH:QR", "--plain"]
+        )
         assert result.exit_code == 0
 
     @patch("rtw.nonstop.checker.search_serpapi_all")
     @patch("rtw.scraper.serpapi_flights.serpapi_available", return_value=True)
     def test_batch_failure_exit_1(self, mock_avail, mock_search):
         from rtw.scraper.serpapi_flights import SerpAPIFlight, SerpAPIFlightsResponse
+
         # First segment nonstop, second none
         mock_search.side_effect = [
             SerpAPIFlightsResponse(
-                flights=[SerpAPIFlight(carrier="AY", airline_name="Finnair", stops=0, price_usd=700.0)],
-                total_count=1, nonstop_count=1,
+                flights=[
+                    SerpAPIFlight(carrier="AY", airline_name="Finnair", stops=0, price_usd=700.0)
+                ],
+                total_count=1,
+                nonstop_count=1,
             ),
             SerpAPIFlightsResponse(flights=[], total_count=0, nonstop_count=0),  # AY oneworld
             SerpAPIFlightsResponse(flights=[], total_count=0, nonstop_count=0),  # JL carrier
             None,  # retry
             SerpAPIFlightsResponse(flights=[], total_count=0, nonstop_count=0),  # JL oneworld
         ]
-        result = runner.invoke(app, ["check-nonstop", "--route", "LHR-HEL:AY,NRT-JFK:JL", "--plain"])
+        result = runner.invoke(
+            app, ["check-nonstop", "--route", "LHR-HEL:AY,NRT-JFK:JL", "--plain"]
+        )
         assert result.exit_code == 1
 
     @patch("rtw.scraper.serpapi_flights.serpapi_available", return_value=True)

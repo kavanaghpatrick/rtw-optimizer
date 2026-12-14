@@ -6,7 +6,7 @@ ticket:
   cabin: business
   origin: CAI       # Change to your origin
   passengers: 1
-  departure: "2026-01-01"
+  departure: "2027-01-01"
   # plating_carrier: XX   # optional: the ticketing carrier, one of the Rule 3015 15 stock list
 
 segments:

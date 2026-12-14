@@ -89,9 +89,13 @@ class TestFareBasisAndCabin:
     @pytest.mark.parametrize(
         "fare,cabin",
         [
-            ("AONE3", "first"), ("AONE6", "first"),
-            ("DONE3", "business"), ("DONE5", "business"), ("IONE3", "business"),
-            ("LONE4", "economy"), ("LONE6", "economy"),
+            ("AONE3", "first"),
+            ("AONE6", "first"),
+            ("DONE3", "business"),
+            ("DONE5", "business"),
+            ("IONE3", "business"),
+            ("LONE4", "economy"),
+            ("LONE6", "economy"),
         ],
     )
     def test_cabin_derived_from_fare_when_absent(self, fare, cabin):
@@ -116,10 +120,12 @@ class TestFareBasisAndCabin:
 
     def test_conflict_message_names_the_right_cabin_and_clause(self):
         with pytest.raises(ValidationError) as exc:
-            Itinerary.model_validate({
-                "ticket": {"type": "LONE4", "cabin": "business", "origin": "LHR"},
-                "segments": [{"from": "LHR", "to": "JFK", "carrier": "BA"}],
-            })
+            Itinerary.model_validate(
+                {
+                    "ticket": {"type": "LONE4", "cabin": "business", "origin": "LHR"},
+                    "segments": [{"from": "LHR", "to": "JFK", "carrier": "BA"}],
+                }
+            )
         msg = str(exc.value)
         assert "LONE4 is an economy fare" in msg
         assert "Rule 3015 0 and 18(a)" in msg
@@ -255,36 +261,44 @@ class TestItinerary:
     def test_last_leg_default_type_is_not_a_stopover(self):
         """Rule 3015 8: the arrival at the end of the journey is not a stopover,
         even when the last leg has no type (default stopover)."""
-        itin = self._itin([
-            {"from": "LHR", "to": "JFK", "carrier": "BA"},
-            {"from": "JFK", "to": "LHR", "carrier": "BA"},
-        ])
+        itin = self._itin(
+            [
+                {"from": "LHR", "to": "JFK", "carrier": "BA"},
+                {"from": "JFK", "to": "LHR", "carrier": "BA"},
+            ]
+        )
         assert itin.journey_end_index == 1
         assert [s.to_airport for s in itin.stopovers] == ["JFK"]
         # The YAML label itself is kept as written.
         assert itin.segments[-1].type == SegmentType.STOPOVER
 
     def test_last_leg_typed_stopover_not_counted(self):
-        itin = self._itin([
-            {"from": "LHR", "to": "JFK", "carrier": "BA", "type": "stopover"},
-            {"from": "JFK", "to": "LAX", "carrier": "AA", "type": "stopover"},
-            {"from": "LAX", "to": "LHR", "carrier": "BA", "type": "stopover"},
-        ])
+        itin = self._itin(
+            [
+                {"from": "LHR", "to": "JFK", "carrier": "BA", "type": "stopover"},
+                {"from": "JFK", "to": "LAX", "carrier": "AA", "type": "stopover"},
+                {"from": "LAX", "to": "LHR", "carrier": "BA", "type": "stopover"},
+            ]
+        )
         assert [s.to_airport for s in itin.stopovers] == ["JFK", "LAX"]
 
     def test_trailing_surface_sector_ends_journey_at_last_flight(self):
         """An open jaw counts the same with or without its origin-destination
         surface sector (Rule 3015 4(c)): the last flight's arrival ends the
         journey and is not a stopover."""
-        with_surface = self._itin([
-            {"from": "LHR", "to": "JFK", "carrier": "BA"},
-            {"from": "JFK", "to": "MAN", "carrier": "AA"},
-            {"from": "MAN", "to": "LHR", "type": "surface"},
-        ])
-        open_jaw = self._itin([
-            {"from": "LHR", "to": "JFK", "carrier": "BA"},
-            {"from": "JFK", "to": "MAN", "carrier": "AA"},
-        ])
+        with_surface = self._itin(
+            [
+                {"from": "LHR", "to": "JFK", "carrier": "BA"},
+                {"from": "JFK", "to": "MAN", "carrier": "AA"},
+                {"from": "MAN", "to": "LHR", "type": "surface"},
+            ]
+        )
+        open_jaw = self._itin(
+            [
+                {"from": "LHR", "to": "JFK", "carrier": "BA"},
+                {"from": "JFK", "to": "MAN", "carrier": "AA"},
+            ]
+        )
         assert with_surface.journey_end_index == 1
         assert open_jaw.journey_end_index == 1
         assert [s.to_airport for s in with_surface.stopovers] == ["JFK"]

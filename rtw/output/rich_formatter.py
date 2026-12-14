@@ -68,7 +68,9 @@ class RichFormatter:
         summary_text = Text()
         summary_text.append("Status:     ")
         summary_text.append_text(status_text)
-        summary_text.append(f"\nTicket:     {ticket.type.value} ({ticket.cabin.value.title()}) from {ticket.origin}")
+        summary_text.append(
+            f"\nTicket:     {ticket.type.value} ({ticket.cabin.value.title()}) from {ticket.origin}"
+        )
         summary_text.append(f"\nPassengers: {ticket.passengers}")
         summary_text.append(
             f"\nSegments:   {len(report.itinerary.flown_segments)} flown, "
@@ -117,7 +119,9 @@ class RichFormatter:
 
         # Passed rules table (compact)
         if passes:
-            pass_table = Table(title="Passed Rules", show_lines=False, border_style="green", padding=(0, 1))
+            pass_table = Table(
+                title="Passed Rules", show_lines=False, border_style="green", padding=(0, 1)
+            )
             pass_table.add_column("Rule", style="cyan", max_width=35)
             pass_table.add_column(Text("Status", style="green"), width=4, justify="center")
             pass_table.add_column("Detail", ratio=1)

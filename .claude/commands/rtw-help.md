@@ -77,7 +77,8 @@ KEY FILES
                                 the Rule 3015 filing (the authority)
   rtw/data/rule3015_2026.yaml   the filing clause by clause, mapped to rules
   01-fare-rules.md              readable Rule 3015 summary
-  12-rtw-optimization-guide.md  trip optimization strategies
+  docs/kb-definitive-playbook-2026.md
+                                trip optimization strategies
   docs/ARCHITECTURE.md          architecture overview
   rtw/data/carriers.yaml        carriers, booking codes, affiliates
   rtw/data/fares.db             filed base fares

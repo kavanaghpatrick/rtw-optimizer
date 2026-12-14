@@ -121,13 +121,13 @@ class TestDirectionOfTravelExpanded:
     def test_westbound_passes(self):
         # TC2->TC1->TC3->TC2 = westbound
         segs = [
-            {"from": "CAI", "to": "LHR", "carrier": "BA"},         # TC2 intra
-            {"from": "LHR", "to": "JFK", "carrier": "BA"},         # TC2->TC1
-            {"from": "JFK", "to": "LAX", "carrier": "AA"},         # TC1 intra
-            {"from": "LAX", "to": "NRT", "carrier": "JL"},         # TC1->TC3
-            {"from": "NRT", "to": "SIN", "carrier": "JL"},         # TC3 intra
-            {"from": "SIN", "to": "DOH", "carrier": "QR"},         # TC3->TC2
-            {"from": "DOH", "to": "CAI", "carrier": "QR"},         # TC2 intra
+            {"from": "CAI", "to": "LHR", "carrier": "BA"},  # TC2 intra
+            {"from": "LHR", "to": "JFK", "carrier": "BA"},  # TC2->TC1
+            {"from": "JFK", "to": "LAX", "carrier": "AA"},  # TC1 intra
+            {"from": "LAX", "to": "NRT", "carrier": "JL"},  # TC1->TC3
+            {"from": "NRT", "to": "SIN", "carrier": "JL"},  # TC3 intra
+            {"from": "SIN", "to": "DOH", "carrier": "QR"},  # TC3->TC2
+            {"from": "DOH", "to": "CAI", "carrier": "QR"},  # TC2 intra
         ]
         itin = _make_itinerary(segs)
         ctx = build_context(itin)
@@ -138,10 +138,10 @@ class TestDirectionOfTravelExpanded:
     def test_eastbound_reversal_fails(self):
         # Start eastbound (TC2->TC3), then reverse (TC3->TC2)
         segs = [
-            {"from": "CAI", "to": "DOH", "carrier": "QR"},        # TC2 intra
-            {"from": "DOH", "to": "NRT", "carrier": "QR"},        # TC2->TC3 (eastbound)
-            {"from": "NRT", "to": "SIN", "carrier": "JL"},        # TC3 intra
-            {"from": "SIN", "to": "LHR", "carrier": "BA"},        # TC3->TC2 (REVERSAL for eastbound!)
+            {"from": "CAI", "to": "DOH", "carrier": "QR"},  # TC2 intra
+            {"from": "DOH", "to": "NRT", "carrier": "QR"},  # TC2->TC3 (eastbound)
+            {"from": "NRT", "to": "SIN", "carrier": "JL"},  # TC3 intra
+            {"from": "SIN", "to": "LHR", "carrier": "BA"},  # TC3->TC2 (REVERSAL for eastbound!)
         ]
         itin = _make_itinerary(segs)
         ctx = build_context(itin)
@@ -153,9 +153,9 @@ class TestDirectionOfTravelExpanded:
         """A surface sector is travel too: going back across a TC boundary by
         surface breaks the continuous forward direction."""
         segs = [
-            {"from": "LHR", "to": "NRT", "carrier": "JL"},        # TC2->TC3 (eastbound)
-            {"from": "NRT", "to": "LAX", "carrier": "JL"},        # TC3->TC1
-            {"from": "LAX", "to": "SYD", "type": "surface"},      # TC1->TC3 back, by sea
+            {"from": "LHR", "to": "NRT", "carrier": "JL"},  # TC2->TC3 (eastbound)
+            {"from": "NRT", "to": "LAX", "carrier": "JL"},  # TC3->TC1
+            {"from": "LAX", "to": "SYD", "type": "surface"},  # TC1->TC3 back, by sea
             {"from": "SYD", "to": "LHR", "carrier": "QF"},
         ]
         itin = _make_itinerary(segs, origin="LHR")
@@ -204,21 +204,21 @@ class TestDirectionOfTravelExpanded:
 class TestOceanCrossingsExpanded:
     def test_two_pacific_crossings_fails(self):
         segs = [
-            {"from": "LHR", "to": "JFK", "carrier": "BA"},        # TC2->TC1 Atlantic
-            {"from": "JFK", "to": "NRT", "carrier": "JL"},        # TC1->TC3 Pacific #1
-            {"from": "NRT", "to": "SYD", "carrier": "QF"},        # TC3 intra
-            {"from": "SYD", "to": "LAX", "carrier": "QF"},        # TC3->TC1 Pacific #2!
-            {"from": "LAX", "to": "LHR", "carrier": "BA"},        # TC1->TC2 Atlantic #2
+            {"from": "LHR", "to": "JFK", "carrier": "BA"},  # TC2->TC1 Atlantic
+            {"from": "JFK", "to": "NRT", "carrier": "JL"},  # TC1->TC3 Pacific #1
+            {"from": "NRT", "to": "SYD", "carrier": "QF"},  # TC3 intra
+            {"from": "SYD", "to": "LAX", "carrier": "QF"},  # TC3->TC1 Pacific #2!
+            {"from": "LAX", "to": "LHR", "carrier": "BA"},  # TC1->TC2 Atlantic #2
         ]
         pacific_fails = [r for r in _ocean(segs)["Pacific"] if not r.passed]
         assert len(pacific_fails) >= 1
 
     def test_two_atlantic_crossings_fails(self):
         segs = [
-            {"from": "LHR", "to": "JFK", "carrier": "BA"},        # TC2->TC1 Atlantic #1
-            {"from": "JFK", "to": "LHR", "carrier": "BA"},        # TC1->TC2 Atlantic #2
-            {"from": "LHR", "to": "NRT", "carrier": "BA"},        # TC2->TC3
-            {"from": "NRT", "to": "LAX", "carrier": "JL"},        # TC3->TC1 Pacific
+            {"from": "LHR", "to": "JFK", "carrier": "BA"},  # TC2->TC1 Atlantic #1
+            {"from": "JFK", "to": "LHR", "carrier": "BA"},  # TC1->TC2 Atlantic #2
+            {"from": "LHR", "to": "NRT", "carrier": "BA"},  # TC2->TC3
+            {"from": "NRT", "to": "LAX", "carrier": "JL"},  # TC3->TC1 Pacific
         ]
         atlantic_fails = [r for r in _ocean(segs)["Atlantic"] if not r.passed]
         assert len(atlantic_fails) >= 1
@@ -238,10 +238,10 @@ class TestOceanCrossingsExpanded:
     def test_missing_atlantic_only(self):
         # Only Pacific, no Atlantic
         segs = [
-            {"from": "NRT", "to": "SIN", "carrier": "JL"},        # TC3 intra
-            {"from": "SIN", "to": "SYD", "carrier": "QF"},        # TC3 intra
-            {"from": "SYD", "to": "LAX", "carrier": "QF"},        # TC3->TC1 Pacific
-            {"from": "LAX", "to": "NRT", "carrier": "JL"},        # TC1->TC3 Pacific #2
+            {"from": "NRT", "to": "SIN", "carrier": "JL"},  # TC3 intra
+            {"from": "SIN", "to": "SYD", "carrier": "QF"},  # TC3 intra
+            {"from": "SYD", "to": "LAX", "carrier": "QF"},  # TC3->TC1 Pacific
+            {"from": "LAX", "to": "NRT", "carrier": "JL"},  # TC1->TC3 Pacific #2
         ]
         atlantic_fails = [r for r in _ocean(segs, origin="NRT")["Atlantic"] if not r.passed]
         assert len(atlantic_fails) >= 1
@@ -249,9 +249,9 @@ class TestOceanCrossingsExpanded:
     def test_south_atlantic_and_south_pacific_count(self):
         """TC1<->TC2 is the Atlantic and TC1<->TC3 the Pacific wherever flown."""
         segs = [
-            {"from": "JNB", "to": "GRU", "type": "surface"},      # TC2->TC1 (South Atlantic)
+            {"from": "JNB", "to": "GRU", "type": "surface"},  # TC2->TC1 (South Atlantic)
             {"from": "GRU", "to": "SCL", "type": "surface"},
-            {"from": "SCL", "to": "SYD", "carrier": "QF"},        # TC1->TC3 (South Pacific)
+            {"from": "SCL", "to": "SYD", "carrier": "QF"},  # TC1->TC3 (South Pacific)
         ]
         oceans = _ocean(segs, origin="JNB")
         assert [r.passed for r in oceans["Atlantic"]] == [True]

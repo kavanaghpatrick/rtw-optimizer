@@ -4,13 +4,11 @@ from datetime import date, timedelta
 
 import json as json_mod
 
-import pytest
 
 from rtw.models import (
     CabinClass,
     Itinerary,
     Segment,
-    SegmentType,
     Ticket,
     TicketType,
 )
@@ -57,23 +55,34 @@ def _make_result(num_options=2, num_segs=3) -> SearchResult:
         )
         route_segs = [
             RouteSegment(
-                from_airport="AAA", to_airport="BBB", carrier="AA",
+                from_airport="AAA",
+                to_airport="BBB",
+                carrier="AA",
                 availability=SegmentAvailability(
-                    status=AvailabilityStatus.AVAILABLE, price_usd=500.0,
+                    status=AvailabilityStatus.AVAILABLE,
+                    price_usd=500.0,
                 ),
             )
             for _ in range(num_segs)
         ]
         cand = CandidateItinerary(
-            itinerary=itin, direction=Direction.EASTBOUND, route_segments=route_segs,
+            itinerary=itin,
+            direction=Direction.EASTBOUND,
+            route_segments=route_segs,
         )
-        options.append(ScoredCandidate(
-            candidate=cand, composite_score=90.0 - rank * 5, rank=rank,
-            estimated_cost_usd=1000.0 * rank,
-        ))
+        options.append(
+            ScoredCandidate(
+                candidate=cand,
+                composite_score=90.0 - rank * 5,
+                rank=rank,
+                estimated_cost_usd=1000.0 * rank,
+            )
+        )
 
     return SearchResult(
-        query=query, candidates_generated=50, options=options,
+        query=query,
+        candidates_generated=50,
+        options=options,
     )
 
 
@@ -174,9 +183,12 @@ class TestJsonFormatter:
 class TestEmptyResults:
     def test_plain_skeleton_no_options(self):
         query = SearchQuery(
-            cities=["LHR", "NRT", "JFK"], origin="SYD",
-            date_from=FUTURE, date_to=FUTURE_END,
-            cabin=CabinClass.BUSINESS, ticket_type=TicketType.DONE3,
+            cities=["LHR", "NRT", "JFK"],
+            origin="SYD",
+            date_from=FUTURE,
+            date_to=FUTURE_END,
+            cabin=CabinClass.BUSINESS,
+            ticket_type=TicketType.DONE3,
         )
         result = SearchResult(query=query, candidates_generated=0, options=[])
         output = format_search_skeletons_plain(result)
@@ -184,9 +196,12 @@ class TestEmptyResults:
 
     def test_json_empty_options(self):
         query = SearchQuery(
-            cities=["LHR", "NRT", "JFK"], origin="SYD",
-            date_from=FUTURE, date_to=FUTURE_END,
-            cabin=CabinClass.BUSINESS, ticket_type=TicketType.DONE3,
+            cities=["LHR", "NRT", "JFK"],
+            origin="SYD",
+            date_from=FUTURE,
+            date_to=FUTURE_END,
+            cabin=CabinClass.BUSINESS,
+            ticket_type=TicketType.DONE3,
         )
         result = SearchResult(query=query, candidates_generated=0, options=[])
         output = format_search_json(result)

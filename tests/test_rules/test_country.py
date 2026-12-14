@@ -151,7 +151,11 @@ class TestOriginCountryIntlLimit:
         itin = _make_itinerary(segs, origin="LHR")
         ctx = build_context(itin)
         results = OriginCountryIntlLimitRule().check(itin, ctx)
-        transfer_violations = [r for r in results if r.severity == Severity.VIOLATION and "transfer" in r.message.lower()]
+        transfer_violations = [
+            r
+            for r in results
+            if r.severity == Severity.VIOLATION and "transfer" in r.message.lower()
+        ]
         assert len(transfer_violations) == 0
 
     def test_five_transfers_violation(self):
@@ -171,7 +175,11 @@ class TestOriginCountryIntlLimit:
         itin = _make_itinerary(segs, origin="LHR")
         ctx = build_context(itin)
         results = OriginCountryIntlLimitRule().check(itin, ctx)
-        transfer_violations = [r for r in results if r.severity == Severity.VIOLATION and "transfer" in r.message.lower()]
+        transfer_violations = [
+            r
+            for r in results
+            if r.severity == Severity.VIOLATION and "transfer" in r.message.lower()
+        ]
         assert len(transfer_violations) >= 1
 
     def test_segments_involved_populated(self):
@@ -186,7 +194,9 @@ class TestOriginCountryIntlLimit:
         ctx = build_context(itin)
         results = OriginCountryIntlLimitRule().check(itin, ctx)
         violations = [r for r in results if r.severity == Severity.VIOLATION]
-        assert any(r.segments_involved is not None and len(r.segments_involved) > 0 for r in violations)
+        assert any(
+            r.segments_involved is not None and len(r.segments_involved) > 0 for r in violations
+        )
 
     def test_surface_sectors_excluded(self):
         """Surface sectors not counted as international."""
@@ -199,7 +209,11 @@ class TestOriginCountryIntlLimit:
         ctx = build_context(itin)
         results = OriginCountryIntlLimitRule().check(itin, ctx)
         # Only 1 counted intl arrival (LAX->SYD), 0 counted departures
-        dep_violations = [r for r in results if r.severity == Severity.VIOLATION and "departure" in r.message.lower()]
+        dep_violations = [
+            r
+            for r in results
+            if r.severity == Severity.VIOLATION and "departure" in r.message.lower()
+        ]
         assert len(dep_violations) == 0
 
 
@@ -241,7 +255,9 @@ class TestOriginCountryIntlLimitMore:
         assert "1/1 departures, 0/1 arrivals" in results[0].message
         report = Validator().validate(itin)
         assert not [r for r in report.results if r.rule_id == "origin_country_return"]
-        assert not [r for r in report.violations if r.rule_id in ("via_origin", "origin_country_intl_limit")]
+        assert not [
+            r for r in report.violations if r.rule_id in ("via_origin", "origin_country_intl_limit")
+        ]
 
 
 class TestViaPointOfOrigin:

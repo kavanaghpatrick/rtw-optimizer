@@ -29,9 +29,7 @@ class SearchState:
         self.state_path.parent.mkdir(parents=True, exist_ok=True)
         data = result.model_dump(mode="json")
         data["_saved_at"] = time.time()
-        self.state_path.write_text(
-            json.dumps(data, indent=2, default=str), encoding="utf-8"
-        )
+        self.state_path.write_text(json.dumps(data, indent=2, default=str), encoding="utf-8")
         logger.info("Search state saved: %s", self.state_path)
 
     def load(self) -> Optional[SearchResult]:

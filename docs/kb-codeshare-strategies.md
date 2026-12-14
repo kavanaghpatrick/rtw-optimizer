@@ -184,12 +184,3 @@ Add `operating_carrier` and `is_codeshare` fields to `FlightAvailability`. Detec
 | AA domestic | Try QF code — block-space may show different availability |
 
 ---
-
-## Source Reports
-
-- `/tmp/ft_codeshare_research.md` — Original research (301 lines)
-- `/tmp/ft_codeshare_success.md` — Success stories (232 lines)
-- `/tmp/ft_codeshare_rm_technical.md` — RM technical deep dive (365 lines)
-- `/tmp/ft_codeshare_mechanics.md` — Inventory mechanics
-- `/tmp/ft_codeshare_mapping.md` — EF mapping and parser gaps
-- `/tmp/ft_codeshare_yq.md` — YQ surcharge impact

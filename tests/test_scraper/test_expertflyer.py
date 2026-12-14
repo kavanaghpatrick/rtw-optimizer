@@ -10,7 +10,6 @@ from rtw.scraper.expertflyer import (
     ExpertFlyerScraper,
     ScrapeError,
     SessionExpiredError,
-    parse_availability_html,
 )
 
 
@@ -76,32 +75,8 @@ class TestExpertFlyerScraper:
         assert "timeout" in str(err)
 
 
-class TestParseAvailabilityHtml:
-    """Test the standalone HTML parser."""
-
-    @pytest.fixture
-    def fixture_html(self):
-        path = Path(__file__).parent.parent / "fixtures" / "ef_results_lhr_hkg_d.html"
-        if not path.exists():
-            pytest.skip("ExpertFlyer fixture not found")
-        return path.read_text(encoding="utf-8")
-
-    def test_parse_real_fixture(self, fixture_html):
-        results = parse_availability_html(fixture_html, "D")
-        assert len(results) >= 7
-        # All results should have carrier
-        carriers = [r["carrier"] for r in results if r["carrier"]]
-        assert "CX" in carriers
-
-    def test_d_class_seats(self, fixture_html):
-        results = parse_availability_html(fixture_html, "D")
-        seats = [r["seats"] for r in results if r["seats"] is not None]
-        assert 9 in seats  # CX flights had D9
-        assert 5 in seats  # BA 31 had D5
-
-    def test_empty_html(self):
-        results = parse_availability_html("<html></html>", "D")
-        assert results == []
+class TestLiveAvailability:
+    """Live ExpertFlyer availability check (opt-in)."""
 
     @pytest.mark.integration
     def test_real_availability_check(self):
@@ -190,13 +165,13 @@ def _parse_in_browser(htmls: dict) -> dict:
 
 @pytest.fixture(scope="module")
 def parsed():
-    if not _FIXTURE.exists():
-        pytest.skip("ExpertFlyer fixture not found")
     html = _FIXTURE.read_text(encoding="utf-8")
-    return _parse_in_browser({
-        ("original", "D"): html,
-        ("nonstops_d0", "D"): _nonstops_sold_out(html),
-    })
+    return _parse_in_browser(
+        {
+            ("original", "D"): html,
+            ("nonstops_d0", "D"): _nonstops_sold_out(html),
+        }
+    )
 
 
 class TestParseResultsTableODMatching:
@@ -224,8 +199,7 @@ class TestParseResultsTableODMatching:
         assert result.nonstop_seats == 0
         # Both connections are complete LHR->HKG chains with D9 on each leg
         routes = [
-            [(f.origin, f.destination) for f in legs]
-            for legs in result.available_connections
+            [(f.origin, f.destination) for f in legs] for legs in result.available_connections
         ]
         assert routes == [
             [("LHR", "BRU"), ("BRU", "HKG")],
@@ -258,13 +232,20 @@ class TestParseResultsTableODMatching:
 
         scraper = _StubScraper()
         with tempfile.TemporaryDirectory() as tmp:
-            verifier = DClassVerifier(
-                scraper=scraper, cache=ScrapeCache(cache_dir=Path(tmp))
+            verifier = DClassVerifier(scraper=scraper, cache=ScrapeCache(cache_dir=Path(tmp)))
+            option = VerifyOption(
+                option_id=1,
+                segments=[
+                    SegmentVerification(
+                        index=0,
+                        segment_type="FLOWN",
+                        origin="LHR",
+                        destination="HKG",
+                        carrier="CX",
+                        target_date=_FIXTURE_DATE,
+                    )
+                ],
             )
-            option = VerifyOption(option_id=1, segments=[SegmentVerification(
-                index=0, segment_type="FLOWN", origin="LHR", destination="HKG",
-                carrier="CX", target_date=_FIXTURE_DATE,
-            )])
             result = verifier.verify_option(option, no_cache=True)
 
         assert scraper.classes == ["D", "B"]

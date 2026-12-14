@@ -44,23 +44,35 @@ def _build_test01():
     results = []
     r = _invoke(
         "new",
-        "--slug", "jzx",
-        "--type", "DONE3",
-        "--cabin", "business",
-        "--origin", "OSL",
-        "--plating", "CX",
-        "--pnr", "TEST01",
+        "--slug",
+        "jzx",
+        "--type",
+        "DONE3",
+        "--cabin",
+        "business",
+        "--origin",
+        "OSL",
+        "--plating",
+        "CX",
+        "--pnr",
+        "TEST01",
     )
     results.append(r)
     for f, t, c, fl, d, ty in TEST01_SEGMENTS:
         r = _invoke(
             "add",
-            "--from", f,
-            "--to", t,
-            "--carrier", c,
-            "--flight", fl,
-            "--date", d,
-            "--type", ty,
+            "--from",
+            f,
+            "--to",
+            t,
+            "--carrier",
+            c,
+            "--flight",
+            fl,
+            "--date",
+            d,
+            "--type",
+            ty,
         )
         results.append(r)
     return results
@@ -76,12 +88,18 @@ class TestHappyPath:
         # new
         r = _invoke(
             "new",
-            "--slug", "jzx",
-            "--type", "DONE3",
-            "--cabin", "business",
-            "--origin", "OSL",
-            "--plating", "CX",
-            "--pnr", "TEST01",
+            "--slug",
+            "jzx",
+            "--type",
+            "DONE3",
+            "--cabin",
+            "business",
+            "--origin",
+            "OSL",
+            "--plating",
+            "CX",
+            "--pnr",
+            "TEST01",
         )
         assert r.exit_code == 0, r.output
         assert "Created trip" in r.output
@@ -89,12 +107,18 @@ class TestHappyPath:
         # add one explicit segment to exercise the flag names
         r = _invoke(
             "add",
-            "--from", "OSL",
-            "--to", "LHR",
-            "--carrier", "BA",
-            "--flight", "785",
-            "--date", "2026-04-27",
-            "--type", "transit",
+            "--from",
+            "OSL",
+            "--to",
+            "LHR",
+            "--carrier",
+            "BA",
+            "--flight",
+            "785",
+            "--date",
+            "2026-04-27",
+            "--type",
+            "transit",
         )
         assert r.exit_code == 0, r.output
 
@@ -102,9 +126,18 @@ class TestHappyPath:
         for f, t, c, fl, d, ty in TEST01_SEGMENTS[1:]:
             r = _invoke(
                 "add",
-                "--from", f, "--to", t,
-                "--carrier", c, "--flight", fl,
-                "--date", d, "--type", ty,
+                "--from",
+                f,
+                "--to",
+                t,
+                "--carrier",
+                c,
+                "--flight",
+                fl,
+                "--date",
+                d,
+                "--type",
+                ty,
             )
             assert r.exit_code == 0, r.output
 
@@ -185,8 +218,15 @@ class TestErrorPaths:
     def test_rm_position_out_of_range(self):
         # Create a trip with just one segment
         r = _invoke(
-            "new", "--slug", "tiny",
-            "--type", "DONE3", "--cabin", "business", "--origin", "OSL",
+            "new",
+            "--slug",
+            "tiny",
+            "--type",
+            "DONE3",
+            "--cabin",
+            "business",
+            "--origin",
+            "OSL",
         )
         assert r.exit_code == 0, r.output
         r = _invoke("add", "--from", "OSL", "--to", "LHR")
@@ -198,17 +238,28 @@ class TestErrorPaths:
     def test_new_with_invalid_ticket_type(self):
         r = _invoke(
             "new",
-            "--slug", "x",
-            "--type", "INVALID",
-            "--cabin", "business",
-            "--origin", "OSL",
+            "--slug",
+            "x",
+            "--type",
+            "INVALID",
+            "--cabin",
+            "business",
+            "--origin",
+            "OSL",
         )
         assert r.exit_code == 1, r.output
 
     def test_validate_with_zero_segments(self):
         r = _invoke(
-            "new", "--slug", "empty",
-            "--type", "DONE3", "--cabin", "business", "--origin", "OSL",
+            "new",
+            "--slug",
+            "empty",
+            "--type",
+            "DONE3",
+            "--cabin",
+            "business",
+            "--origin",
+            "OSL",
         )
         assert r.exit_code == 0, r.output
         # load_itinerary enforces min_length=1 -> validate should exit 1
@@ -222,8 +273,15 @@ class TestErrorPaths:
         r = _invoke("show")
         assert "cabin=economy" in r.output, r.output
         r = _invoke(
-            "new", "--slug", "bad", "--type", "LONE3",
-            "--cabin", "business", "--origin", "OSL",
+            "new",
+            "--slug",
+            "bad",
+            "--type",
+            "LONE3",
+            "--cabin",
+            "business",
+            "--origin",
+            "OSL",
         )
         assert r.exit_code == 1, r.output
         r = _invoke("new", "--slug", "ione", "--type", "IONE3", "--origin", "OSL")
@@ -231,13 +289,27 @@ class TestErrorPaths:
 
     def test_new_duplicate_slug(self):
         r = _invoke(
-            "new", "--slug", "dup",
-            "--type", "DONE3", "--cabin", "business", "--origin", "OSL",
+            "new",
+            "--slug",
+            "dup",
+            "--type",
+            "DONE3",
+            "--cabin",
+            "business",
+            "--origin",
+            "OSL",
         )
         assert r.exit_code == 0, r.output
         r = _invoke(
-            "new", "--slug", "dup",
-            "--type", "DONE3", "--cabin", "business", "--origin", "OSL",
+            "new",
+            "--slug",
+            "dup",
+            "--type",
+            "DONE3",
+            "--cabin",
+            "business",
+            "--origin",
+            "OSL",
         )
         assert r.exit_code == 1, r.output
 

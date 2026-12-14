@@ -22,11 +22,13 @@ _GREENLAND_TRIP = [
 
 class TestUnknownContinentContext:
     def test_known_itinerary_has_no_unknowns(self):
-        itin = _itin([
-            {"from": "LHR", "to": "JFK", "carrier": "BA"},
-            {"from": "JFK", "to": "HKG", "carrier": "CX"},
-            {"from": "HKG", "to": "LHR", "carrier": "CX"},
-        ])
+        itin = _itin(
+            [
+                {"from": "LHR", "to": "JFK", "carrier": "BA"},
+                {"from": "JFK", "to": "HKG", "carrier": "CX"},
+                {"from": "HKG", "to": "LHR", "carrier": "CX"},
+            ]
+        )
         assert build_context(itin).unknown_continent_airports == {}
 
     def test_unknown_airport_recorded_with_segments(self):
@@ -55,11 +57,13 @@ class TestUnknownContinentContext:
 
 class TestUnknownContinentRule:
     def test_passes_when_all_known(self):
-        itin = _itin([
-            {"from": "LHR", "to": "JFK", "carrier": "BA"},
-            {"from": "JFK", "to": "HKG", "carrier": "CX"},
-            {"from": "HKG", "to": "LHR", "carrier": "CX"},
-        ])
+        itin = _itin(
+            [
+                {"from": "LHR", "to": "JFK", "carrier": "BA"},
+                {"from": "JFK", "to": "HKG", "carrier": "CX"},
+                {"from": "HKG", "to": "LHR", "carrier": "CX"},
+            ]
+        )
         results = UnknownContinentRule().check(itin, build_context(itin))
         assert len(results) == 1 and results[0].passed
 

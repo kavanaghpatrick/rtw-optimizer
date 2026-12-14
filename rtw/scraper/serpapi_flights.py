@@ -36,9 +36,9 @@ _CABIN_MAP = {
 
 # SerpAPI stops param: 0=any, 1=nonstop, 2=1-stop-or-fewer, 3=2-stops-or-fewer
 _STOPS_MAP = {
-    0: 1,   # nonstop only
-    1: 2,   # 1 stop or fewer
-    2: 3,   # 2 stops or fewer
+    0: 1,  # nonstop only
+    1: 2,  # 1 stop or fewer
+    2: 3,  # 2 stops or fewer
 }
 
 # ---------------------------------------------------------------------------
@@ -191,7 +191,10 @@ def _parse_serpapi_response(
 
     logger.info(
         "SerpAPI found %s-%s: %s $%.0f (%s)",
-        origin, dest, carrier_code, cheapest["price"],
+        origin,
+        dest,
+        carrier_code,
+        cheapest["price"],
         "nonstop" if stops == 0 else f"{stops} stop{'s' if stops > 1 else ''}",
     )
 

@@ -1,9 +1,7 @@
 """Tests for rtw build CLI command."""
 
 import datetime
-from pathlib import Path
 
-import pytest
 import yaml
 from typer.testing import CliRunner
 
@@ -50,7 +48,9 @@ class TestBuildBasic:
         assert data["ticket"]["origin"] == "LAX"
 
     def test_lowercase_uppercased(self):
-        result = runner.invoke(app, ["build", "--route", "lax-hnd:jl,hnd-lax:jl", "--origin", "lax"])
+        result = runner.invoke(
+            app, ["build", "--route", "lax-hnd:jl,hnd-lax:jl", "--origin", "lax"]
+        )
         data = yaml.safe_load(result.output)
         assert data["ticket"]["origin"] == "LAX"
         assert data["segments"][0]["from"] == "LAX"
@@ -70,7 +70,9 @@ class TestBuildDates:
         assert data["segments"][0]["date"] == "2026-06-01"
 
     def test_gap_between_segments(self):
-        result = runner.invoke(app, ["build", "--route", ROUTE_4SEG, "--departure", "2026-06-01", "--gap", "3"])
+        result = runner.invoke(
+            app, ["build", "--route", ROUTE_4SEG, "--departure", "2026-06-01", "--gap", "3"]
+        )
         data = yaml.safe_load(result.output)
         dates = [datetime.date.fromisoformat(s["date"]) for s in data["segments"]]
         # Gap of 3 days between stopovers
@@ -122,7 +124,9 @@ class TestBuildOptions:
     def test_roundtrip_validate(self, tmp_path):
         """Build YAML then load it back as an Itinerary."""
         out_file = tmp_path / "roundtrip.yaml"
-        runner.invoke(app, ["build", "--route", ROUTE_4SEG, "--origin", "LAX", "--out", str(out_file)])
+        runner.invoke(
+            app, ["build", "--route", ROUTE_4SEG, "--origin", "LAX", "--out", str(out_file)]
+        )
         data = yaml.safe_load(out_file.read_text())
         itinerary = Itinerary(**data)
         assert len(itinerary.segments) == 4
@@ -131,12 +135,36 @@ class TestBuildOptions:
 
 class TestBuildValidation:
     def test_validate_pass(self):
-        result = runner.invoke(app, ["build", "--route", ROUTE_4SEG, "--origin", "LAX", "--departure", "2026-04-01", "--validate"])
+        result = runner.invoke(
+            app,
+            [
+                "build",
+                "--route",
+                ROUTE_4SEG,
+                "--origin",
+                "LAX",
+                "--departure",
+                "2026-04-01",
+                "--validate",
+            ],
+        )
         assert result.exit_code == 0
         assert "PASS" in result.output
 
     def test_ntp_output(self):
-        result = runner.invoke(app, ["build", "--route", ROUTE_4SEG, "--origin", "LAX", "--departure", "2026-04-01", "--ntp"])
+        result = runner.invoke(
+            app,
+            [
+                "build",
+                "--route",
+                ROUTE_4SEG,
+                "--origin",
+                "LAX",
+                "--departure",
+                "2026-04-01",
+                "--ntp",
+            ],
+        )
         assert result.exit_code == 0
         assert "NTP:" in result.output
         assert "LAX-HND" in result.output

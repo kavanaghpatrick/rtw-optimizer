@@ -122,8 +122,7 @@ class OriginContinentStopoverRule:
                     passed=False,
                     severity=Severity.VIOLATION,
                     message=(
-                        f"{count} stopovers in origin continent {origin_cont.value} "
-                        f"(limit: 2)."
+                        f"{count} stopovers in origin continent {origin_cont.value} (limit: 2)."
                     ),
                     fix_suggestion="Convert excess origin-continent stopovers to transits (<24h).",
                     segments_involved=involved,
@@ -210,4 +209,3 @@ class StopoverTimingRule:
                 message=msg,
             )
         ]
-

@@ -15,9 +15,5 @@
 #   overrides:
 #     OSL:
 #       DONE3: {fare_usd: 5386, carrier: QR, source: "AA RTW desk quote 2026-07-19"}
-#
-# The hand-estimated per-origin table that used to live here (CAI DONE4 $4,000,
-# AONE at 1.6x DONE, etc.) was removed on 2026-11-16: it was 10-160% off the
-# filed fares for 7 of 8 origins.
 
 overrides: {}

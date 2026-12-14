@@ -20,7 +20,7 @@ options for a leg. What it deliberately does NOT do:
   shown) and finally confirmed in the GDS.
 
 Earning bands come from rtw/data/ntp_rates.yaml (the same source the NTP
-calculator uses). See docs / memory rtw_ba_earning_rules_and_gap.
+calculator uses). See docs/kb-ba-tier-points.md.
 """
 
 from __future__ import annotations
@@ -122,11 +122,6 @@ def _codeshare_spend_range(
     return next((r for r in ranges if r[0] <= n <= r[1]), None)
 
 
-def _codeshare_earns_spend(carrier: str, flight_number: Optional[str]) -> bool:
-    """Whether this codeshare number falls in a known spend-based range."""
-    return _codeshare_spend_range(carrier, flight_number) is not None
-
-
 def earning_band(carrier: str, flight_number: Optional[str] = None) -> EarningBand:
     """Resolve a marketing carrier's business-D tier-point earning band.
 
@@ -139,7 +134,9 @@ def earning_band(carrier: str, flight_number: Optional[str] = None) -> EarningBa
     if spend_range is not None:
         lo, hi, verified = spend_range
         return EarningBand(
-            carrier=c, method="spend", pct=None,
+            carrier=c,
+            method="spend",
+            pct=None,
             label="spend-based (codeshare exception)",
             caveat="" if verified else f"{c}{lo}-{c}{hi} {_UNVERIFIED_RANGE_CAVEAT}",
         )
@@ -285,7 +282,7 @@ def build_options(
     for r in rows:
         mc = str(r["marketing_carrier"]).upper()
         mf = r.get("marketing_flight")
-        oc = (r.get("operating_carrier") or None)
+        oc = r.get("operating_carrier") or None
         oc = oc.upper() if oc else None
         ok, reason = codeshare_permitted(mc, oc)
         out.append(

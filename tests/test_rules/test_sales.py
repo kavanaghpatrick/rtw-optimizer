@@ -33,10 +33,28 @@ _JQ = {"from": "SYD", "to": "MEL", "carrier": "QF", "operating_carrier": "JQ"}
 class TestTicketStock:
     def test_stock_list_as_printed(self):
         """'Tickets must be issued on the stock of AA/AS/AT/AY/BA/CX/FJ/IB/JL/MH/QF/QR/RJ/UL/WY.'"""
-        assert PERMITTED_TICKET_STOCK == {"AA", "AS", "AT", "AY", "BA", "CX", "FJ", "IB", "JL", "MH", "QF", "QR", "RJ", "UL", "WY"}
+        assert PERMITTED_TICKET_STOCK == {
+            "AA",
+            "AS",
+            "AT",
+            "AY",
+            "BA",
+            "CX",
+            "FJ",
+            "IB",
+            "JL",
+            "MH",
+            "QF",
+            "QR",
+            "RJ",
+            "UL",
+            "WY",
+        }
 
     def test_nu_may_fly_but_is_not_stock(self):
-        r = _run(TicketStockRule, _itin([{"from": "LHR", "to": "HND", "carrier": "JL"}], "LHR", "NU"))
+        r = _run(
+            TicketStockRule, _itin([{"from": "LHR", "to": "HND", "carrier": "JL"}], "LHR", "NU")
+        )
         v = _violations(r)
         assert len(v) == 1
         assert v[0].rule_reference == "Rule 3015 15"
@@ -44,12 +62,16 @@ class TestTicketStock:
 
     @pytest.mark.parametrize("plating", ["HA", "JQ", "LA", "EK"])
     def test_other_stock_is_violation(self, plating):
-        r = _run(TicketStockRule, _itin([{"from": "LHR", "to": "HND", "carrier": "JL"}], "LHR", plating))
+        r = _run(
+            TicketStockRule, _itin([{"from": "LHR", "to": "HND", "carrier": "JL"}], "LHR", plating)
+        )
         assert _violations(r)
 
     @pytest.mark.parametrize("plating", sorted(PERMITTED_TICKET_STOCK))
     def test_listed_stock_passes(self, plating):
-        r = _run(TicketStockRule, _itin([{"from": "LHR", "to": "HND", "carrier": "JL"}], "LHR", plating))
+        r = _run(
+            TicketStockRule, _itin([{"from": "LHR", "to": "HND", "carrier": "JL"}], "LHR", plating)
+        )
         assert all(x.passed for x in r)
 
     def test_no_plating_passes(self):
@@ -81,12 +103,16 @@ class TestJetstarStock:
         assert "IB or WY" in r[0].message
 
     def test_no_jetstar_passes(self):
-        r = _run(QFJQCodeshareRule, _itin([{"from": "SYD", "to": "MEL", "carrier": "QF"}], plating="IB"))
+        r = _run(
+            QFJQCodeshareRule, _itin([{"from": "SYD", "to": "MEL", "carrier": "QF"}], plating="IB")
+        )
         assert all(x.passed for x in r)
 
     def test_jq_flight_number_not_counted(self):
         """Only 'JQ operated QF marketed' triggers it; JQ numbers fail 4(j) instead."""
-        r = _run(QFJQCodeshareRule, _itin([{"from": "SYD", "to": "MEL", "carrier": "JQ"}], plating="IB"))
+        r = _run(
+            QFJQCodeshareRule, _itin([{"from": "SYD", "to": "MEL", "carrier": "JQ"}], plating="IB")
+        )
         assert all(x.passed for x in r)
 
 

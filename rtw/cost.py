@@ -228,10 +228,9 @@ def _origin_name(code: str) -> str:
     info = airports_db.get(code)
     return info.get("city") or info.get("name") or code if info else code
 
+
 # US airport codes for AA domestic zero-YQ rule (dynamic from airportsdata)
-_US_AIRPORTS = {
-    code for code, info in airports_db.items() if info.get("country") == "US"
-}
+_US_AIRPORTS = {code for code, info in airports_db.items() if info.get("country") == "US"}
 
 
 class CostEstimator:

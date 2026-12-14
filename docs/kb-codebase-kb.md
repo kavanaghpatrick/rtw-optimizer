@@ -37,12 +37,12 @@ The schema uses 8 core tables plus 3 FTS5 virtual tables:
 
 All FTS tables are kept in sync via AFTER INSERT/UPDATE/DELETE triggers.
 
-**Current DB Stats** (rebuilt from scratch 2026-12-13):
-- 28 articles, 982 sections, 937 findings, 1964 questions, 241 tags
+**Current DB Stats** (rebuilt from scratch 2026-12-14; `python3 -m rtw kb stats` shows the live figures):
+- 28 articles, 995 sections, 988 findings, 1990 questions, 241 tags
 
 ### Ingestion Pipeline (`scripts/ingest_kb.py`)
 
-Reads all `docs/kb-*.md` files, parses them into structured data, and upserts into `knowledge.db`.
+Reads all `docs/kb-*.md` files, parses them into structured data, and upserts into `knowledge.db`. There is no article list to maintain: a new `docs/kb-*.md` file becomes an article on the next run, and an article whose file has been deleted or renamed is removed.
 
 **Usage:**
 ```bash
@@ -51,21 +51,22 @@ python3 scripts/ingest_kb.py --force   # Re-ingest all files
 python3 scripts/ingest_kb.py --verbose # Show detailed progress
 ```
 
-**Pipeline stages for each file:**
+**Pipeline stages:**
 
-1. **Hash check** -- SHA-256 of file content compared against `articles.content_hash`; skip if unchanged (unless `--force`)
-2. **Title extraction** -- First H1 heading
-3. **Summary extraction** -- Text between H1 and first H2 (truncated to 500 chars)
-4. **Category inference** -- Keyword matching against predefined category lists (cost, availability, booking, rules, strategy, tools, business, research)
-5. **Tier inference** -- Keyword matching for playbook, deep-dive, war-story, research
-6. **Section splitting** -- At H2/H3 boundaries; H3 sections track parent H2
-7. **Tag extraction** -- Carrier codes from `carriers.yaml`, airport codes (3-letter IATA, filtered against common English words), topic keywords, fare types
-8. **Finding extraction** -- Monetary amounts (regex for $, EUR, GBP, etc.), percentages, with carrier/route detection and finding_type classification (cost/comparison/rule/statistic)
-9. **Question generation** -- Template-based from section headings ("What is {heading}?", "How does {heading} work?", etc.)
-10. **Cross-reference detection** -- Matches slug names and significant keywords across all articles
-11. **Upsert** -- Delete old article (CASCADE) then insert fresh data within a transaction
-12. **Cross-reference rebuild** -- All cross-references rebuilt after all articles inserted
-13. **WAL checkpoint** -- `PRAGMA wal_checkpoint(TRUNCATE)` to consolidate
+1. **Prune** -- Articles whose `docs/kb-*.md` file no longer exists are deleted (CASCADE)
+2. **Hash check** -- SHA-256 of file content compared against `articles.content_hash`; skip if unchanged (unless `--force`)
+3. **Title extraction** -- First H1 heading
+4. **Summary extraction** -- Text between H1 and first H2 (truncated to 500 chars)
+5. **Category inference** -- Keyword matching against predefined category lists (cost, availability, booking, rules, strategy, tools, business, research)
+6. **Tier inference** -- Keyword matching for playbook, deep-dive, war-story, research
+7. **Section splitting** -- At H2/H3 boundaries; H3 sections track parent H2
+8. **Tag extraction** -- Carrier codes from `carriers.yaml`, airport codes (3-letter IATA, filtered against common English words), topic keywords, fare types
+9. **Finding extraction** -- Monetary amounts (regex for $, EUR, GBP, etc.), percentages, with carrier/route detection and finding_type classification (cost/comparison/rule/statistic)
+10. **Question generation** -- Template-based from section headings ("What is {heading}?", "How does {heading} work?", etc.)
+11. **Cross-reference detection** -- Matches slug names and significant keywords across all articles
+12. **Upsert** -- Delete old article (CASCADE) then insert fresh data within a transaction
+13. **Cross-reference rebuild** -- All cross-references rebuilt after all articles inserted
+14. **WAL checkpoint and journal mode** -- `PRAGMA wal_checkpoint(TRUNCATE)` to consolidate, then `PRAGMA journal_mode=DELETE` so the committed `knowledge.db` is one self-contained file. `rtw/kb.py` opens the database read-only, so queries never change it
 
 ### Query Interface (`rtw/kb.py`)
 
@@ -118,6 +119,7 @@ Every `docs/kb-*.md` file is one article, including these `kb-codebase-*` refere
 | Slug | Category | Tier |
 |------|----------|------|
 | kb-apd-avoidance | cost | reference |
+| kb-ba-tier-points | cost | deep-dive |
 | kb-booking-edge-cases | availability | research |
 | kb-codebase-architecture | cost | reference |
 | kb-codebase-cli | availability | reference |
@@ -130,7 +132,6 @@ Every `docs/kb-*.md` file is one article, including these `kb-codebase-*` refere
 | kb-codebase-search | cost | playbook |
 | kb-codebase-tests | cost | reference |
 | kb-codeshare-strategies | availability | reference |
-| kb-current-playbook-2026 | availability | playbook |
 | kb-definitive-playbook-2026 | cost | playbook |
 | kb-dummy-dates-strategy | availability | research |
 | kb-expertflyer-accuracy | availability | reference |
@@ -202,28 +203,13 @@ Indexes on origin, fare_basis, carrier, cabin, and composite origin+fare_basis.
 python3 scripts/build_fares_db.py
 ```
 
-### `scripts/explore_expertflyer.py` -- Initial EF Session Capture
+### `scripts/ef_debug_page.py` -- ExpertFlyer Page Capture
 
-Opens a visible Chromium browser for manual ExpertFlyer login. Captures screenshots at each stage and saves session cookies to `~/.rtw/expertflyer_session.json` for reuse by other scripts. Dumps DOM analysis of form elements, tables, and availability-related selectors.
-
-### `scripts/explore_ef_pages.py` -- EF Page Explorer
-
-Uses the saved session to systematically explore ExpertFlyer pages. Tests direct URLs, navigates to Flight Availability and Awards & Upgrades pages, captures DOM structure and screenshots. Includes a 2-minute monitoring period for interactive exploration.
-
-### `scripts/ef_test_search.py` -- EF Search Results Capture
-
-Opens a browser with saved session, waits for the user to fill in a search form and click Search. Monitors for results (detects booking class patterns like "D2", "F3") and captures screenshots, HTML, and detailed DOM analysis including availability-specific patterns (flight numbers, booking classes, "sold out"/"waitlist" keywords).
-
-### `scripts/ef_debug_page.py` -- Quick EF Debug
-
-Programmatic diagnostic that uses the `ExpertFlyerScraper` class directly. Builds a results URL for NRT-LAX, captures a screenshot and HTML, then checks for specific CSS selectors. Useful for testing scraper selector correctness.
-
-### `scripts/validate_harness.py` -- Claude Code Harness Validator
-
-Validates the Claude Code configuration files (CLAUDE.md, settings.json, commands, rules). Checks file existence, section headings, tech stack mentions, permission allowlists/denylists, command frontmatter, path-scoped rules, and .gitignore entries. Exits non-zero on failure.
+The repair tool for when ExpertFlyer changes its pages. It uses the `ExpertFlyerScraper` class directly: logs in with the stored credentials, opens the results page for one route and date, saves the HTML and a full-page screenshot, then reports which of the scraper's selectors (`table.w-full.bg-white`, `tr.table-custom-hover-group`, `tbody.table-custom-hover-group`) still match and lists every distinct table and row class on the page. The captures are logged-in account pages, so they are written outside the repository, to `~/.rtw/ef-debug/`.
 
 ```bash
-python3 scripts/validate_harness.py
+uv run python scripts/ef_debug_page.py LHR HKG CX              # date defaults to 30 days ahead
+uv run python scripts/ef_debug_page.py LHR HKG CX 2027-03-01 --class D
 ```
 
 ---
@@ -235,14 +221,14 @@ python3 scripts/validate_harness.py
 | `carriers.yaml` | YAML | Carrier reference: eligibility under Rule 3015, 5(b) booking codes and fallbacks, 4(j) affiliates, YQ tier, NTP method | 20 entries: 16 eligible, plus HA, JQ, LA, S7 |
 | `fares.yaml` | YAML | Source-annotated base-fare overrides that win over `fares.db` | none today |
 | `rule3015_2026.yaml` | YAML | Rule 3015 spec: the 27 FEB 2026 filing clause by clause, enforcing rule ids, practice checks, interpretations, superseded wording | 32 clauses |
-| `continents.yaml` | YAML | Country lists per continent (Rule 3015 0, else IATA sub-areas), Middle East zone, Urals longitude, 3 Urals airport overrides, segment limits | 388 lines |
+| `continents.yaml` | YAML | Country lists per continent (Rule 3015 0, else IATA sub-areas), Middle East zone, Urals longitude, 3 Urals airport overrides, segment limits | Countries for all six continents |
 | `surcharges.yaml` | YAML | Per-carrier YQ estimates (USD/segment), plating carrier comparisons | AY: $10 to QF: $334 |
 | `hubs.yaml` | YAML | Hub connection table for route generation: inter-TC hub pairs with carrier and priority | TC1-TC2, TC2-TC3, etc. |
 | `same_cities.yaml` | YAML | Airport groups treated as one city (TYO: NRT/HND, LON: LHR/LGW/STN/LCY/LTN, etc.) | 15 city groups |
 | `ntp_rates.yaml` | YAML | BA New Tier Points earning rates: revenue-based carriers + distance-based by booking class | Per carrier, per booking class |
-| `through_flights.yaml` | YAML | Reference list of through-flights with via stops (QF1/2 SYD-SIN-LHR, BA15/16, etc.); the validator reads each segment's `via` instead | Cross-continent and same-continent categories |
-| `kb_schema.sql` | SQL | Knowledge base schema definition (tables, indexes, FTS5, triggers) | 254 lines |
-| `knowledge.db` | SQLite | Populated KB database | 28 articles, 982 sections, 937 findings |
+| `through_flights.yaml` | YAML | Reference list of through-flights with via stops (QF1/2 SYD-SIN-LHR, BA15/16, etc.); no module loads it, the validator reads each segment's `via` instead | Cross-continent and same-continent categories |
+| `kb_schema.sql` | SQL | Knowledge base schema definition (tables, indexes, FTS5, triggers) | 8 core tables, 3 FTS5 tables |
+| `knowledge.db` | SQLite | Populated KB database | 28 articles, 995 sections, 988 findings |
 | `fares.db` | SQLite | Fare filing database from Excel source | 34,693 fares, 631 cheapest, 634 summary |
 | `rtw_fares_all.xlsx` | Excel | Source fare data (3 sheets: All Fares, Cheapest by Fare Type, Summary) | Input for build_fares_db.py |
 | `templates/` | YAML | Itinerary templates: `done4-eastbound.yaml`, `done5-eastbound.yaml` | Pre-built route templates |

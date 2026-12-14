@@ -1,4 +1,4 @@
-"""Tests for booking script generator (T031-T034)."""
+"""Tests for booking script generator."""
 
 import re
 
@@ -37,7 +37,7 @@ def v3_same_city(v3_same_city_itinerary):
     return Itinerary(**v3_same_city_itinerary)
 
 
-# --- T031: Booking class logic ---
+# --- Booking class logic ---
 
 
 class TestBookingClass:
@@ -154,9 +154,13 @@ class TestDowngradeOrder:
 
     def test_done_economy_then_b_or_h(self):
         assert downgrade_classes("BA", DONE, "LHR", "JFK") == [
-            ("L", "economy cabin"), ("B", "economy cabin")]
+            ("L", "economy cabin"),
+            ("B", "economy cabin"),
+        ]
         assert downgrade_classes("AA", DONE, "JFK", "LAX") == [
-            ("L", "economy cabin"), ("H", "economy cabin")]
+            ("L", "economy cabin"),
+            ("H", "economy cabin"),
+        ]
 
     def test_ione3_has_no_b_or_h_step(self):
         """The B/H step is for DONE* fares only; IONE3 drops to economy L."""
@@ -165,21 +169,25 @@ class TestDowngradeOrder:
 
     def test_first_business_then_economy_then_y(self):
         assert downgrade_classes("BA", AONE, "LHR", "JFK") == [
-            ("D", "business cabin"), ("L", "economy cabin"), ("Y", "economy cabin")]
+            ("D", "business cabin"),
+            ("L", "economy cabin"),
+            ("Y", "economy cabin"),
+        ]
 
     def test_first_skips_business_step_when_first_already_books_it(self):
         """FJ/IB/AS First already book D, NU international First books E."""
-        for carrier, a, b in (("FJ", "NAN", "SUV"), ("IB", "MAD", "JFK"),
-                              ("NU", "OKA", "TPE")):
+        for carrier, a, b in (("FJ", "NAN", "SUV"), ("IB", "MAD", "JFK"), ("NU", "OKA", "TPE")):
             assert downgrade_classes(carrier, AONE, a, b) == [
-                ("L", "economy cabin"), ("Y", "economy cabin")], carrier
+                ("L", "economy cabin"),
+                ("Y", "economy cabin"),
+            ], carrier
 
     def test_economy_has_nothing_lower(self):
         assert downgrade_classes("BA", LONE, "LHR", "JFK") == []
         assert downgrade_classes(None, DONE) == []
 
 
-# --- T032: Phone script generation ---
+# --- Phone script generation ---
 
 
 class TestPhoneScript:
@@ -265,9 +273,7 @@ class TestPhoneScript:
         path = Path(__file__).parent / "fixtures" / "aone3_hel_first_booking_classes.yaml"
         itin = Itinerary(**yaml.safe_load(path.read_text()))
         ib = next(s for s in generator._segment_scripts(itin) if s.carrier == "IB")
-        assert "if D unavailable: L, economy cabin; then Y, economy cabin" in (
-            ib.phone_instruction
-        )
+        assert "if D unavailable: L, economy cabin; then Y, economy cabin" in (ib.phone_instruction)
         assert "D or I" not in ib.phone_instruction
 
     def test_no_single_class_aircraft_claim(self, generator, v3):
@@ -383,7 +389,7 @@ class TestPhoneScript:
         assert "Rule 3015 15" in generator._closing_checklist(itin)
 
 
-# --- T032: Warnings ---
+# --- Warnings ---
 
 
 class TestWarnings:
@@ -491,14 +497,23 @@ class TestThroughFlightWarnings:
         itin = Itinerary(
             ticket={"type": "DONE4", "cabin": "business", "origin": "SYD"},
             segments=[
-                {"from": "SYD", "to": "LHR", "carrier": "QF", "via": "SIN",
-                 "flight": "QF1", "date": "2026-04-01"},
-                {"from": "LHR", "to": "NRT", "carrier": "JL",
-                 "date": "2026-04-05"},
-                {"from": "NRT", "to": "LAX", "carrier": "JL",
-                 "date": "2026-04-10"},
-                {"from": "LAX", "to": "SYD", "carrier": "QF", "type": "final",
-                 "date": "2026-04-15"},
+                {
+                    "from": "SYD",
+                    "to": "LHR",
+                    "carrier": "QF",
+                    "via": "SIN",
+                    "flight": "QF1",
+                    "date": "2026-04-01",
+                },
+                {"from": "LHR", "to": "NRT", "carrier": "JL", "date": "2026-04-05"},
+                {"from": "NRT", "to": "LAX", "carrier": "JL", "date": "2026-04-10"},
+                {
+                    "from": "LAX",
+                    "to": "SYD",
+                    "carrier": "QF",
+                    "type": "final",
+                    "date": "2026-04-15",
+                },
             ],
         )
         # The through-flight is a single SYD-LHR segment; the SIN via-stop is
@@ -524,7 +539,7 @@ class TestThroughFlightWarnings:
         assert len(cx_warnings) == 1
 
 
-# --- T033: GDS commands ---
+# --- GDS commands ---
 
 
 class TestGDSCommands:
@@ -575,8 +590,13 @@ class TestGDSCommands:
             segments=[
                 {"from": "LHR", "to": "CDG", "type": "surface"},
                 {"from": "CDG", "to": "JFK", "carrier": "AA", "date": "2026-04-01"},
-                {"from": "JFK", "to": "LHR", "carrier": "BA", "type": "final",
-                 "date": "2026-04-10"},
+                {
+                    "from": "JFK",
+                    "to": "LHR",
+                    "carrier": "BA",
+                    "type": "final",
+                    "date": "2026-04-10",
+                },
             ],
         )
         fxp = next(c for c in generator._gds_commands(itin) if c.startswith("FXP"))
@@ -586,13 +606,17 @@ class TestGDSCommands:
     def test_fxp_one_passenger_matches_clue_card_s2(self, generator):
         """1 pax, first segment flown -> S2, as on the Qantas card (FXP/S2RW)."""
         itin = Itinerary(
-            ticket={"type": "LONE4", "cabin": "economy", "origin": "SYD",
-                    "passengers": 1},
+            ticket={"type": "LONE4", "cabin": "economy", "origin": "SYD", "passengers": 1},
             segments=[
                 {"from": "SYD", "to": "LHR", "carrier": "QF", "date": "2026-04-01"},
                 {"from": "LHR", "to": "JFK", "carrier": "BA", "date": "2026-04-10"},
-                {"from": "JFK", "to": "SYD", "carrier": "QF", "type": "final",
-                 "date": "2026-04-20"},
+                {
+                    "from": "JFK",
+                    "to": "SYD",
+                    "carrier": "QF",
+                    "type": "final",
+                    "date": "2026-04-20",
+                },
             ],
         )
         fxp = next(c for c in generator._gds_commands(itin) if c.startswith("FXP"))
@@ -610,8 +634,13 @@ class TestGDSCommands:
             ticket={"type": "LONE3", "cabin": "economy", "origin": "OSL"},
             segments=[
                 {"from": "OSL", "to": "JFK", "carrier": "AA", "date": "2026-05-01"},
-                {"from": "JFK", "to": "OSL", "carrier": "AA", "type": "final",
-                 "date": "2026-05-10"},
+                {
+                    "from": "JFK",
+                    "to": "OSL",
+                    "carrier": "AA",
+                    "type": "final",
+                    "date": "2026-05-10",
+                },
             ],
         )
         fxp = next(c for c in generator._gds_commands(itin) if c.startswith("FXP"))
@@ -626,7 +655,7 @@ class TestGDSCommands:
         assert generator._format_gds_date(None) == "01JAN"
 
 
-# --- T034: Full generate() ---
+# --- Full generate() ---
 
 
 class TestGenerate:
@@ -680,11 +709,15 @@ class TestGenerate:
         "case, expected",
         [
             # Open jaw: the 4(c) origin-destination surface segment counts.
-            ("od-open-jaw-17.yaml",
-             "15 flown + 1 surface + 1 origin-destination surface = 17 total"),
+            (
+                "od-open-jaw-17.yaml",
+                "15 flown + 1 surface + 1 origin-destination surface = 17 total",
+            ),
             # Unlisted change between two different cities (PHL -> JFK).
-            ("v3-extra-unlisted-gap.yaml",
-             "15 flown + 1 surface + 1 airport-change surface = 17 total"),
+            (
+                "v3-extra-unlisted-gap.yaml",
+                "15 flown + 1 surface + 1 airport-change surface = 17 total",
+            ),
         ],
     )
     def test_opening_total_matches_validator(self, generator, case, expected):

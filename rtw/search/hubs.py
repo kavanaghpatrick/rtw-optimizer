@@ -5,7 +5,7 @@ from typing import Optional
 
 import yaml
 
-from rtw.models import Continent, TariffConference, CONTINENT_TO_TC
+from rtw.models import Continent, TariffConference
 
 _DATA_DIR = Path(__file__).parent.parent / "data"
 

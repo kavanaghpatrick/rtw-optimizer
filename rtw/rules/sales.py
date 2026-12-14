@@ -37,9 +37,7 @@ JETSTAR_EXCLUDED_STOCK: frozenset[str] = frozenset({"IB", "WY"})
 # "American Airlines / American Eagle (Operated by Envoy Air, Piedmont
 # Airlines, PSA Airlines, Republic Airways, Skywest Airlines) or Alaska
 # Airlines, Horizon Air": AA, MQ, PT, OH, YX, OO; AS, QX.
-CUBA_BARRED_CARRIERS: frozenset[str] = frozenset(
-    {"AA", "MQ", "PT", "OH", "YX", "OO", "AS", "QX"}
-)
+CUBA_BARRED_CARRIERS: frozenset[str] = frozenset({"AA", "MQ", "PT", "OH", "YX", "OO", "AS", "QX"})
 
 CUBA = "CU"
 
@@ -151,8 +149,9 @@ class QFJQCodeshareRule:
                 severity=Severity.INFO,
                 message=(
                     f"Jetstar-operated QF flights found ({len(jq)}); plating carrier "
-                    f"{plating} is fine." if plating else
-                    f"Jetstar-operated QF flights found ({len(jq)}); the ticket cannot be "
+                    f"{plating} is fine."
+                    if plating
+                    else f"Jetstar-operated QF flights found ({len(jq)}); the ticket cannot be "
                     "issued on IB or WY stock."
                 ),
                 segments_involved=jq,
@@ -202,8 +201,7 @@ class CubaUSCarriersRule:
                         "Airlines/Horizon Air flights; AA and AS will not honour it."
                     ),
                     fix_suggestion=(
-                        "Fly this sector on another oneworld carrier, or take Cuba off "
-                        "the ticket."
+                        "Fly this sector on another oneworld carrier, or take Cuba off the ticket."
                     ),
                     segments_involved=[i],
                 )

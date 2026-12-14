@@ -29,7 +29,8 @@ def _results_by_rule(report, rule_id: str):
 def _violations_by_rule(report, rule_id: str):
     """Return violation-severity failures for a given rule_id."""
     return [
-        r for r in report.results
+        r
+        for r in report.results
         if r.rule_id == rule_id and not r.passed and r.severity == Severity.VIOLATION
     ]
 
@@ -37,7 +38,8 @@ def _violations_by_rule(report, rule_id: str):
 def _warnings_by_rule(report, rule_id: str):
     """Return warning-severity failures for a given rule_id."""
     return [
-        r for r in report.results
+        r
+        for r in report.results
         if r.rule_id == rule_id and not r.passed and r.severity == Severity.WARNING
     ]
 
@@ -45,7 +47,8 @@ def _warnings_by_rule(report, rule_id: str):
 def _infos_by_rule(report, rule_id: str):
     """Return INFO-severity results (passed=True) for a given rule_id."""
     return [
-        r for r in report.results
+        r
+        for r in report.results
         if r.rule_id == rule_id and r.passed and r.severity == Severity.INFO
     ]
 
@@ -58,6 +61,7 @@ def validator():
 # ---------------------------------------------------------------------------
 # Challenge Fixtures
 # ---------------------------------------------------------------------------
+
 
 class TestChallengeFixtures:
     """Tests for the 7 challenge fixtures."""
@@ -223,6 +227,7 @@ class TestChallengeFixtures:
 # Rule Fixtures
 # ---------------------------------------------------------------------------
 
+
 class TestRuleFixtures:
     """Tests for the 7 rule-specific fixtures."""
 
@@ -234,9 +239,7 @@ class TestRuleFixtures:
 
         return_violations = _violations_by_rule(report, "return_to_origin")
         assert len(return_violations) >= 1
-        assert any(
-            "LHR" in v.message and "CDG" in v.message for v in return_violations
-        )
+        assert any("LHR" in v.message and "CDG" in v.message for v in return_violations)
 
     def test_rule_4f_country_limit(self, validator):
         """LHR origin: 2 intl departures from UK (LHR->JFK + MAN->CDG) -> VIOLATION.
@@ -354,6 +357,7 @@ class TestRuleFixtures:
 # Via Through-Flight Fixtures
 # ---------------------------------------------------------------------------
 
+
 class TestViaFixtures:
     """Tests for through-flight via-stop counting."""
 
@@ -379,6 +383,7 @@ class TestViaFixtures:
 # ---------------------------------------------------------------------------
 # Fixtures presented as legal tickets
 # ---------------------------------------------------------------------------
+
 
 class TestLegalFixtures:
     """Fixtures other tests use as ordinary, legal tickets must validate clean."""

@@ -8,7 +8,7 @@ import difflib
 import logging
 import sys
 from pathlib import Path
-from typing import TYPE_CHECKING, Annotated, Optional
+from typing import TYPE_CHECKING, Annotated
 
 import typer
 
@@ -440,9 +440,11 @@ def codeshare(
     ),
     booking_class: str = typer.Option("D", "--class", help="Booking class (default D)"),
     rows_json: str | None = typer.Option(
-        None, "--rows", help="JSON list of codeshare rows to analyze instead of querying "
+        None,
+        "--rows",
+        help="JSON list of codeshare rows to analyze instead of querying "
         "ExpertFlyer (e.g. from the GDS): "
-        '[{"marketing_carrier":"QR","marketing_flight":"QR6969","d_seats":4}, ...]'
+        '[{"marketing_carrier":"QR","marketing_flight":"QR6969","d_seats":4}, ...]',
     ),
     json: JsonFlag = False,
     verbose: VerboseFlag = False,
@@ -504,8 +506,11 @@ def codeshare(
 
     options = build_options(rows, current_carrier=current)
     analysis = analyze_codeshares(
-        options, distance_miles=distance, current_carrier=current,
-        route=f"{origin}-{dest}", booking_class=bc,
+        options,
+        distance_miles=distance,
+        current_carrier=current,
+        route=f"{origin}-{dest}",
+        booking_class=bc,
     )
 
     if json:
@@ -540,9 +545,14 @@ def codeshare(
         seats = "?" if o.d_seats is None else str(o.d_seats)
         style = "bold green" if o is analysis.best_bookable else None
         table.add_row(
-            o.marketing_carrier + mark, o.marketing_flight or "-",
-            o.operating_carrier or "-", o.depart_time or "-", seats,
-            o.earning.label, tp, style=style,
+            o.marketing_carrier + mark,
+            o.marketing_flight or "-",
+            o.operating_carrier or "-",
+            o.depart_time or "-",
+            seats,
+            o.earning.label,
+            tp,
+            style=style,
         )
     console.print(table)
 
@@ -702,7 +712,12 @@ def new_template(
 @scrape_app.command(name="prices")
 def scrape_prices(
     file: str = typer.Argument(help="Path to itinerary YAML file"),
-    backend: Annotated[str, typer.Option("--backend", "-b", help="Flight search backend: auto, serpapi, fast-flights, playwright")] = "auto",
+    backend: Annotated[
+        str,
+        typer.Option(
+            "--backend", "-b", help="Flight search backend: auto, serpapi, fast-flights, playwright"
+        ),
+    ] = "auto",
     json: JsonFlag = False,
     plain: PlainFlag = False,
     verbose: VerboseFlag = False,
@@ -713,6 +728,7 @@ def scrape_prices(
 
     # Validate backend
     from rtw.scraper.google_flights import SearchBackend
+
     try:
         search_backend = SearchBackend(backend)
     except ValueError:
@@ -722,6 +738,7 @@ def scrape_prices(
 
     if search_backend == SearchBackend.SERPAPI:
         from rtw.scraper.serpapi_flights import serpapi_available
+
         if not serpapi_available():
             _error_panel(
                 "SERPAPI_API_KEY not set.\n\n"
@@ -775,6 +792,7 @@ def scrape_prices(
         raise
     except Exception as exc:
         from rtw.scraper.serpapi_flights import SerpAPIAuthError, SerpAPIQuotaError
+
         if isinstance(exc, SerpAPIAuthError):
             _error_panel(
                 "SerpAPI authentication failed.\n\n"
@@ -796,7 +814,12 @@ def scrape_prices(
 @scrape_app.command(name="availability")
 def scrape_availability(
     file: str = typer.Argument(help="Path to itinerary YAML file"),
-    booking_class: str | None = typer.Option(None, "--class", "-c", help="Override booking class (default: the ticket's fare basis per carrier, Rule 3015 5(b))"),
+    booking_class: str | None = typer.Option(
+        None,
+        "--class",
+        "-c",
+        help="Override booking class (default: the ticket's fare basis per carrier, Rule 3015 5(b))",
+    ),
     verbose: VerboseFlag = False,
     quiet: QuietFlag = False,
 ) -> None:
@@ -984,9 +1007,7 @@ def login_clear() -> None:
 # ---------------------------------------------------------------------------
 
 
-def _scored_to_verify_option(
-    scored: "ScoredCandidate", option_id: int
-) -> "VerifyOption":
+def _scored_to_verify_option(scored: "ScoredCandidate", option_id: int) -> "VerifyOption":
     """Convert a ScoredCandidate to a VerifyOption for booking-class checking."""
     from rtw.verify.models import SegmentVerification, VerifyOption
 
@@ -1064,22 +1085,34 @@ def _display_verify_result(result: "VerifyResult", quiet: bool = False) -> None:
 
             if seg.segment_type == "SURFACE":
                 table.add_row(
-                    str(seg.index + 1), route, "SURFACE", "—", "—", "—",
+                    str(seg.index + 1),
+                    route,
+                    "SURFACE",
+                    "—",
+                    "—",
+                    "—",
                     style="dim",
                 )
                 continue
 
             if seg.dclass is None:
                 table.add_row(
-                    str(seg.index + 1), route, carrier, date_str, "?", "?",
+                    str(seg.index + 1),
+                    route,
+                    carrier,
+                    date_str,
+                    "?",
+                    "?",
                 )
                 continue
 
             status = seg.dclass.status
             display = seg.dclass.display_code
-            seats = str(seg.dclass.seats) if status in (
-                DClassStatus.AVAILABLE, DClassStatus.NOT_AVAILABLE
-            ) else "—"
+            seats = (
+                str(seg.dclass.seats)
+                if status in (DClassStatus.AVAILABLE, DClassStatus.NOT_AVAILABLE)
+                else "—"
+            )
 
             if status == DClassStatus.AVAILABLE:
                 style = "green"
@@ -1097,9 +1130,11 @@ def _display_verify_result(result: "VerifyResult", quiet: bool = False) -> None:
 
             age = _cache_age_note(seg.dclass)
             table.add_row(
-                str(seg.index + 1), route, carrier, date_str,
-                f"[{style}]{display}[/{style}]{tight}"
-                + (f"[dim]{age}[/dim]" if age else ""),
+                str(seg.index + 1),
+                route,
+                carrier,
+                date_str,
+                f"[{style}]{display}[/{style}]{tight}" + (f"[dim]{age}[/dim]" if age else ""),
                 f"[{style}]{seats}[/{style}]",
             )
 
@@ -1124,35 +1159,36 @@ def _display_verify_result(result: "VerifyResult", quiet: bool = False) -> None:
                 d0_count = seg.dclass.flight_count - seg.dclass.available_count
                 if d0_count > 0:
                     table.add_row(
-                        "", f"  [dim]({d0_count} more at {bc}0)[/dim]",
-                        "", "", "", "",
+                        "",
+                        f"  [dim]({d0_count} more at {bc}0)[/dim]",
+                        "",
+                        "",
+                        "",
+                        "",
                     )
 
             # Downgrade row: the fare's class is sold out but a lower class
             # Rule 3015 5(b) allows has seats. Yellow, not green: it is a
             # downgrade at the same fare, not the class paid for.
-            if (
-                not seg.dclass.has_nonstop
-                and seg.fallback
-                and seg.fallback.has_nonstop
-            ):
+            if not seg.dclass.has_nonstop and seg.fallback and seg.fallback.has_nonstop:
                 fb = seg.fallback
                 table.add_row(
                     "",
                     f"  [yellow]→ only as {_downgrade_label(seg)}[/yellow]",
-                    "", "",
+                    "",
+                    "",
                     f"[yellow]{fb.display_code}[/yellow]",
                     f"[yellow]{fb.seats}[/yellow]",
                 )
 
             # Alternate date hint for unavailable segments
-            if (
-                status == DClassStatus.NOT_AVAILABLE
-                and seg.dclass.best_alternate
-            ):
+            if status == DClassStatus.NOT_AVAILABLE and seg.dclass.best_alternate:
                 alt = seg.dclass.best_alternate
                 table.add_row(
-                    "", "", "", f"  [dim]Try {alt.date}[/dim]",
+                    "",
+                    "",
+                    "",
+                    f"  [dim]Try {alt.date}[/dim]",
                     f"[cyan]{seg.dclass.booking_class}{alt.seats}[/cyan]",
                     f"[cyan]{alt.seats}[/cyan]",
                 )
@@ -1162,7 +1198,9 @@ def _display_verify_result(result: "VerifyResult", quiet: bool = False) -> None:
         # Connection-only callout
         conn_only = result.connection_only_segments
         if conn_only and not quiet:
-            console.print("\n[yellow]Connection-only segments (no nonstop seats in the class):[/yellow]")
+            console.print(
+                "\n[yellow]Connection-only segments (no nonstop seats in the class):[/yellow]"
+            )
             for seg in conn_only:
                 display = seg.dclass.display_code if seg.dclass else "?"
                 console.print(
@@ -1224,21 +1262,14 @@ def _display_verify_result(result: "VerifyResult", quiet: bool = False) -> None:
                             f"       ({d0_count} more at {seg.dclass.booking_class}0)",
                             err=True,
                         )
-                if (
-                    not seg.dclass.has_nonstop
-                    and seg.fallback
-                    and seg.fallback.has_nonstop
-                ):
+                if not seg.dclass.has_nonstop and seg.fallback and seg.fallback.has_nonstop:
                     fb = seg.fallback
                     typer.echo(
                         f"       -> only as {_downgrade_label(seg)}: "
                         f"{fb.display_code} ({fb.seats} seats)",
                         err=True,
                     )
-                if (
-                    seg.dclass.status == DClassStatus.NOT_AVAILABLE
-                    and seg.dclass.best_alternate
-                ):
+                if seg.dclass.status == DClassStatus.NOT_AVAILABLE and seg.dclass.best_alternate:
                     alt = seg.dclass.best_alternate
                     typer.echo(
                         f"       Try {alt.date}: {seg.dclass.booking_class}{alt.seats}",
@@ -1300,9 +1331,22 @@ def verify(
     option_ids: Annotated[
         list[int] | None, typer.Argument(help="Option IDs to verify (1-based). Omit for top 3.")
     ] = None,
-    booking_class: Annotated[str | None, typer.Option("--class", "-c", help="Override booking class (default: the searched fare's own code per carrier, Rule 3015 5(b): A/D for First, D for DONE*, I for IONE3, L for economy)")] = None,
+    booking_class: Annotated[
+        str | None,
+        typer.Option(
+            "--class",
+            "-c",
+            help="Override booking class (default: the searched fare's own code per carrier, Rule 3015 5(b): A/D for First, D for DONE*, I for IONE3, L for economy)",
+        ),
+    ] = None,
     no_cache: Annotated[bool, typer.Option("--no-cache", help="Skip cache")] = False,
-    no_fallback: Annotated[bool, typer.Option("--no-fallback", help="Don't scan the lower classes Rule 3015 5(b) allows when the fare's class is sold out")] = False,
+    no_fallback: Annotated[
+        bool,
+        typer.Option(
+            "--no-fallback",
+            help="Don't scan the lower classes Rule 3015 5(b) allows when the fare's class is sold out",
+        ),
+    ] = False,
     json: JsonFlag = False,
     plain: PlainFlag = False,
     verbose: VerboseFlag = False,
@@ -1334,8 +1378,7 @@ def verify(
         search_result = state.load()
         if search_result is None:
             _error_panel(
-                "No saved search results found.\n\n"
-                "Run `rtw search` first, then `rtw verify`."
+                "No saved search results found.\n\nRun `rtw search` first, then `rtw verify`."
             )
             raise typer.Exit(code=1)
 
@@ -1357,16 +1400,14 @@ def verify(
         for oid in ids:
             if oid < 1 or oid > len(search_result.options):
                 _error_panel(
-                    f"Option {oid} does not exist. "
-                    f"Available: 1-{len(search_result.options)}"
+                    f"Option {oid} does not exist. Available: 1-{len(search_result.options)}"
                 )
                 raise typer.Exit(code=2)
 
         # Check credentials
         if _get_credentials() is None:
             _error_panel(
-                "No ExpertFlyer credentials found.\n\n"
-                "Run `rtw login expertflyer` to set up."
+                "No ExpertFlyer credentials found.\n\nRun `rtw login expertflyer` to set up."
             )
             raise typer.Exit(code=1)
 
@@ -1389,8 +1430,7 @@ def verify(
             # Warn if the chosen options carry no dates — those segments can't
             # be verified (they'll be marked UNKNOWN, not crash).
             options_to_verify = [
-                _scored_to_verify_option(search_result.options[oid - 1], oid)
-                for oid in ids
+                _scored_to_verify_option(search_result.options[oid - 1], oid) for oid in ids
             ]
             has_any_date = any(
                 seg.target_date is not None
@@ -1412,7 +1452,8 @@ def verify(
                 option = _scored_to_verify_option(scored, oid)
                 route_label = (
                     f"{option.segments[0].origin}→...→{option.segments[-1].destination}"
-                    if option.segments else "?"
+                    if option.segments
+                    else "?"
                 )
 
                 if use_rich_progress:
@@ -1453,9 +1494,7 @@ def verify(
                             err=True,
                         )
 
-                    vr = verifier.verify_option(
-                        option, progress_cb=_progress, no_cache=no_cache
-                    )
+                    vr = verifier.verify_option(option, progress_cb=_progress, no_cache=no_cache)
                 else:
                     vr = verifier.verify_option(option, no_cache=no_cache)
 
@@ -1487,18 +1526,42 @@ def verify(
 
 @app.command()
 def search(
-    cities: Annotated[str, typer.Option("--cities", "-c", help="Comma-separated IATA codes to visit")] = "",
+    cities: Annotated[
+        str, typer.Option("--cities", "-c", help="Comma-separated IATA codes to visit")
+    ] = "",
     date_from: Annotated[str, typer.Option("--from", "-f", help="Start date (YYYY-MM-DD)")] = "",
     date_to: Annotated[str, typer.Option("--to", "-t", help="End date (YYYY-MM-DD)")] = "",
     origin: Annotated[str, typer.Option("--origin", "-o", help="Origin airport IATA code")] = "",
-    cabin: Annotated[str | None, typer.Option("--cabin", help="Cabin class (optional: follows --type, LONE* economy, DONE*/IONE3 business, AONE* first)")] = None,
-    ticket_type: Annotated[str, typer.Option("--type", help="Ticket type (fare basis): DONE3-6, IONE3, AONE3-6, LONE3-6")] = "DONE4",
+    cabin: Annotated[
+        str | None,
+        typer.Option(
+            "--cabin",
+            help="Cabin class (optional: follows --type, LONE* economy, DONE*/IONE3 business, AONE* first)",
+        ),
+    ] = None,
+    ticket_type: Annotated[
+        str,
+        typer.Option("--type", help="Ticket type (fare basis): DONE3-6, IONE3, AONE3-6, LONE3-6"),
+    ] = "DONE4",
     top_n: Annotated[int, typer.Option("--top", "-n", help="Max results")] = 10,
     rank_by: Annotated[str, typer.Option("--rank-by", help="Ranking strategy")] = "availability",
-    skip_availability: Annotated[bool, typer.Option("--skip-availability", help="Skip availability check")] = False,
+    skip_availability: Annotated[
+        bool, typer.Option("--skip-availability", help="Skip availability check")
+    ] = False,
     nonstop: Annotated[bool, typer.Option("--nonstop", help="Show only nonstop flights")] = False,
-    backend: Annotated[str, typer.Option("--backend", "-b", help="Flight search backend: auto, serpapi, fast-flights, playwright")] = "auto",
-    verify_dclass: Annotated[bool, typer.Option("--verify-dclass", help="Auto-verify the fare's booking class on top results via ExpertFlyer")] = False,
+    backend: Annotated[
+        str,
+        typer.Option(
+            "--backend", "-b", help="Flight search backend: auto, serpapi, fast-flights, playwright"
+        ),
+    ] = "auto",
+    verify_dclass: Annotated[
+        bool,
+        typer.Option(
+            "--verify-dclass",
+            help="Auto-verify the fare's booking class on top results via ExpertFlyer",
+        ),
+    ] = False,
     export: Annotated[int, typer.Option("--export", "-e", help="Export option N as YAML")] = 0,
     json: JsonFlag = False,
     plain: PlainFlag = False,
@@ -1513,7 +1576,7 @@ def search(
         _error_panel("Missing --cities. Example: --cities LHR,NRT,SYD,JFK")
         raise typer.Exit(code=2)
     if not date_from or not date_to:
-        _error_panel("Missing --from and/or --to dates. Example: --from 2025-09-01 --to 2025-11-15")
+        _error_panel("Missing --from and/or --to dates. Example: --from 2027-03-01 --to 2027-04-15")
         raise typer.Exit(code=2)
     if not origin:
         _error_panel("Missing --origin. Example: --origin CAI")
@@ -1521,6 +1584,7 @@ def search(
 
     # Validate backend
     from rtw.scraper.google_flights import SearchBackend
+
     try:
         search_backend = SearchBackend(backend)
     except ValueError:
@@ -1530,6 +1594,7 @@ def search(
 
     if search_backend == SearchBackend.SERPAPI:
         from rtw.scraper.serpapi_flights import serpapi_available
+
         if not serpapi_available():
             _error_panel(
                 "SERPAPI_API_KEY not set.\n\n"
@@ -1629,6 +1694,7 @@ def search(
 
         # Base fare lookup (for skeleton display and later comparison)
         from rtw.cost import CostEstimator
+
         base_fare_usd = CostEstimator().get_base_fare(query.origin, query.ticket_type)
 
         # Phase 4: Display skeletons (unless JSON or export-only)
@@ -1652,7 +1718,9 @@ def search(
 
             max_stops = 0 if nonstop else None
             checker = AvailabilityChecker(
-                cache=ScrapeCache(), cabin=query.cabin.value, max_stops=max_stops,
+                cache=ScrapeCache(),
+                cabin=query.cabin.value,
+                max_stops=max_stops,
                 backend=search_backend,
             )
             check_count = min(3, len(ranked))
@@ -1661,6 +1729,7 @@ def search(
                 typer.echo(f"Checking availability for top {check_count} options...", err=True)
 
             for i in range(check_count):
+
                 def _progress(idx, total, seg_info, result):
                     if verbose and not quiet:
                         status = result.status.value if result else "?"
@@ -1669,7 +1738,9 @@ def search(
                             err=True,
                         )
 
-                checker.check_candidate(ranked[i], query, progress_cb=_progress if verbose else None)
+                checker.check_candidate(
+                    ranked[i], query, progress_cb=_progress if verbose else None
+                )
 
             # Re-score with availability data
             ranked = score_candidates(ranked, rank_by=rank_by)
@@ -1677,6 +1748,7 @@ def search(
 
         # Compute fare comparison for all ranked options
         from rtw.search.fare_comparison import compute_fare_comparison
+
         for opt in ranked:
             opt.fare_comparison = compute_fare_comparison(opt, query)
 
@@ -1690,6 +1762,7 @@ def search(
 
         # Save search state for `rtw verify`
         from rtw.verify.state import SearchState
+
         SearchState().save(result)
 
         # Phase 6.5: Optional D-class verification
@@ -1730,9 +1803,12 @@ def search(
             typer.echo(format_search_json(result))
         elif export > 0:
             if export > len(ranked):
-                _error_panel(f"Option {export} does not exist. Only {len(ranked)} options available.")
+                _error_panel(
+                    f"Option {export} does not exist. Only {len(ranked)} options available."
+                )
                 raise typer.Exit(code=2)
             from rtw.search.exporter import export_itinerary
+
             yaml_str = export_itinerary(ranked[export - 1], query)
             typer.echo(yaml_str)
         else:
@@ -1749,6 +1825,7 @@ def search(
         raise
     except Exception as exc:
         from rtw.scraper.serpapi_flights import SerpAPIAuthError, SerpAPIQuotaError
+
         if isinstance(exc, SerpAPIAuthError):
             _error_panel(
                 "SerpAPI authentication failed.\n\n"
@@ -1818,9 +1895,16 @@ def check_nonstop(
     origin: Annotated[str | None, typer.Argument(help="Origin airport (3-letter IATA)")] = None,
     dest: Annotated[str | None, typer.Argument(help="Destination airport (3-letter IATA)")] = None,
     carrier: Annotated[str | None, typer.Argument(help="Carrier (2-letter IATA)")] = None,
-    route: Annotated[str | None, typer.Option("--route", "-r", help="Batch route: 'LHR-HEL:AY,HEL-DOH:QR'")] = None,
-    file: Annotated[str | None, typer.Option("--file", "-f", help="File with 'ORIGIN DEST CARRIER' per line")] = None,
-    date: Annotated[str | None, typer.Option("--date", "-d", help="Check date (ISO format, default: 30 days from now)")] = None,
+    route: Annotated[
+        str | None, typer.Option("--route", "-r", help="Batch route: 'LHR-HEL:AY,HEL-DOH:QR'")
+    ] = None,
+    file: Annotated[
+        str | None, typer.Option("--file", "-f", help="File with 'ORIGIN DEST CARRIER' per line")
+    ] = None,
+    date: Annotated[
+        str | None,
+        typer.Option("--date", "-d", help="Check date (ISO format, default: 30 days from now)"),
+    ] = None,
     json: JsonFlag = False,
     plain: PlainFlag = False,
     verbose: VerboseFlag = False,
@@ -1926,7 +2010,11 @@ def _run_single_nonstop(checker, segment, check_date, fmt, verbose, quiet, json_
             )
             console.print(
                 f"  {result.nonstop_flight_count} nonstop flight{'s' if result.nonstop_flight_count != 1 else ''}"
-                + (f" | ${result.price_range_usd[0]:.0f}-${result.price_range_usd[1]:.0f}" if result.price_range_usd else "")
+                + (
+                    f" | ${result.price_range_usd[0]:.0f}-${result.price_range_usd[1]:.0f}"
+                    if result.price_range_usd
+                    else ""
+                )
             )
         else:
             console.print(
@@ -1944,7 +2032,8 @@ def _run_single_nonstop(checker, segment, check_date, fmt, verbose, quiet, json_
             for alt in nonstop_alts:
                 price_str = (
                     f"${alt.price_range_usd[0]:.0f}-${alt.price_range_usd[1]:.0f}"
-                    if alt.price_range_usd else "-"
+                    if alt.price_range_usd
+                    else "-"
                 )
                 table.add_row(
                     f"{alt.carrier} {alt.carrier_name}",
@@ -1968,9 +2057,8 @@ def _run_single_nonstop(checker, segment, check_date, fmt, verbose, quiet, json_
 
 def _run_batch_nonstop(checker, segments, check_date, fmt, verbose, quiet, json_mod):
     """Run batch nonstop check and display results."""
-    # Progress callback
-    progress_lines = []
 
+    # Progress callback
     def progress_cb(current, total, label):
         if not quiet:
             typer.echo(f"  [{current}/{total}] {label}", err=True)
@@ -1998,7 +2086,14 @@ def _run_batch_nonstop(checker, segments, check_date, fmt, verbose, quiet, json_
         for seg in result.segments:
             r = seg.result
             if r is None:
-                table.add_row(str(seg.index + 1), f"{seg.origin}-{seg.destination}", seg.carrier, "[yellow]ERROR[/]", "-", "-")
+                table.add_row(
+                    str(seg.index + 1),
+                    f"{seg.origin}-{seg.destination}",
+                    seg.carrier,
+                    "[yellow]ERROR[/]",
+                    "-",
+                    "-",
+                )
                 continue
 
             if r.error:
@@ -2008,7 +2103,11 @@ def _run_batch_nonstop(checker, segments, check_date, fmt, verbose, quiet, json_
             else:
                 status = "[red]NO NONSTOP[/]"
 
-            alt_str = ", ".join(a.carrier for a in r.nonstop_alternatives) if r.nonstop_alternatives else "-"
+            alt_str = (
+                ", ".join(a.carrier for a in r.nonstop_alternatives)
+                if r.nonstop_alternatives
+                else "-"
+            )
 
             table.add_row(
                 str(seg.index + 1),
@@ -2023,7 +2122,9 @@ def _run_batch_nonstop(checker, segments, check_date, fmt, verbose, quiet, json_
 
         # Summary
         if result.all_clear:
-            console.print(f"\n[bold green]{result.nonstop_count}/{result.total} ALL CLEAR[/] — all segments have nonstop service")
+            console.print(
+                f"\n[bold green]{result.nonstop_count}/{result.total} ALL CLEAR[/] — all segments have nonstop service"
+            )
         else:
             parts = []
             if result.nonstop_count:
@@ -2060,23 +2161,45 @@ def _run_batch_nonstop(checker, segments, check_date, fmt, verbose, quiet, json_
 
 @app.command(name="build")
 def build(
-    route: Annotated[str, typer.Option("--route", "-r", help="Route: 'LAX-HND:JL,HND-SYD:JL,SYD-DOH:QR,DOH-LAX:QR'")] = "",
-    origin: Annotated[str | None, typer.Option("--origin", "-o", help="Origin airport (3-letter IATA)")] = None,
-    ticket_type: Annotated[str, typer.Option("--type", "-t", help="Ticket type (fare basis): DONE3-6, IONE3, AONE3-6, LONE3-6")] = "DONE4",
-    cabin: Annotated[str | None, typer.Option("--cabin", "-c", help="Cabin class (optional: follows --type)")] = None,
-    departure: Annotated[str | None, typer.Option("--departure", "-d", help="Departure date (ISO format)")] = None,
+    route: Annotated[
+        str,
+        typer.Option("--route", "-r", help="Route: 'LAX-HND:JL,HND-SYD:JL,SYD-DOH:QR,DOH-LAX:QR'"),
+    ] = "",
+    origin: Annotated[
+        str | None, typer.Option("--origin", "-o", help="Origin airport (3-letter IATA)")
+    ] = None,
+    ticket_type: Annotated[
+        str,
+        typer.Option(
+            "--type", "-t", help="Ticket type (fare basis): DONE3-6, IONE3, AONE3-6, LONE3-6"
+        ),
+    ] = "DONE4",
+    cabin: Annotated[
+        str | None, typer.Option("--cabin", "-c", help="Cabin class (optional: follows --type)")
+    ] = None,
+    departure: Annotated[
+        str | None, typer.Option("--departure", "-d", help="Departure date (ISO format)")
+    ] = None,
     gap: Annotated[int, typer.Option("--gap", "-g", help="Days between stopovers")] = 4,
     out: Annotated[str | None, typer.Option("--out", help="Write YAML to file")] = None,
-    validate: Annotated[bool, typer.Option("--validate", help="Run validation after building")] = False,
+    validate: Annotated[
+        bool, typer.Option("--validate", help="Run validation after building")
+    ] = False,
     ntp: Annotated[bool, typer.Option("--ntp", help="Calculate NTP after building")] = False,
-    plating: Annotated[str | None, typer.Option("--plating", help="Plating (ticketing) carrier, 2-letter code. Left out unless given (Rule 3015 15 limits the stock).")] = None,
+    plating: Annotated[
+        str | None,
+        typer.Option(
+            "--plating",
+            help="Plating (ticketing) carrier, 2-letter code. Left out unless given (Rule 3015 15 limits the stock).",
+        ),
+    ] = None,
     plain: PlainFlag = False,
 ) -> None:
     """Build a YAML itinerary from a route string.
 
     Example:
       rtw build --route "LAX-HND:JL,HND-SYD:JL,SYD-DOH:QR,DOH-LAX:QR" \\
-                --origin LAX --type DONE4 --departure 2026-04-01 --validate --ntp
+                --origin LAX --type DONE4 --departure 2027-04-01 --validate --ntp
     """
     import datetime
 
@@ -2213,8 +2336,7 @@ def build(
         violations = report.violations
         if report.passed:
             typer.echo(
-                f"Validation: PASS ({total_rules} rules, {total_checks} checks, "
-                "0 violations)"
+                f"Validation: PASS ({total_rules} rules, {total_checks} checks, 0 violations)"
             )
         else:
             typer.echo(f"Validation: FAIL ({len(violations)} violations)")
@@ -2230,10 +2352,14 @@ def build(
         estimates = calc.calculate(itinerary)
         total_ntp = sum(e.estimated_ntp for e in estimates)
         total_dist = sum(e.distance_miles for e in estimates)
-        typer.echo(f"NTP: {total_ntp:,.0f} from {total_dist:,.0f} miles ({len(estimates)} segments)")
+        typer.echo(
+            f"NTP: {total_ntp:,.0f} from {total_dist:,.0f} miles ({len(estimates)} segments)"
+        )
         for e in estimates:
             rate_str = f"{e.rate:.0f}%" if e.rate else "rev"
-            typer.echo(f"  {e.route:10s} {e.carrier:3s} {e.distance_miles:>6,.0f} mi  {rate_str:>5s}  {e.estimated_ntp:>6,.0f} NTP")
+            typer.echo(
+                f"  {e.route:10s} {e.carrier:3s} {e.distance_miles:>6,.0f} mi  {rate_str:>5s}  {e.estimated_ntp:>6,.0f} NTP"
+            )
 
 
 # ---------------------------------------------------------------------------
@@ -2249,8 +2375,12 @@ def scan_dates(
     date_from: Annotated[str, typer.Option("--from", help="Start date (ISO format)")] = "",
     date_to: Annotated[str, typer.Option("--to", help="End date (ISO format)")] = "",
     booking_class: Annotated[str, typer.Option("--class", "-c", help="Booking class")] = "D",
-    nonstop_only: Annotated[bool, typer.Option("--nonstop-only", help="Only show dates with nonstop D-class")] = False,
-    dow: Annotated[str | None, typer.Option("--dow", help="Days of week filter: mon,wed,thu")] = None,
+    nonstop_only: Annotated[
+        bool, typer.Option("--nonstop-only", help="Only show dates with nonstop D-class")
+    ] = False,
+    dow: Annotated[
+        str | None, typer.Option("--dow", help="Days of week filter: mon,wed,thu")
+    ] = None,
     plain: PlainFlag = False,
     verbose: VerboseFlag = False,
     quiet: QuietFlag = False,
@@ -2258,8 +2388,8 @@ def scan_dates(
     """Scan a date range for D-class availability on one route.
 
     Example:
-      rtw scan-dates HEL LAX AY --from 2026-04-01 --to 2026-04-30
-      rtw scan-dates HEL LAX AY --from 2026-04-01 --to 2026-04-30 --nonstop-only --dow mon,wed,thu
+      rtw scan-dates HEL LAX AY --from 2027-04-01 --to 2027-04-30
+      rtw scan-dates HEL LAX AY --from 2027-04-01 --to 2027-04-30 --nonstop-only --dow mon,wed,thu
     """
     import datetime
 
@@ -2321,7 +2451,9 @@ def scan_dates(
         _error_panel("No dates match the given range and day-of-week filter.")
         raise typer.Exit(code=2)
 
-    typer.echo(f"Scanning {origin}-{dest} {carrier} {booking_class}-class: {len(dates)} dates ({start} to {end})")
+    typer.echo(
+        f"Scanning {origin}-{dest} {carrier} {booking_class}-class: {len(dates)} dates ({start} to {end})"
+    )
 
     # Scan each date
     results = []
@@ -2334,7 +2466,9 @@ def scan_dates(
 
     for d in dates:
         try:
-            result = scraper.check_availability(origin, dest, d, carrier=carrier, booking_class=booking_class)
+            result = scraper.check_availability(
+                origin, dest, d, carrier=carrier, booking_class=booking_class
+            )
             if result is None:
                 _error_panel("ExpertFlyer login failed. Run: python3 -m rtw login expertflyer")
                 raise typer.Exit(code=2)
@@ -2398,23 +2532,33 @@ def scan_dates(
                 table.add_row(d.isoformat(), d.strftime("%a"), "[red]ERR[/]", "-", "-", fn)
             elif ns > 0:
                 table.add_row(
-                    d.isoformat(), d.strftime("%a"),
-                    f"{booking_class}{total}", f"[bold green]{booking_class}{ns}[/] ({ns_cnt})",
-                    str(conn), f"[green]{fn}[/]",
+                    d.isoformat(),
+                    d.strftime("%a"),
+                    f"{booking_class}{total}",
+                    f"[bold green]{booking_class}{ns}[/] ({ns_cnt})",
+                    str(conn),
+                    f"[green]{fn}[/]",
                 )
             else:
                 table.add_row(
-                    d.isoformat(), d.strftime("%a"),
-                    f"{booking_class}{total}", f"[dim]{booking_class}0[/]",
-                    str(conn), "[dim]-[/]",
+                    d.isoformat(),
+                    d.strftime("%a"),
+                    f"{booking_class}{total}",
+                    f"[dim]{booking_class}0[/]",
+                    str(conn),
+                    "[dim]-[/]",
                 )
 
         console.print(table)
 
     except ImportError:
         for d, total, ns, ns_cnt, conn, fn in results:
-            marker = "NONSTOP" if ns > 0 else "conn" if total > 0 else "ERR" if total < 0 else "none"
-            typer.echo(f"  {d} ({d.strftime('%a')})  {booking_class}{total}  ns={ns}  {marker}  {fn}")
+            marker = (
+                "NONSTOP" if ns > 0 else "conn" if total > 0 else "ERR" if total < 0 else "none"
+            )
+            typer.echo(
+                f"  {d} ({d.strftime('%a')})  {booking_class}{total}  ns={ns}  {marker}  {fn}"
+            )
 
     # Summary
     total_checked = len(dates) - errored_dates
@@ -2522,9 +2666,7 @@ def _display_kb_results(
                     body_preview = r.body[:400].strip()
                     if len(r.body) > 400:
                         body_preview += "..."
-                    console.print(
-                        f"[dim][{i}][/] {body_preview}"
-                    )
+                    console.print(f"[dim][{i}][/] {body_preview}")
                     if r.source_refs:
                         refs = ", ".join(r.source_refs[:3])
                         console.print(f"    [dim]Sources: {refs}[/]")
@@ -2587,19 +2729,14 @@ def _display_facts(facts: list, fmt: str) -> None:
 
             for f in facts:
                 conf_str = f"{f.confidence:.0%}" if f.confidence else "?"
-                table.add_row(
-                    f.subject, f.predicate, f.value, conf_str, f.article_slug
-                )
+                table.add_row(f.subject, f.predicate, f.value, conf_str, f.article_slug)
 
             console.print(table)
 
             # Show source quotes for high-confidence facts
             for f in facts:
                 if f.source_quote:
-                    console.print(
-                        f"  [dim]{f.subject}/{f.predicate}: "
-                        f"\"{f.source_quote[:200]}\"[/]"
-                    )
+                    console.print(f'  [dim]{f.subject}/{f.predicate}: "{f.source_quote[:200]}"[/]')
 
             return
         except ImportError:
@@ -2608,15 +2745,12 @@ def _display_facts(facts: list, fmt: str) -> None:
     # Plain text
     for f in facts:
         conf = f"{f.confidence:.0%}" if f.confidence else "?"
-        typer.echo(
-            f"  {f.subject:<12} {f.predicate:<25} {f.value:<30} "
-            f"[{conf}] ({f.article_slug})"
-        )
+        typer.echo(f"  {f.subject:<12} {f.predicate:<25} {f.value:<30} [{conf}] ({f.article_slug})")
         if f.source_quote:
             quote = f.source_quote[:150]
             if len(f.source_quote) > 150:
                 quote += "..."
-            typer.echo(f"    \"{quote}\"")
+            typer.echo(f'    "{quote}"')
 
 
 def _display_stale(articles: list[dict], fmt: str) -> None:
@@ -2637,9 +2771,7 @@ def _display_stale(articles: list[dict], fmt: str) -> None:
             from rich.table import Table
 
             console = Console()
-            table = Table(
-                title=f"Stale Articles ({len(articles)} found)", show_lines=False
-            )
+            table = Table(title=f"Stale Articles ({len(articles)} found)", show_lines=False)
             table.add_column("Article", style="bold")
             table.add_column("Title")
             table.add_column("Source Date", style="cyan")
@@ -2729,9 +2861,7 @@ def _display_related(items: list, fmt: str) -> None:
             from rich.table import Table
 
             console = Console()
-            table = Table(
-                title=f"Related Content ({len(items)} found)", show_lines=False
-            )
+            table = Table(title=f"Related Content ({len(items)} found)", show_lines=False)
             table.add_column("#", justify="right", style="dim", width=3)
             table.add_column("Strength", justify="right", width=8)
             table.add_column("Relation", style="cyan", width=14)
@@ -2756,8 +2886,7 @@ def _display_related(items: list, fmt: str) -> None:
     # Plain text
     for i, item in enumerate(items, 1):
         typer.echo(
-            f"  {i:>2}. [{item.strength:.0%}] {item.relation:<14} "
-            f"{item.heading or '(untitled)'}"
+            f"  {i:>2}. [{item.strength:.0%}] {item.relation:<14} {item.heading or '(untitled)'}"
         )
         typer.echo(f"      {item.body_preview[:200]}")
 
@@ -2776,9 +2905,7 @@ def kb_search(
         str | None,
         typer.Option("--topic", "-t", help="Filter by topic"),
     ] = None,
-    limit: Annotated[
-        int, typer.Option("--limit", "-n", help="Max results")
-    ] = 10,
+    limit: Annotated[int, typer.Option("--limit", "-n", help="Max results")] = 10,
     json_out: JsonFlag = False,
     plain: PlainFlag = False,
     verbose: VerboseFlag = False,
@@ -2813,9 +2940,7 @@ def kb_carrier(
 
 @kb_app.command(name="lookup")
 def kb_lookup(
-    subject: Annotated[
-        str, typer.Argument(help="Subject to look up (carrier, route, rule)")
-    ],
+    subject: Annotated[str, typer.Argument(help="Subject to look up (carrier, route, rule)")],
     predicate: Annotated[
         str | None,
         typer.Argument(help="Predicate to narrow (yq, rate, etc.)"),
@@ -2849,9 +2974,7 @@ def kb_ask(
 
 @kb_app.command(name="related")
 def kb_related(
-    chunk_id: Annotated[
-        int, typer.Argument(help="Chunk ID to find related content for")
-    ],
+    chunk_id: Annotated[int, typer.Argument(help="Chunk ID to find related content for")],
     limit: Annotated[int, typer.Option("--limit", "-n")] = 10,
     json_out: JsonFlag = False,
     plain: PlainFlag = False,
@@ -2866,9 +2989,7 @@ def kb_related(
 
 @kb_app.command(name="stale")
 def kb_stale(
-    days: Annotated[
-        int, typer.Option("--days", "-d", help="Max age in days")
-    ] = 90,
+    days: Annotated[int, typer.Option("--days", "-d", help="Max age in days")] = 90,
     json_out: JsonFlag = False,
     plain: PlainFlag = False,
 ) -> None:
@@ -2970,9 +3091,7 @@ def kb_list(
                 from rich.table import Table
 
                 console = Console()
-                table = Table(
-                    title=f"KB Articles ({len(articles)})", show_lines=False
-                )
+                table = Table(title=f"KB Articles ({len(articles)})", show_lines=False)
                 table.add_column("Article", style="bold")
                 table.add_column("Title")
                 table.add_column("Category", style="cyan")
@@ -3055,10 +3174,7 @@ def kb_carriers(
                 pass
 
         # Plain text
-        typer.echo(
-            f"  {'Carrier':<10} {'Total':>6} {'YQ':>5} {'MSC':>5} "
-            f"{'Avail':>6} {'Warn':>5}"
-        )
+        typer.echo(f"  {'Carrier':<10} {'Total':>6} {'YQ':>5} {'MSC':>5} {'Avail':>6} {'Warn':>5}")
         typer.echo("  " + "-" * 42)
         for c in carrier_list:
             typer.echo(
@@ -3116,8 +3232,7 @@ def kb_topics(
         # Plain text
         for t in topic_list:
             typer.echo(
-                f"  {t['name']:<30} {t.get('chunk_count', 0):>4} chunks  "
-                f"{t.get('display') or ''}"
+                f"  {t['name']:<30} {t.get('chunk_count', 0):>4} chunks  {t.get('display') or ''}"
             )
 
 
@@ -3127,9 +3242,7 @@ def kb_sources(
         str | None,
         typer.Option("--type", help="flyertalk_thread, document, web"),
     ] = None,
-    article: Annotated[
-        str | None, typer.Option("--article", help="Article slug")
-    ] = None,
+    article: Annotated[str | None, typer.Option("--article", help="Article slug")] = None,
     json_out: JsonFlag = False,
     plain: PlainFlag = False,
 ) -> None:
@@ -3155,9 +3268,7 @@ def kb_sources(
                 from rich.table import Table
 
                 console = Console()
-                table = Table(
-                    title=f"KB Sources ({len(srcs)})", show_lines=False
-                )
+                table = Table(title=f"KB Sources ({len(srcs)})", show_lines=False)
                 table.add_column("Type", style="cyan")
                 table.add_column("Reference")
                 table.add_column("Title")

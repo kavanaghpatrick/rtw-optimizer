@@ -111,7 +111,6 @@ def format_search_skeletons_rich(result: SearchResult) -> str:
     """Phase 1: compact route display with Rich markup."""
     try:
         from rich.console import Console
-        from rich.text import Text
         from io import StringIO
 
         buf = StringIO()
@@ -133,9 +132,7 @@ def format_search_skeletons_rich(result: SearchResult) -> str:
         for opt in result.options:
             cand = opt.candidate
             segs = cand.itinerary.segments
-            route_str = " → ".join(
-                [segs[0].from_airport] + [s.to_airport for s in segs]
-            )
+            route_str = " → ".join([segs[0].from_airport] + [s.to_airport for s in segs])
             console.print(
                 f"  [bold]Option {opt.rank}[/] | "
                 f"[cyan]{cand.direction.value.title()}[/] | "
@@ -199,7 +196,9 @@ def format_search_results_rich(result: SearchResult) -> str:
                     if avail.flight_number:
                         flight_str = avail.flight_number
 
-                table.add_row(str(i + 1), route, carrier, flight_str, date_str, stops_str, avail_str)
+                table.add_row(
+                    str(i + 1), route, carrier, flight_str, date_str, stops_str, avail_str
+                )
 
             console.print(table)
             fare_line = _fare_summary_rich(opt)
@@ -226,9 +225,7 @@ def format_search_skeletons_plain(result: SearchResult) -> str:
     for opt in result.options:
         cand = opt.candidate
         segs = cand.itinerary.segments
-        route_str = " -> ".join(
-            [segs[0].from_airport] + [s.to_airport for s in segs]
-        )
+        route_str = " -> ".join([segs[0].from_airport] + [s.to_airport for s in segs])
         lines.append(
             f"  Option {opt.rank} | {cand.direction.value.title()} | "
             f"Score: {opt.composite_score:.0f} | {len(segs)} segments"
@@ -248,8 +245,7 @@ def format_search_results_plain(result: SearchResult) -> str:
         route_segs = cand.route_segments
 
         lines.append(
-            f"Option {opt.rank} | {cand.direction.value.title()} | "
-            f"Score: {opt.composite_score:.0f}"
+            f"Option {opt.rank} | {cand.direction.value.title()} | Score: {opt.composite_score:.0f}"
         )
         for i, seg in enumerate(segs):
             route = f"{seg.from_airport}-{seg.to_airport}"

@@ -25,7 +25,7 @@ The only authority for fare rules is the Rule 3015 filing dated 27 FEB 2026:
 - `rtw/data/rule3015_2026.yaml`, the spec. For each paragraph of the filing (`0`, `4(a)` to `4(l)`, `5(a)`, `5(b)`, `6`, `7`, `8`, `9`, `10`, `12`, `15`, `16(a)` to `16(c)`, `18(a)`, `18(b)`, `19` to `22`, `26`) it holds the verbatim text, a status (enforced, not-enforced with a reason, or informational) and the rule ids that enforce it. It also lists the two practice checks with their first-party evidence, the interpretations chosen where the text allows two readings, and superseded wording that must not come back.
 - `01-fare-rules.md` is a readable summary. Where it differs from the filing, the filing wins.
 
-A check that is not in the filing may stay only with a first-party source. It is then a WARNING or INFO, never a VIOLATION, and its `rule_reference` is `Practice: <source>`. Two such checks exist today: `qr_not_first` (oneworld.com Round the World FAQ) and `date_sequence` (AA Conditions of Carriage).
+A check that is not in the filing may stay only with a first-party source. It is then a WARNING or INFO, never a VIOLATION, and its `rule_reference` is `Practice: <source>`. There are two such checks: `qr_not_first` (oneworld.com Round the World FAQ) and `date_sequence` (AA Conditions of Carriage).
 
 ## Pipeline
 
@@ -73,9 +73,9 @@ A report passes when no VIOLATION-severity result has failed. WARNING and INFO r
 
 ## Quality gate
 
-`uv run pytest tests/conformance -q` runs 116 tests in under a second with no network:
+`uv run pytest tests/conformance -q` runs 120 tests in under a second with no network:
 
-- `test_conformance.py`: 91 small itineraries in `tests/conformance/cases/<lane>/`, each with an expectation in `expect_<lane>.yaml` (the clause, `valid` or `violation`, and exactly which rule ids must fire). Every enforced clause has at least one valid and one violation case.
+- `test_conformance.py`: 95 small itineraries in `tests/conformance/cases/<lane>/`, each with an expectation in `expect_<lane>.yaml` (the clause, `valid` or `violation`, and exactly which rule ids must fire). Every enforced clause has at least one valid and one violation case.
 - `test_traceability.py`: the spec's clause ids are the filing's paragraph ids and its text is verbatim from the filing; every line of the filing is in some clause; every registered rule cites a spec clause or a listed practice check; the spec's clause-to-rule map and the code's citations agree; practice checks are never VIOLATIONs; and no code, test, data file or doc (including this one) uses legacy citations, cites a paragraph the filing does not have, or repeats superseded wording.
 
 ## Packages and modules
@@ -90,14 +90,13 @@ A report passes when no VIOLATION-severity result has failed. WARNING and INFO r
 | `rtw/airports.py` | Loads the airportsdata database once; exits if it is missing |
 | `rtw/carriers.py` | Rule 3015 5(b) booking codes per carrier and fare, the lower-class fallbacks (Y for First, B or H on AA for DONE), premium economy codes, the QR Middle East A-class exception, 4(j) codeshare and affiliate eligibility |
 | `rtw/codeshare.py` | Tier-point earning bands per marketing carrier and the `codeshare` command's comparison |
-| `rtw/through_flights.py` | Reference list of through flights whose via stop is on another continent (`lookup_via_airports()`); nothing imports it, since the validator reads each segment's `via` |
 | `rtw/cost.py` | FareSource (cheapest filed fare per origin and fare basis from `fares.db`, plus source-annotated overrides in `fares.yaml`), YQ surcharges, origin and plating comparisons, FareLookupError |
 | `rtw/ntp.py` | BA tier points: distance-based or revenue-based by marketing carrier, BA bonus |
 | `rtw/value.py` | Per-segment value from great-circle distance (Excellent, Good, Moderate, Low) |
 | `rtw/distance.py` | Great-circle miles (haversine) |
 | `rtw/booking.py` | Phone script, GDS commands (forced pricing with the fare basis, since these fares are not auto-priced), booking codes and downgrade order, practice notes on married segments with their source |
 | `rtw/search/` | Query parsing, route generation (TC-ordered permutations with hub connections, both directions), validation of every candidate, scoring, availability, YAML export, fare comparison |
-| `rtw/verify/` | Availability verification of saved search options: models, verifier (fare's class first, then the lower classes 5(b) allows), Playwright session reuse, state |
+| `rtw/verify/` | Availability verification of saved search options: models, verifier (fare's class first, then the lower classes 5(b) allows), saved-search state |
 | `rtw/scraper/` | ExpertFlyer scraper, Google Flights (fast-flights, Playwright or SerpAPI), SerpAPI client, batch runner, JSON cache |
 | `rtw/nonstop/` | `check-nonstop`: SerpAPI-backed nonstop checks with oneworld alternatives |
 | `rtw/output/` | Rich, plain, JSON and search formatters behind `get_formatter()` |
@@ -112,11 +111,11 @@ A report passes when no VIOLATION-severity result has failed. WARNING and INFO r
 | `carriers.yaml` | 20 entries: the 16 Rule 3015 carriers (eligible) and HA, JQ, LA, S7 (not eligible); booking codes, fallbacks, affiliates, YQ estimates, NTP method |
 | `continents.yaml` | Country lists per continent, the Middle East zone list, the Urals longitude and three Urals airport overrides, segment limits |
 | `same_cities.yaml` | 15 multi-airport city groups (TYO, LON, NYC, ...) |
-| `through_flights.yaml` | Through flights that cross continents at a via stop, and some that do not |
+| `through_flights.yaml` | Through flights that cross continents at a via stop, and some that do not. Reference for `via` values; no module loads it, since the validator reads each segment's `via` |
 | `hubs.yaml` | Hub connections used by the route generator |
 | `surcharges.yaml`, `ntp_rates.yaml` | YQ and tier-point reference data |
 | `fares.db` | Filed fares built from `rtw_fares_all.xlsx` by `scripts/build_fares_db.py` |
-| `fares.yaml` | Base-fare overrides, each with a source (none today) |
+| `fares.yaml` | Base-fare overrides that win over `fares.db`, each with a source |
 | `knowledge.db`, `kb_schema.sql` | Knowledge base built from `docs/kb-*.md` by `scripts/ingest_kb.py` |
 | `templates/` | `done4-eastbound`, `done5-eastbound` for `rtw new` |
 
@@ -133,9 +132,9 @@ A report passes when no VIOLATION-severity result has failed. WARNING and INFO r
 ## Commands
 
 ```bash
-uv sync                               # install
+uv sync                               # install, including pytest and ruff
 python3 -m rtw --help                 # all commands
 uv run pytest                         # all tests
 uv run pytest tests/conformance -q    # Rule 3015 quality gate
-ruff check rtw/ tests/                # lint
+uv run ruff check rtw/ tests/         # lint
 ```

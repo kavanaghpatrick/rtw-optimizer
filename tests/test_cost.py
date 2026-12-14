@@ -62,7 +62,7 @@ def _make_itinerary(segments, origin="CAI", ticket_type="DONE4", passengers=1, c
 
 
 # ------------------------------------------------------------------
-# T026: Base fare lookup and origin comparison
+# Base fare lookup and origin comparison
 # ------------------------------------------------------------------
 
 
@@ -132,9 +132,7 @@ class TestFareSource:
     def test_data_date_from_metadata_table(self):
         con = sqlite3.connect(_FARES_DB)
         try:
-            built = dict(con.execute("SELECT key, value FROM metadata").fetchall())[
-                "source_built"
-            ]
+            built = dict(con.execute("SELECT key, value FROM metadata").fetchall())["source_built"]
         finally:
             con.close()
         fs = FareSource()
@@ -144,8 +142,7 @@ class TestFareSource:
     def test_override_wins_and_is_labelled(self, tmp_path):
         overrides = tmp_path / "fares.yaml"
         overrides.write_text(
-            "overrides:\n  LHR:\n    DONE3: {fare_usd: 7000, carrier: BA, "
-            "source: 'test quote'}\n"
+            "overrides:\n  LHR:\n    DONE3: {fare_usd: 7000, carrier: BA, source: 'test quote'}\n"
         )
         fs = FareSource(overrides_path=overrides)
         quote = fs.get("LGW", "DONE3")
@@ -153,9 +150,7 @@ class TestFareSource:
         assert quote.source == "fares.yaml override"
         assert "test quote" in quote.note
         # Other fare bases still come from fares.db
-        assert fs.get("LHR", "DONE4").fare_usd == pytest.approx(
-            _db_min(["LON", "LHR"], "DONE4")
-        )
+        assert fs.get("LHR", "DONE4").fare_usd == pytest.approx(_db_min(["LON", "LHR"], "DONE4"))
 
     def test_override_without_source_rejected(self, tmp_path):
         overrides = tmp_path / "fares.yaml"
@@ -196,9 +191,7 @@ class TestCompareOrigins:
         try:
             db_origins = {
                 r[0]
-                for r in con.execute(
-                    "SELECT DISTINCT origin FROM fares WHERE fare_basis = 'DONE4'"
-                )
+                for r in con.execute("SELECT DISTINCT origin FROM fares WHERE fare_basis = 'DONE4'")
             }
         finally:
             con.close()
@@ -238,7 +231,7 @@ class TestCompareOrigins:
 
 
 # ------------------------------------------------------------------
-# T027: Surcharge estimation
+# Surcharge estimation
 # ------------------------------------------------------------------
 
 
@@ -320,7 +313,7 @@ class TestSurcharges:
 
 
 # ------------------------------------------------------------------
-# T028: Plating carrier comparison
+# Plating carrier comparison
 # ------------------------------------------------------------------
 
 
@@ -388,7 +381,7 @@ class TestPlatingComparison:
 
 
 # ------------------------------------------------------------------
-# T030: Total cost estimation
+# Total cost estimation
 # ------------------------------------------------------------------
 
 
@@ -454,9 +447,7 @@ class TestTotalEstimate:
 
     def test_lax_origin_now_costed(self, estimator):
         """LAX was missing from the old fare table; it files DONE4 in fares.db."""
-        itin = _make_itinerary(
-            [{"from": "LAX", "to": "LHR", "carrier": "BA"}], origin="LAX"
-        )
+        itin = _make_itinerary([{"from": "LAX", "to": "LHR", "carrier": "BA"}], origin="LAX")
         result = estimator.estimate_total(itin)
         assert result.base_fare_usd == pytest.approx(_db_min("LAX", "DONE4"))
 
@@ -671,7 +662,8 @@ class TestIONE3Fares:
         assert estimator.get_base_fare("OSL", TicketType.IONE3) == 0.0
         itin = _make_itinerary(
             [{"from": "OSL", "to": "LHR", "carrier": "BA"}],
-            origin="OSL", ticket_type="IONE3",
+            origin="OSL",
+            ticket_type="IONE3",
         )
         with pytest.raises(FareLookupError, match="IONE3"):
             estimator.estimate_total(itin)
@@ -679,7 +671,9 @@ class TestIONE3Fares:
     def test_ione3_estimate_total(self, estimator):
         itin = _make_itinerary(
             [{"from": "DEL", "to": "DOH", "carrier": "QR"}],
-            origin="DEL", ticket_type="IONE3", cabin=None,
+            origin="DEL",
+            ticket_type="IONE3",
+            cabin=None,
         )
         result = estimator.estimate_total(itin)
         assert result.ticket_type == TicketType.IONE3

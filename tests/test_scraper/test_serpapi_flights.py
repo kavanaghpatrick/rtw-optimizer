@@ -19,9 +19,7 @@ from rtw.scraper.serpapi_flights import (
     search_serpapi_all,
     serpapi_available,
     _CABIN_MAP,
-    _STOPS_MAP,
 )
-from rtw.scraper.google_flights import FlightPrice
 
 # ---------------------------------------------------------------------------
 # Response fixtures
@@ -365,24 +363,6 @@ class TestCabinClassMapping:
 
 
 # ---------------------------------------------------------------------------
-# TestLiveIntegration (gated)
-# ---------------------------------------------------------------------------
-
-
-class TestLiveIntegration:
-    @pytest.mark.integration
-    @pytest.mark.slow
-    def test_live_search_known_route(self):
-        if not serpapi_available():
-            pytest.skip("SERPAPI_API_KEY not set")
-        result = search_serpapi("SYD", "HKG", date(2025, 12, 1), cabin="business")
-        # May return None if no flights, but should not crash
-        if result is not None:
-            assert result.source == "serpapi"
-            assert result.price_usd > 0
-
-
-# ---------------------------------------------------------------------------
 # Response fixtures for search_serpapi_all / _parse_all_flights
 # ---------------------------------------------------------------------------
 
@@ -637,25 +617,3 @@ class TestSerpAPIFlightsResponse:
         r = SerpAPIFlightsResponse(flights=flights, total_count=2, nonstop_count=1)
         assert r.total_count == 2
         assert r.nonstop_count == 1
-
-
-# ---------------------------------------------------------------------------
-# TestLiveIntegrationAll (gated)
-# ---------------------------------------------------------------------------
-
-
-class TestLiveIntegrationAll:
-    @pytest.mark.integration
-    @pytest.mark.slow
-    def test_live_search_all_known_nonstop_route(self):
-        if not serpapi_available():
-            pytest.skip("SERPAPI_API_KEY not set")
-        result = search_serpapi_all(
-            "LHR", "HEL", date(2026, 3, 15),
-            cabin="business", max_stops=0, include_airlines="AY",
-        )
-        if result is not None:
-            assert isinstance(result, SerpAPIFlightsResponse)
-            assert result.nonstop_count >= 0
-            for f in result.flights:
-                assert f.stops == 0

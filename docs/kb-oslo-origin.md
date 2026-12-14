@@ -2,7 +2,7 @@
 
 Knowledge base compiled from FlyerTalk threads, fare filings, and project data. Covers why Oslo is the optimal European origin, how to execute the strategy, and comparison with alternatives.
 
-Sources: FlyerTalk threads #2133996 (cheapest Europe fares), #2107664 (carrier fees DONE4 ex-OSL), #2176618 (ex-OSL DONE4 help), #936102 (cheapest country to start), #1637682 (currency movements); project files `fares.yaml`, `surcharges.yaml`, `carriers.yaml`, `segment-bank-strategy.md`, `flyertalk-research-2026-03-30.md`, `12-rtw-optimization-guide.md`.
+Sources: FlyerTalk threads #2133996 (cheapest Europe fares), #2107664 (carrier fees DONE4 ex-OSL), #2176618 (ex-OSL DONE4 help), #936102 (cheapest country to start), #1637682 (currency movements); project files `fares.yaml`, `surcharges.yaml`, `carriers.yaml`, `segment-bank-strategy.md`.
 
 **Rule status**: Fare-rule statements were re-checked on 2026-12-13 against the oneworld Explorer Rule 3015 filing dated 27 FEB 2026 (`docs/first-party/oneworld-explorer-rule3015-2026-02-27.pdf`) and cite its paragraph ids. Prices, taxes, currency effects and agent behaviour are practice from the sources above, not fare rules.
 

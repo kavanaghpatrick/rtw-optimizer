@@ -188,9 +188,10 @@ class KnowledgeBase:
                 f"Knowledge base not found at {self.db_path}. "
                 "Run the KB ingestion pipeline to create it."
             )
-        self.conn = sqlite3.connect(str(self.db_path))
+        # Read-only: this class never writes, and a read-write open would
+        # rewrite the tracked file's header (e.g. switching it to WAL mode).
+        self.conn = sqlite3.connect(f"{self.db_path.resolve().as_uri()}?mode=ro", uri=True)
         self.conn.row_factory = sqlite3.Row
-        self.conn.execute("PRAGMA journal_mode=WAL")
 
     def close(self) -> None:
         self.conn.close()
@@ -271,9 +272,7 @@ class KnowledgeBase:
                                 body=row["content"] or "",
                                 score=score,
                                 match_type="fts",
-                                highlights=self._extract_highlights(
-                                    row["content"] or "", query
-                                ),
+                                highlights=self._extract_highlights(row["content"] or "", query),
                             )
                         )
             except sqlite3.OperationalError:
@@ -327,9 +326,7 @@ class KnowledgeBase:
 
         # Phase 3: Tag-based fallback if FTS yielded few results
         if len(results) < 3 and carrier:
-            tag_results = self._search_by_carrier_tag(
-                carrier, limit=limit - len(results)
-            )
+            tag_results = self._search_by_carrier_tag(carrier, limit=limit - len(results))
             results.extend(tag_results)
 
         # Deduplicate, sort, truncate
@@ -442,17 +439,13 @@ class KnowledgeBase:
                         body=row["content"] or "",
                         score=6.0,
                         match_type="tag",
-                        highlights=self._extract_highlights(
-                            row["content"] or "", carrier
-                        ),
+                        highlights=self._extract_highlights(row["content"] or "", carrier),
                     )
                 )
 
         # Fallback: FTS for untagged mentions
         if len(results) < 5:
-            fts_extra = self.search(
-                carrier, limit=limit - len(results), carrier=carrier
-            )
+            fts_extra = self.search(carrier, limit=limit - len(results), carrier=carrier)
             # Avoid duplicates
             existing = {r.chunk_id for r in results}
             for r in fts_extra:
@@ -490,19 +483,16 @@ class KnowledgeBase:
 
         # Match on carrier or route
         rows = self.conn.execute(
-            sql + " AND (f.carrier = ? OR f.carrier = ?)"
+            sql
+            + " AND (f.carrier = ? OR f.carrier = ?)"
             + (" AND f.finding_type LIKE ?" if predicate else "")
             + " ORDER BY f.confidence DESC LIMIT 30",
-            [subject.upper(), subject]
-            + ([f"%{predicate}%"] if predicate else []),
+            [subject.upper(), subject] + ([f"%{predicate}%"] if predicate else []),
         ).fetchall()
 
         if not rows:
             # Try LIKE on carrier, route, or finding text
-            like_sql = (
-                sql
-                + " AND (f.carrier LIKE ? OR f.route LIKE ? OR f.finding LIKE ?)"
-            )
+            like_sql = sql + " AND (f.carrier LIKE ? OR f.route LIKE ? OR f.finding LIKE ?)"
             like_params: list = [f"%{subject}%", f"%{subject}%", f"%{subject}%"]
             if predicate:
                 like_sql += " AND f.finding_type LIKE ?"
@@ -543,10 +533,40 @@ class KnowledgeBase:
             import re
 
             stop_words = {
-                "what", "how", "why", "when", "where", "which", "who",
-                "is", "the", "a", "an", "do", "does", "did", "can", "could",
-                "should", "would", "i", "my", "me", "we", "our", "to", "for",
-                "about", "of", "in", "on", "at", "from", "with", "this", "that",
+                "what",
+                "how",
+                "why",
+                "when",
+                "where",
+                "which",
+                "who",
+                "is",
+                "the",
+                "a",
+                "an",
+                "do",
+                "does",
+                "did",
+                "can",
+                "could",
+                "should",
+                "would",
+                "i",
+                "my",
+                "me",
+                "we",
+                "our",
+                "to",
+                "for",
+                "about",
+                "of",
+                "in",
+                "on",
+                "at",
+                "from",
+                "with",
+                "this",
+                "that",
             }
             # Strip punctuation from each word before checking stop words
             words = [re.sub(r"[^\w-]", "", w) for w in question.lower().split()]
@@ -603,9 +623,7 @@ class KnowledgeBase:
         results.extend(section_results)
 
         # Boost tip/example sections for "how do I" questions
-        is_how_question = question.lower().startswith(
-            ("how", "what should", "what do")
-        )
+        is_how_question = question.lower().startswith(("how", "what should", "what do"))
         if is_how_question:
             for r in results:
                 heading_lower = r.heading.lower()
@@ -665,7 +683,9 @@ class KnowledgeBase:
             ).fetchall()
 
             for xref in xref_rows:
-                target_id = xref["target_article_id"] if "target_article_id" in xref.keys() else xref[0]
+                target_id = (
+                    xref["target_article_id"] if "target_article_id" in xref.keys() else xref[0]
+                )
                 section_rows = self.conn.execute(
                     """
                     SELECT id, heading, content FROM sections
@@ -791,9 +811,7 @@ class KnowledgeBase:
 
         Uses created_at since the actual schema doesn't have source_date.
         """
-        cutoff = (datetime.now() - timedelta(days=max_age_days)).strftime(
-            "%Y-%m-%d"
-        )
+        cutoff = (datetime.now() - timedelta(days=max_age_days)).strftime("%Y-%m-%d")
         rows = self.conn.execute(
             """
             SELECT slug, title, source_path, created_at,
@@ -869,9 +887,7 @@ class KnowledgeBase:
         hub_airports = {"HKG", "DOH", "SIN", "NRT", "DFW", "LAX", "LHR", "HEL"}
         for city in cities or []:
             if city.upper() in hub_airports:
-                hub_results = self.search(
-                    f"{city} hub O&D control married segment", limit=5
-                )
+                hub_results = self.search(f"{city} hub O&D control married segment", limit=5)
                 for r in hub_results:
                     r.score += 1.5
                 all_results.extend(hub_results)
@@ -880,14 +896,10 @@ class KnowledgeBase:
         if ticket_type:
             continent_count = ticket_type[-1] if ticket_type[-1].isdigit() else None
             if continent_count and int(continent_count) == 3:
-                all_results.extend(
-                    self.search("3 continent routing constraint backtrack", limit=3)
-                )
+                all_results.extend(self.search("3 continent routing constraint backtrack", limit=3))
 
         # General booking strategy
-        all_results.extend(
-            self.search("booking strategy segment by segment", limit=3)
-        )
+        all_results.extend(self.search("booking strategy segment by segment", limit=3))
 
         # Deduplicate and re-rank
         seen: set[int] = set()
@@ -1097,9 +1109,7 @@ class KnowledgeBase:
         if carrier:
             non_carrier = [t for t in terms if t.upper() != carrier.upper()]
             if non_carrier:
-                inner = " OR ".join(
-                    f'"{t}"' if " " in t else t for t in non_carrier
-                )
+                inner = " OR ".join(f'"{t}"' if " " in t else t for t in non_carrier)
                 return f"({inner}) {carrier}"
             return carrier
 
@@ -1139,9 +1149,7 @@ class KnowledgeBase:
 
         return min(10.0, base_score)
 
-    def _score_finding(
-        self, row: sqlite3.Row, query: str, carrier: Optional[str]
-    ) -> float:
+    def _score_finding(self, row: sqlite3.Row, query: str, carrier: Optional[str]) -> float:
         """Score a finding result."""
         base = 5.0
         if carrier and carrier.upper() == (row["carrier"] or "").upper():
@@ -1150,9 +1158,7 @@ class KnowledgeBase:
             base *= row["confidence"]
         return min(10.0, base)
 
-    def _extract_highlights(
-        self, body: str, query: str, max_highlights: int = 3
-    ) -> list[str]:
+    def _extract_highlights(self, body: str, query: str, max_highlights: int = 3) -> list[str]:
         """Extract text snippets around matching terms."""
         highlights: list[str] = []
         body_lower = body.lower()
@@ -1174,9 +1180,7 @@ class KnowledgeBase:
 
         return highlights
 
-    def _search_by_carrier_tag(
-        self, carrier: str, limit: int = 5
-    ) -> list[SearchResult]:
+    def _search_by_carrier_tag(self, carrier: str, limit: int = 5) -> list[SearchResult]:
         """Search sections via carrier tag for fallback results."""
         if not self._table_exists("article_tags"):
             return []

@@ -108,7 +108,8 @@ class EligibleCarrierRule:
         if not hit:
             return None
         return self._result(
-            False, Severity.VIOLATION,
+            False,
+            Severity.VIOLATION,
             f"Segment {i + 1}: surface sector {seg.from_airport}-{seg.to_airport} is "
             f"a ground transportation service under {'/'.join(hit)}. Rule 3015 4(j): "
             "ground transportation services operated by/for BA/QF may not be "
@@ -135,15 +136,18 @@ class EligibleCarrierRule:
             # A codeshare-only code (JQ): its own flight numbers are not allowed.
             parent = _CODESHARE_PARENTS.get(carrier)
             if parent:
-                results.append(self._result(
-                    False, Severity.VIOLATION,
-                    f"Segment {i + 1}: {carrier} ({name}) flight numbers are not "
-                    f"permitted. Rule 3015 4(j) only allows {parent}-marketed "
-                    f"flights operated by {carrier}.",
-                    f"Book the {parent} flight number: carrier: {parent} with "
-                    f"operating_carrier: {carrier}.",
-                    i,
-                ))
+                results.append(
+                    self._result(
+                        False,
+                        Severity.VIOLATION,
+                        f"Segment {i + 1}: {carrier} ({name}) flight numbers are not "
+                        f"permitted. Rule 3015 4(j) only allows {parent}-marketed "
+                        f"flights operated by {carrier}.",
+                        f"Book the {parent} flight number: carrier: {parent} with "
+                        f"operating_carrier: {carrier}.",
+                        i,
+                    )
+                )
                 continue
 
             # A retired code (HA). Its flights are now sold under the successor
@@ -152,20 +156,23 @@ class EligibleCarrierRule:
             # operated by Hawaiian is an "other codeshare service" (4(j)).
             successor = info.get("successor")
             if info.get("retired_code") and successor and not info.get("eligible"):
-                results.append(self._result(
-                    False, Severity.VIOLATION,
-                    f"Segment {i + 1}: {carrier} ({name}) is not one of the carriers "
-                    f"named in Rule 3015 0 and 4(j). The {carrier} code is retired and "
-                    f"these flights are now sold under {successor} flight numbers, but "
-                    f"a {name}-operated flight is not named in the 2026 filing under "
-                    f"either code.",
-                    f"Book a flight operated by {successor} or another Rule 3015 "
-                    f"carrier, or confirm the {name} flight with the ticketing agent. "
-                    f"Entering it under a {successor} flight number does not help: "
-                    f"the flight is still operated by {name}, which 4(j) does not "
-                    f"permit.",
-                    i,
-                ))
+                results.append(
+                    self._result(
+                        False,
+                        Severity.VIOLATION,
+                        f"Segment {i + 1}: {carrier} ({name}) is not one of the carriers "
+                        f"named in Rule 3015 0 and 4(j). The {carrier} code is retired and "
+                        f"these flights are now sold under {successor} flight numbers, but "
+                        f"a {name}-operated flight is not named in the 2026 filing under "
+                        f"either code.",
+                        f"Book a flight operated by {successor} or another Rule 3015 "
+                        f"carrier, or confirm the {name} flight with the ticketing agent. "
+                        f"Entering it under a {successor} flight number does not help: "
+                        f"the flight is still operated by {name}, which 4(j) does not "
+                        f"permit.",
+                        i,
+                    )
+                )
                 continue
 
             ok, reason = codeshare_permitted(carrier, seg.operating_carrier)
@@ -174,17 +181,23 @@ class EligibleCarrierRule:
                 bad = carrier if not info.get("eligible") else seg.operating_carrier
                 bad_info = _CARRIERS.get(bad or "", {}) or {}
                 note = bad_info.get("notes", "") if not bad_info.get("eligible") else ""
-                results.append(self._result(
-                    False, Severity.VIOLATION,
-                    f"Segment {i + 1}: {reason} (Rule 3015 4(j)). {note}".rstrip(),
-                    "Book a flight marketed and operated by a Rule 3015 carrier "
-                    "or a listed affiliated airline.",
-                    i,
-                ))
+                results.append(
+                    self._result(
+                        False,
+                        Severity.VIOLATION,
+                        f"Segment {i + 1}: {reason} (Rule 3015 4(j)). {note}".rstrip(),
+                        "Book a flight marketed and operated by a Rule 3015 carrier "
+                        "or a listed affiliated airline.",
+                        i,
+                    )
+                )
 
         if not results:
-            results.append(self._result(
-                True, Severity.VIOLATION,
-                "All flights are on Rule 3015 carriers or permitted codeshares.",
-            ))
+            results.append(
+                self._result(
+                    True,
+                    Severity.VIOLATION,
+                    "All flights are on Rule 3015 carriers or permitted codeshares.",
+                )
+            )
         return results

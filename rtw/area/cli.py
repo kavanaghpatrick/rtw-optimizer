@@ -50,9 +50,7 @@ def area_new(
         ),
     ] = None,
     passengers: Annotated[int, typer.Option("--pax")] = 1,
-    departure: Annotated[
-        Optional[str], typer.Option("--departure", help="YYYY-MM-DD")
-    ] = None,
+    departure: Annotated[Optional[str], typer.Option("--departure", help="YYYY-MM-DD")] = None,
     plating: Annotated[
         Optional[str], typer.Option("--plating", help="2-letter plating carrier")
     ] = None,
@@ -78,9 +76,7 @@ def area_new(
     except Exception as exc:
         _console.print(f"[red]Failed to create trip:[/red] {exc}")
         raise typer.Exit(1) from exc
-    _console.print(
-        f"[green]Created trip[/green] {slug} (id={trip_id}) and set active."
-    )
+    _console.print(f"[green]Created trip[/green] {slug} (id={trip_id}) and set active.")
 
 
 @area_app.command("list")
@@ -196,17 +192,13 @@ def area_add(
     to_airport: Annotated[str, typer.Option("--to", help="3-letter IATA")],
     carrier: Annotated[Optional[str], typer.Option("--carrier")] = None,
     flight: Annotated[Optional[str], typer.Option("--flight")] = None,
-    date: Annotated[
-        Optional[str], typer.Option("--date", help="YYYY-MM-DD")
-    ] = None,
+    date: Annotated[Optional[str], typer.Option("--date", help="YYYY-MM-DD")] = None,
     seg_type: Annotated[
         str, typer.Option("--type", help="stopover | transit | surface | final")
     ] = "stopover",
     position: Annotated[
         Optional[int],
-        typer.Option(
-            "--pos", help="Insert at position (1-based). Default: append."
-        ),
+        typer.Option("--pos", help="Insert at position (1-based). Default: append."),
     ] = None,
     notes: Annotated[Optional[str], typer.Option("--notes")] = None,
 ) -> None:
@@ -233,9 +225,7 @@ def area_add(
         raise typer.Exit(1) from exc
 
     where = f"at position {position}" if position else "appended"
-    _console.print(
-        f"[green]Added[/green] {seg.from_airport}->{seg.to_airport} {where}."
-    )
+    _console.print(f"[green]Added[/green] {seg.from_airport}->{seg.to_airport} {where}.")
 
 
 @area_app.command("move")

@@ -188,57 +188,7 @@ Computed properties:
 
 ---
 
-## 3. Reference Data Models (rtw/models.py)
-
-### Airport
-
-Airport reference data model (not used for bulk storage; the primary airport database is `airportsdata` loaded via `rtw/airports.py`).
-
-| Field | Type | Description |
-|-------|------|-------------|
-| `iata` | `str` (3 chars) | IATA code |
-| `name` | `str` | Airport name |
-| `city` | `str` | City name |
-| `country` | `str` | ISO country code |
-| `continent` | `Optional[Continent]` | oneworld continent |
-| `tariff_conference` | `Optional[TariffConference]` | TC zone |
-| `latitude` / `longitude` | `Optional[float]` | Coordinates |
-| `same_city_group` | `Optional[str]` | City group key (e.g. "TYO" for NRT/HND) |
-
-### CarrierInfo
-
-Carrier reference data, matching the structure in `carriers.yaml`.
-
-| Field | Type | Default | Description |
-|-------|------|---------|-------------|
-| `code` | `str` (2 chars) | required | IATA carrier code |
-| `name` | `str` | required | Carrier name |
-| `alliance` | `str` | "oneworld" | Alliance membership |
-| `eligible` | `bool` | True | Eligible for oneworld Explorer |
-| `ntp_method` | `Optional[NTPMethod]` | | Revenue or distance |
-| `ntp_rates` | `Optional[dict[str, float]]` | | NTP percentage by booking class |
-| `yq_tier` | `Optional[str]` | | Surcharge tier (very_low to very_high) |
-| `yq_estimate_per_segment` | `Optional[float]` | | Approximate USD YQ per segment |
-| `rtw_booking_classes` | `Optional[dict[str, str]]` | | Rule 3015 5(b) code per column (`first`, `business`, `ione3`, `economy`) |
-| `rtw_booking_classes_domestic` | `Optional[dict[str, str]]` | | Separate domestic row (AY, NU) |
-| `rtw_fallback_class` | `Optional[str]` | | 5(b) last-resort class for DONE fares (H on AA, B elsewhere) |
-| `notes` | `str` | "" | Freeform notes |
-
-### FareReference
-
-Fare reference for a specific origin. Not used at runtime: base fares come from `rtw.cost.FareSource` as `FareQuote` objects (cheapest filed fare per origin and fare basis in `fares.db`, plus source-annotated overrides in `fares.yaml`).
-
-| Field | Type | Description |
-|-------|------|-------------|
-| `origin` | `str` (3 chars) | Origin airport |
-| `ticket_type` | `TicketType` | Fare type |
-| `base_fare_usd` | `float` | Base fare in USD |
-| `currency` | `str` | Original filing currency |
-| `last_updated` | `Optional[date]` | Data freshness |
-
----
-
-## 4. Result Models (rtw/models.py)
+## 3. Result Models (rtw/models.py)
 
 ### RuleResult
 
@@ -319,7 +269,7 @@ Per-segment value analysis comparing RTW allocation vs market price.
 
 ---
 
-## 5. Search Models (rtw/search/models.py)
+## 4. Search Models (rtw/search/models.py)
 
 ### SearchQuery
 
@@ -423,7 +373,7 @@ Complete search result returned to the user.
 
 ---
 
-## 6. Verify Models (rtw/verify/models.py)
+## 5. Verify Models (rtw/verify/models.py)
 
 ### FlightAvailability
 
@@ -519,7 +469,7 @@ Computed properties:
 
 ---
 
-## 7. YAML Data Files (rtw/data/)
+## 6. YAML Data Files (rtw/data/)
 
 ### carriers.yaml
 
@@ -625,7 +575,7 @@ Same-city airport groups. Airports in one group are the same city for the point 
 
 ### through_flights.yaml
 
-Reference list of known oneworld through-flights with intermediate stops, loaded by `rtw/through_flights.py` (which nothing else imports). The validator does not look flights up here: it reads each segment's `via` field, and a via stop on another continent adds that continent to the count (Rule 3015 0, "continents transited") but adds no segment.
+Reference list of known oneworld through-flights with intermediate stops, not loaded by any module. The validator does not look flights up here: it reads each segment's `via` field, and a via stop on another continent adds that continent to the count (Rule 3015 0, "continents transited") but adds no segment.
 
 **Two sections:**
 
@@ -649,7 +599,7 @@ YAML itinerary templates:
 
 ---
 
-## 8. Airport Resolution System
+## 7. Airport Resolution System
 
 ### airports.py -- Shared Airport Database
 
@@ -696,7 +646,7 @@ The same list applies whether the gap is left as an open jaw or written as a lea
 
 ---
 
-## 9. Carrier Booking Class Resolution (rtw/carriers.py)
+## 8. Carrier Booking Class Resolution (rtw/carriers.py)
 
 All codes come from Rule 3015 5(b) via `carriers.yaml`.
 
@@ -714,7 +664,7 @@ All codes come from Rule 3015 5(b) via `carriers.yaml`.
 
 `get_premium_economy_class(carrier)` returns the 5(b)/12 premium economy code (AA P, BA/IB T, CX/QF R, JL/NU E, RJ W). `get_middle_east_business_alternative(...)` returns "A" for QR within the Middle East zone (5(b) EXCEPTION, only where no business cabin is offered). `codeshare_permitted(marketing, operating)` and `affiliate_parents(operator)` implement 4(j).
 
-## 10. Distance Calculation System (rtw/distance.py)
+## 9. Distance Calculation System (rtw/distance.py)
 
 ### DistanceCalculator
 
@@ -739,7 +689,7 @@ The calculator is used by:
 
 ---
 
-## 11. Model Interconnections
+## 10. Model Interconnections
 
 ### Data Flow Diagram
 

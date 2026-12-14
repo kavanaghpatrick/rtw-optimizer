@@ -1,9 +1,8 @@
 """Tests for availability verification orchestrator."""
 
 import datetime
-from unittest.mock import MagicMock, patch
+from unittest.mock import MagicMock
 
-import pytest
 
 from rtw.models import TicketType
 from rtw.scraper.expertflyer import SessionExpiredError
@@ -31,10 +30,15 @@ def _make_segment(origin, dest, carrier="CX", stype="FLOWN", date=None):
 def _make_dclass(status, seats, carrier="CX", origin="LHR", dest="HKG"):
     flights = []
     if status == DClassStatus.AVAILABLE and seats > 0:
-        flights = [FlightAvailability(
-            carrier=carrier, origin=origin, destination=dest,
-            seats=seats, stops=0,
-        )]
+        flights = [
+            FlightAvailability(
+                carrier=carrier,
+                origin=origin,
+                destination=dest,
+                seats=seats,
+                stops=0,
+            )
+        ]
     return DClassResult(
         status=status,
         seats=seats,
@@ -320,8 +324,12 @@ class TestDClassVerifier:
         verifier = DClassVerifier(scraper=scraper, cache=cache)
 
         dateless = SegmentVerification(
-            index=0, segment_type="FLOWN", origin="JFK",
-            destination="LAX", carrier="AA", target_date=None,
+            index=0,
+            segment_type="FLOWN",
+            origin="JFK",
+            destination="LAX",
+            carrier="AA",
+            target_date=None,
         )
         option = VerifyOption(option_id=1, segments=[dateless])
 
@@ -350,9 +358,7 @@ class TestFallbackScan:
             _make_dclass(DClassStatus.AVAILABLE, 4, carrier="AA", origin="JFK", dest="LAX"),
         ]
         verifier, scraper = self._verifier(results)
-        option = VerifyOption(
-            option_id=1, segments=[_make_segment("JFK", "LAX", carrier="AA")]
-        )
+        option = VerifyOption(option_id=1, segments=[_make_segment("JFK", "LAX", carrier="AA")])
         result = verifier.verify_option(option)
 
         assert scraper.check_availability.call_count == 2
@@ -373,9 +379,7 @@ class TestFallbackScan:
             _make_dclass(DClassStatus.AVAILABLE, 2, carrier="CX", origin="SYD", dest="HKG"),
         ]
         verifier, scraper = self._verifier(results)
-        option = VerifyOption(
-            option_id=1, segments=[_make_segment("SYD", "HKG", carrier="CX")]
-        )
+        option = VerifyOption(option_id=1, segments=[_make_segment("SYD", "HKG", carrier="CX")])
         result = verifier.verify_option(option)
         assert scraper.check_availability.call_count == 2
         assert scraper.check_availability.call_args_list[1][1]["booking_class"] == "B"
@@ -389,9 +393,7 @@ class TestFallbackScan:
             _make_dclass(DClassStatus.AVAILABLE, 3, carrier="IB", origin="MAD", dest="JFK"),
         ]
         verifier, scraper = self._verifier(results, fare=TicketType.AONE4)
-        option = VerifyOption(
-            option_id=1, segments=[_make_segment("MAD", "JFK", carrier="IB")]
-        )
+        option = VerifyOption(option_id=1, segments=[_make_segment("MAD", "JFK", carrier="IB")])
         result = verifier.verify_option(option)
         calls = scraper.check_availability.call_args_list
         assert [c[1]["booking_class"] for c in calls] == ["D", "Y"]
@@ -405,9 +407,7 @@ class TestFallbackScan:
             _make_dclass(DClassStatus.NOT_AVAILABLE, 0, carrier="AY", origin="HEL", dest="OUL"),
         ]
         verifier, scraper = self._verifier(results, fare=TicketType.AONE3)
-        option = VerifyOption(
-            option_id=1, segments=[_make_segment("HEL", "OUL", carrier="AY")]
-        )
+        option = VerifyOption(option_id=1, segments=[_make_segment("HEL", "OUL", carrier="AY")])
         result = verifier.verify_option(option)
         calls = scraper.check_availability.call_args_list
         assert [c[1]["booking_class"] for c in calls] == ["Y", "L"]
@@ -421,9 +421,7 @@ class TestFallbackScan:
             _make_dclass(DClassStatus.AVAILABLE, 4, carrier="BA", origin="LHR", dest="JFK"),
         ]
         verifier, scraper = self._verifier(results, fare=TicketType.AONE4)
-        option = VerifyOption(
-            option_id=1, segments=[_make_segment("LHR", "JFK", carrier="BA")]
-        )
+        option = VerifyOption(option_id=1, segments=[_make_segment("LHR", "JFK", carrier="BA")])
         result = verifier.verify_option(option)
         calls = scraper.check_availability.call_args_list
         assert [c[1]["booking_class"] for c in calls] == ["A", "D"]
@@ -439,9 +437,7 @@ class TestFallbackScan:
             _make_dclass(DClassStatus.AVAILABLE, 9, carrier="BA", origin="LHR", dest="JFK"),
         ]
         verifier, scraper = self._verifier(results, fare=TicketType.AONE4)
-        option = VerifyOption(
-            option_id=1, segments=[_make_segment("LHR", "JFK", carrier="BA")]
-        )
+        option = VerifyOption(option_id=1, segments=[_make_segment("LHR", "JFK", carrier="BA")])
         result = verifier.verify_option(option)
         calls = scraper.check_availability.call_args_list
         assert [c[1]["booking_class"] for c in calls] == ["A", "D", "Y"]
@@ -454,9 +450,7 @@ class TestFallbackScan:
             _make_dclass(DClassStatus.NOT_AVAILABLE, 0, carrier="BA", origin="LHR", dest="JFK"),
         ]
         verifier, scraper = self._verifier(results, fare=TicketType.LONE4)
-        option = VerifyOption(
-            option_id=1, segments=[_make_segment("LHR", "JFK", carrier="BA")]
-        )
+        option = VerifyOption(option_id=1, segments=[_make_segment("LHR", "JFK", carrier="BA")])
         result = verifier.verify_option(option)
         calls = scraper.check_availability.call_args_list
         assert [c[1]["booking_class"] for c in calls] == ["L"]
@@ -469,9 +463,7 @@ class TestFallbackScan:
             _make_dclass(DClassStatus.AVAILABLE, 5, carrier="AA", origin="JFK", dest="LAX"),
         ]
         verifier, scraper = self._verifier(results, fare=TicketType.IONE3)
-        option = VerifyOption(
-            option_id=1, segments=[_make_segment("JFK", "LAX", carrier="AA")]
-        )
+        option = VerifyOption(option_id=1, segments=[_make_segment("JFK", "LAX", carrier="AA")])
         result = verifier.verify_option(option)
         calls = scraper.check_availability.call_args_list
         assert [c[1]["booking_class"] for c in calls] == ["I", "L"]
@@ -483,9 +475,7 @@ class TestFallbackScan:
             _make_dclass(DClassStatus.AVAILABLE, 9, carrier="AA", origin="JFK", dest="LAX"),
         ]
         verifier, scraper = self._verifier(results)
-        option = VerifyOption(
-            option_id=1, segments=[_make_segment("JFK", "LAX", carrier="AA")]
-        )
+        option = VerifyOption(option_id=1, segments=[_make_segment("JFK", "LAX", carrier="AA")])
         result = verifier.verify_option(option)
         assert scraper.check_availability.call_count == 1
         assert result.segments[0].fallback is None
@@ -496,9 +486,7 @@ class TestFallbackScan:
             _make_dclass(DClassStatus.NOT_AVAILABLE, 0, carrier="AA", origin="JFK", dest="LAX"),
         ]
         verifier, scraper = self._verifier(results, enable_fallback=False)
-        option = VerifyOption(
-            option_id=1, segments=[_make_segment("JFK", "LAX", carrier="AA")]
-        )
+        option = VerifyOption(option_id=1, segments=[_make_segment("JFK", "LAX", carrier="AA")])
         result = verifier.verify_option(option)
         assert scraper.check_availability.call_count == 1
         assert result.segments[0].fallback is None
@@ -509,9 +497,7 @@ class TestFallbackScan:
             _make_dclass(DClassStatus.NOT_AVAILABLE, 0, carrier="AA", origin="JFK", dest="LAX"),
         ]
         verifier, scraper = self._verifier(results, booking_class="D")
-        option = VerifyOption(
-            option_id=1, segments=[_make_segment("JFK", "LAX", carrier="AA")]
-        )
+        option = VerifyOption(option_id=1, segments=[_make_segment("JFK", "LAX", carrier="AA")])
         result = verifier.verify_option(option)
         assert scraper.check_availability.call_count == 1
         assert result.segments[0].fallback is None
@@ -550,9 +536,7 @@ class TestCacheSafety:
         return VerifyOption(option_id=1, segments=[_make_segment("LHR", "HKG")])
 
     def test_error_is_not_cached_and_not_replayed_as_d0(self, tmp_path):
-        verifier, scraper, _ = self._verifier(
-            tmp_path, [_error_result(), _error_result()]
-        )
+        verifier, scraper, _ = self._verifier(tmp_path, [_error_result(), _error_result()])
         first = verifier.verify_option(self._option())
         second = verifier.verify_option(self._option())
 
@@ -627,12 +611,16 @@ class TestCacheSafety:
 
 
 def _conn_result(status, nonstop_seats, legs, carrier="CX", origin="SIN", dest="HKG"):
-    flights = [FlightAvailability(
-        carrier=carrier, origin=origin, destination=dest, seats=nonstop_seats,
-    )]
+    flights = [
+        FlightAvailability(
+            carrier=carrier,
+            origin=origin,
+            destination=dest,
+            seats=nonstop_seats,
+        )
+    ]
     flights += [
-        FlightAvailability(carrier=carrier, origin=o, destination=d, seats=s)
-        for o, d, s in legs
+        FlightAvailability(carrier=carrier, origin=o, destination=d, seats=s) for o, d, s in legs
     ]
     return DClassResult(
         status=status,
@@ -655,14 +643,10 @@ class TestConnectionLegsAndFallback:
 
     def test_nonstop_d0_with_connection_leg_seats_scans_fallback(self):
         """Even a result marked AVAILABLE off a leg (old parse) gets a B scan."""
-        primary = _conn_result(
-            DClassStatus.AVAILABLE, 0, [("SIN", "BKK", 9), ("BKK", "HKG", 0)]
-        )
+        primary = _conn_result(DClassStatus.AVAILABLE, 0, [("SIN", "BKK", 9), ("BKK", "HKG", 0)])
         fallback = _make_dclass(DClassStatus.AVAILABLE, 4, origin="SIN", dest="HKG")
         verifier, scraper = self._verifier([primary, fallback])
-        option = VerifyOption(
-            option_id=1, segments=[_make_segment("SIN", "HKG", carrier="CX")]
-        )
+        option = VerifyOption(option_id=1, segments=[_make_segment("SIN", "HKG", carrier="CX")])
         result = verifier.verify_option(option)
 
         classes = [c[1]["booking_class"] for c in scraper.check_availability.call_args_list]
@@ -672,22 +656,16 @@ class TestConnectionLegsAndFallback:
 
     def test_error_primary_does_not_scan_fallback(self):
         verifier, scraper = self._verifier([_error_result(origin="SIN", dest="HKG")])
-        option = VerifyOption(
-            option_id=1, segments=[_make_segment("SIN", "HKG", carrier="CX")]
-        )
+        option = VerifyOption(option_id=1, segments=[_make_segment("SIN", "HKG", carrier="CX")])
         result = verifier.verify_option(option)
         assert scraper.check_availability.call_count == 1
         assert result.segments[0].fallback is None
 
     def test_fallback_with_only_connection_seats_is_not_a_rescue(self):
         primary = _make_dclass(DClassStatus.NOT_AVAILABLE, 0, origin="SIN", dest="HKG")
-        fb = _conn_result(
-            DClassStatus.NOT_AVAILABLE, 0, [("SIN", "BKK", 9), ("BKK", "HKG", 9)]
-        )
+        fb = _conn_result(DClassStatus.NOT_AVAILABLE, 0, [("SIN", "BKK", 9), ("BKK", "HKG", 9)])
         verifier, _ = self._verifier([primary, fb])
-        option = VerifyOption(
-            option_id=1, segments=[_make_segment("SIN", "HKG", carrier="CX")]
-        )
+        option = VerifyOption(option_id=1, segments=[_make_segment("SIN", "HKG", carrier="CX")])
         result = verifier.verify_option(option)
         assert result.segments[0].fallback is not None
         assert result.fallback_bookable == 0
@@ -701,9 +679,11 @@ class TestMarriedPattern:
         """Legs parse as stops=0 rows; a complete chain still counts."""
         seg = _make_segment("SIN", "BKK", carrier="CX")
         result = _conn_result(
-            DClassStatus.NOT_AVAILABLE, 0,
+            DClassStatus.NOT_AVAILABLE,
+            0,
             [("SIN", "HKG", 5), ("HKG", "BKK", 7)],
-            origin="SIN", dest="BKK",
+            origin="SIN",
+            dest="BKK",
         )
         note = self._verifier()._check_married_pattern(seg, result)
         assert note is not None
@@ -713,18 +693,22 @@ class TestMarriedPattern:
         """A seat on one leg only (other leg D0) is not a connection option."""
         seg = _make_segment("SIN", "BKK", carrier="CX")
         result = _conn_result(
-            DClassStatus.NOT_AVAILABLE, 0,
+            DClassStatus.NOT_AVAILABLE,
+            0,
             [("SIN", "HKG", 9), ("HKG", "BKK", 0)],
-            origin="SIN", dest="BKK",
+            origin="SIN",
+            dest="BKK",
         )
         assert self._verifier()._check_married_pattern(seg, result) is None
 
     def test_pattern2_quotes_nonstop_seats(self):
         seg = _make_segment("LHR", "HKG", carrier="CX")
         result = _conn_result(
-            DClassStatus.AVAILABLE, 2,
+            DClassStatus.AVAILABLE,
+            2,
             [("LHR", "BRU", 9), ("BRU", "HKG", 9)],
-            origin="LHR", dest="HKG",
+            origin="LHR",
+            dest="HKG",
         )
         note = self._verifier()._check_married_pattern(seg, result)
         assert "EF shows D2 " in note
@@ -732,8 +716,10 @@ class TestMarriedPattern:
     def test_pattern2_silent_when_nonstop_sold_out(self):
         seg = _make_segment("LHR", "HKG", carrier="CX")
         result = _conn_result(
-            DClassStatus.NOT_AVAILABLE, 0,
+            DClassStatus.NOT_AVAILABLE,
+            0,
             [("LHR", "BRU", 9), ("BRU", "HKG", 9)],
-            origin="LHR", dest="HKG",
+            origin="LHR",
+            dest="HKG",
         )
         assert self._verifier()._check_married_pattern(seg, result) is None

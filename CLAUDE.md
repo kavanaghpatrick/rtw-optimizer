@@ -17,11 +17,13 @@ oneworld Explorer round-the-world ticket optimizer. Validates itineraries agains
 ## Quick Commands
 
 ```bash
+uv sync                                # Install the tool plus pytest and ruff (uv dev dependency group)
 uv run pytest                          # Run all tests
 uv run pytest tests/test_cost.py -x    # Run one test file, stop on first failure
-uv run pytest -m "not slow" -x         # Skip slow/integration tests
+uv run pytest -m "not slow" -x         # Skip slow tests
 uv run pytest tests/conformance -q     # Rule 3015 quality gate: conformance + traceability (under 1 s, no network)
-ruff check rtw/ tests/                 # Lint check
+uv run ruff check rtw/ tests/          # Lint check
+uv run ruff format rtw/ tests/ scripts/ # Format (CI fails on unformatted code)
 python3 -m rtw --help                  # Show all CLI commands
 python3 -m rtw validate FILE.yaml      # Validate itinerary
 python3 -m rtw search --cities LHR,NRT,JFK --origin SYD --type DONE4
@@ -42,11 +44,11 @@ python3 -m rtw verify                  # Verify booking-class availability for s
 | `verify` | Booking-class availability check via ExpertFlyer (the fare's Rule 3015 5(b) code, D for DONE fares) |
 | `continent` | Airport → continent/tariff conference lookup |
 | `show` | Pretty-print itinerary segments |
-| `new` | Output blank YAML itinerary template |
-| `scrape` | Scrape flight prices (Google Flights via SerpAPI) |
-| `config` | Manage settings (API keys, defaults) |
+| `new` | Print a starting itinerary from a template (`done4-eastbound`, `done5-eastbound`) |
+| `scrape` | Per-segment Google Flights prices (`scrape prices`) and ExpertFlyer availability (`scrape availability`) for an itinerary |
+| `config` | `config set-expertflyer`: store ExpertFlyer credentials without testing the login |
 | `cache` | Manage scrape result cache |
-| `login` | Manage ExpertFlyer credentials (keyring) |
+| `login` | Store and test, check, or clear ExpertFlyer credentials (keyring) |
 | `build` | Generate YAML itinerary from route string |
 | `scan-dates` | Scan date range for D-class availability |
 | `check-nonstop` | Verify nonstop service exists on a city-pair |
@@ -68,18 +70,17 @@ python3 -m rtw verify                  # Verify booking-class availability for s
 | NTP | `rtw/ntp.py` | BA New Tier Points estimator |
 | Value | `rtw/value.py` | Per-segment value rating (cost vs distance) |
 | Booking | `rtw/booking.py` | Phone script + GDS command generator |
-| Search | `rtw/search/` | Route search engine (models, scorer, display) |
+| Search | `rtw/search/` | Route search engine (query parsing, route generation, scoring, availability, YAML export, fare comparison) |
 | Nonstop | `rtw/nonstop/` | Nonstop route pre-verification via SerpAPI |
-| Verify | `rtw/verify/` | Booking-class verification, including Rule 3015 5(b) lower-class fallbacks (models, state, orchestrator) |
+| Verify | `rtw/verify/` | Booking-class verification, including Rule 3015 5(b) lower-class fallbacks (models, state, verifier) |
 | Scraper | `rtw/scraper/` | Google Flights (fast-flights, Playwright or SerpAPI) + ExpertFlyer scrapers |
 | Continents | `rtw/continents.py` | Airport → continent mapping, country helpers, Europe/Middle East zones, 4(c) open-jaw pairs |
 | Carriers | `rtw/carriers.py` | Rule 3015 5(b) booking codes and lower-class fallbacks, 4(j) codeshare and affiliate eligibility |
 | Codeshare | `rtw/codeshare.py` | Codeshare earning comparison behind the `codeshare` command |
-| Through flights | `rtw/through_flights.py` | Reference list of through flights with via stops; not called by the validator, which reads each segment's `via` (continents transited, Rule 3015 0) |
 | Knowledge base | `rtw/kb.py` | SQLite FTS5 search over `rtw/data/knowledge.db` (built by `scripts/ingest_kb.py`) |
 | Area | `rtw/area/` | Live trip state (`~/.rtw/area.db`) behind the `area` command |
 | Distance | `rtw/distance.py` | Great-circle distance calculator |
-| Data | `rtw/data/` | YAML reference (carriers, continents, hubs, same cities, through flights, surcharges, NTP rates, rule spec) plus `fares.db` (filed fares) |
+| Data | `rtw/data/` | YAML reference (carriers, continents, hubs, same cities, through flights, surcharges, NTP rates, rule spec) plus `fares.db` (filed fares). `through_flights.yaml` is reference only: no module loads it; the validator reads each segment's `via` (continents transited, Rule 3015 0) |
 | Output | `rtw/output/` | Rich + plain text formatters |
 
 ## Domain Vocabulary
@@ -112,10 +113,11 @@ python3 -m rtw verify                  # Verify booking-class availability for s
 - **Models**: All data models are Pydantic v2 BaseModel. Use `model_dump(mode="json")` for serialization.
 - **YAML**: Itinerary files use YAML format. See `python3 -m rtw new` for template.
 - **Credentials**: ExpertFlyer in system keyring (`python3 -m rtw login expertflyer`), SerpAPI via env var (`export SERPAPI_API_KEY=...`). Run `/rtw-init` to set up both.
-- **State files**: Search results saved to `~/.rtw/last_search.json`. Trip planning state in `.claude/rtw-state.local.md`.
-- **Rules engine**: Rules live in `rtw/rules/`, grouped by topic, and register with `@register_rule`. Rules return `RuleResult` with severity. Every `rule_reference` cites the filing's own paragraph id (`Rule 3015 4(h)`, `Rule 3015 4(c), 4(d)`); the two practice checks use `Practice: <source>` and may only WARN. The old section-sign numbering from earlier summaries must not appear anywhere.
+- **Personal data**: the repo is public. Real trips stay in `private/` folders. `.githooks/` holds the PII guard: `pre-commit` and `commit-msg` run `.githooks/pii-scan`, which blocks emails, phone numbers, ticket numbers, labelled booking codes, GDS-style names, home paths, IP addresses and secrets, plus files that must stay local (anything under `private/`, `.local.md` state files, `.env`). Turn it on once per clone with `git config core.hooksPath .githooks`. Exact strings to block (names, booking codes, ticket numbers) go in `.git/info/pii-denylist`, shared by every worktree of the clone, or in a gitignored `.pii-denylist` (template: `.pii-denylist.example`). Never copy those strings into tracked files.
+- **State files**: Search results saved to `~/.rtw/last_search.json` (read by `verify`). Live trips in `~/.rtw/area.db` (`area` command). Scrape cache in `~/.rtw/cache/`.
+- **Rules engine**: Rules live in `rtw/rules/`, grouped by topic, and register with `@register_rule`. Rules return `RuleResult` with severity. Every `rule_reference` cites the filing's own paragraph id (`Rule 3015 4(h)`, `Rule 3015 4(c), 4(d)`); the two practice checks use `Practice: <source>` and may only WARN. Section-sign numbering must not appear anywhere; the traceability test rejects it.
 - **Never invent fare rules**: the only authority is the oneworld Explorer Rule 3015 filing dated 27 FEB 2026 (`docs/first-party/oneworld-explorer-rule3015-2026-02-27.pdf`, text in the `.txt` beside it). `rtw/data/rule3015_2026.yaml` maps it clause by clause. A check that is not in the filing needs a first-party source and stays a WARNING or INFO, listed under `practical_checks` in the spec. `01-fare-rules.md` is a readable summary; where it differs, the filing wins.
-- **Quality gate**: `uv run pytest tests/conformance -q` (116 tests, under a second, no network). `test_conformance.py` runs one small itinerary per case in `tests/conformance/cases/` against `expect_*.yaml`; every enforced clause has at least one valid and one violation case. `test_traceability.py` checks that the spec's clause text is verbatim from the filing, every rule cites a spec clause or a listed practice, the spec's clause-to-rule map matches the code, and no code, test or doc carries legacy citations or superseded wording. To add or change a rule: change the code, update the spec mapping, and add a valid and a violation case.
+- **Quality gate**: `uv run pytest tests/conformance -q` (120 tests, under a second, no network). `test_conformance.py` runs one small itinerary per case in `tests/conformance/cases/` against `expect_*.yaml`; every enforced clause has at least one valid and one violation case. `test_traceability.py` checks that the spec's clause text is verbatim from the filing, every rule cites a spec clause or a listed practice, the spec's clause-to-rule map matches the code, and no code, test or doc carries legacy citations or superseded wording. To add or change a rule: change the code, update the spec mapping, and add a valid and a violation case.
 - **Continent assignments**: follow Rule 3015 0 and, for countries it does not name, the IATA sub-areas. Some are not obvious (Egypt = EU_ME, Guam = Asia, Russia split at the Urals). Data in `rtw/data/continents.yaml`, logic in `rtw/continents.py`.
 
 ## Reference Files
@@ -126,9 +128,10 @@ python3 -m rtw verify                  # Verify booking-class availability for s
 | `rtw/data/rule3015_2026.yaml` | Machine-readable spec of the filing, used by the traceability tests |
 | `docs/ARCHITECTURE.md` | Architecture overview |
 | `01-fare-rules.md` | Readable summary of Rule 3015 (project root); the filing wins where they differ |
-| `12-rtw-optimization-guide.md` | RTW trip optimization strategies (project root) |
+| `docs/kb-definitive-playbook-2026.md` | RTW trip optimization and booking strategies (also searchable with `kb`) |
+| `docs/kb-ba-tier-points.md` | BA tier-point earning guidance (also searchable with `kb`) |
 | `rtw/data/carriers.yaml` | 20 carrier entries: the 16 carriers named in Rule 3015 (eligible) plus HA, JQ, LA and S7 (not eligible); booking codes, affiliates, YQ, NTP method |
-| `rtw/data/fares.db` | Filed base fares (cheapest per origin and fare basis); `fares.yaml` holds source-annotated overrides only (none today) |
+| `rtw/data/fares.db` | Filed base fares (cheapest per origin and fare basis); `fares.yaml` holds source-annotated overrides only |
 | `rtw/data/continents.yaml` | Airport → continent/TC mappings |
 
 ## Slash Commands
@@ -153,10 +156,10 @@ python3 -m rtw verify                  # Verify booking-class availability for s
 | `/rtw-status` | Project status dashboard | haiku |
 | `/rtw-setup` | Install dependencies & run smoke test | sonnet |
 | `/rtw-help` | Command inventory + domain primer | haiku |
-| `/rtw-build` | Full route-building workflow (search → build → verify) | opus |
+| `/rtw-build` | Full route-building workflow (check nonstop → build → validate → scan D-class → analyze) | opus |
 
-**First time?** The `SessionStart` hook auto-checks your environment (uv, .venv, SERPAPI_API_KEY, ExpertFlyer keyring, Playwright). If anything is missing, run `/rtw-init` to set it up.
+**First time?** The session-start hook (`.claude/hooks/session-start.sh`, wired in `.claude/settings.json`) checks the environment (uv, .venv, SERPAPI_API_KEY, ExpertFlyer keyring entry, Playwright and its Chromium download). If anything is missing, run `/rtw-init` to set it up.
 
 **Typical workflow**: `/rtw-plan` → `/rtw-search` → `python3 -m rtw verify` (booking-class availability) → `/rtw-analyze` → `/rtw-booking`
 
-**Route building**: `/rtw-build` (interactive) or manually: `rtw check-nonstop` → `rtw build` → `rtw validate` → `rtw scan-dates` → `rtw analyze`
+**Route building**: `/rtw-build` (interactive) or manually with `python3 -m rtw`: `check-nonstop` → `build` → `validate` → `scan-dates` → `analyze`

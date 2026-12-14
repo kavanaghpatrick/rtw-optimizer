@@ -223,8 +223,10 @@ class TestImpliedAsiaBySurface:
         assert ctx.implicit_continent_segments == {}
 
     def test_surface_counts_the_same_as_flight(self):
-        counts = {g: len(build_context(self._trip(g)).continents_visited)
-                  for g in ("flight", "listed", "unlisted")}
+        counts = {
+            g: len(build_context(self._trip(g)).continents_visited)
+            for g in ("flight", "listed", "unlisted")
+        }
         assert counts == {"flight": 4, "listed": 4, "unlisted": 4}
 
     def test_done3_by_surface_fails_continent_count(self):

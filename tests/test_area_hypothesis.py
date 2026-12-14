@@ -112,17 +112,11 @@ def _assert_invariants(
     routes = [(r["from_airport"], r["to_airport"]) for r in rows]
 
     # 1. Contiguous 1-based positions
-    assert positions == list(range(1, len(rows) + 1)), (
-        f"positions not contiguous: {positions}"
-    )
+    assert positions == list(range(1, len(rows) + 1)), f"positions not contiguous: {positions}"
     # 2. No duplicate positions (UNIQUE holds)
-    assert len(positions) == len(set(positions)), (
-        f"duplicate positions: {positions}"
-    )
+    assert len(positions) == len(set(positions)), f"duplicate positions: {positions}"
     # 3. Count matches
-    assert len(rows) == len(expected), (
-        f"count mismatch: db={len(rows)} expected={len(expected)}"
-    )
+    assert len(rows) == len(expected), f"count mismatch: db={len(rows)} expected={len(expected)}"
     # 4. DB order matches the parallel list
     assert routes == expected, f"route mismatch: db={routes} expected={expected}"
 

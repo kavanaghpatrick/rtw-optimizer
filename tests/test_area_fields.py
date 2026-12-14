@@ -101,9 +101,7 @@ def test_segment_via_list_stored_as_json_in_db(repo):
     """Defensive: confirm the raw column is JSON, not a Python repr."""
     tid = repo.create_trip("t", _ticket())
     repo.add_segment(tid, _seg(via=["DOH", "BKK"]))
-    row = repo.conn.execute(
-        "SELECT via_json FROM segments WHERE trip_id=?", (tid,)
-    ).fetchone()
+    row = repo.conn.execute("SELECT via_json FROM segments WHERE trip_id=?", (tid,)).fetchone()
     assert row["via_json"] == '["DOH", "BKK"]'
 
 
@@ -210,8 +208,12 @@ def test_segment_type_enum_roundtrips(repo, seg_type):
 
 def test_surface_segment_preserves_none_carrier(repo):
     seg = _seg(
-        "LHR", "CDG",
-        carrier=None, flight=None, date=None, type=SegmentType.SURFACE,
+        "LHR",
+        "CDG",
+        carrier=None,
+        flight=None,
+        date=None,
+        type=SegmentType.SURFACE,
     )
     loaded = _roundtrip_first_segment(repo, seg)
     assert loaded.carrier is None
@@ -219,24 +221,36 @@ def test_surface_segment_preserves_none_carrier(repo):
 
 def test_surface_segment_preserves_none_flight(repo):
     seg = _seg(
-        "LHR", "CDG",
-        carrier=None, flight=None, date=None, type=SegmentType.SURFACE,
+        "LHR",
+        "CDG",
+        carrier=None,
+        flight=None,
+        date=None,
+        type=SegmentType.SURFACE,
     )
     assert _roundtrip_first_segment(repo, seg).flight is None
 
 
 def test_surface_segment_preserves_none_date(repo):
     seg = _seg(
-        "LHR", "CDG",
-        carrier=None, flight=None, date=None, type=SegmentType.SURFACE,
+        "LHR",
+        "CDG",
+        carrier=None,
+        flight=None,
+        date=None,
+        type=SegmentType.SURFACE,
     )
     assert _roundtrip_first_segment(repo, seg).date is None
 
 
 def test_surface_segment_preserves_airports(repo):
     seg = _seg(
-        "LHR", "CDG",
-        carrier=None, flight=None, date=None, type=SegmentType.SURFACE,
+        "LHR",
+        "CDG",
+        carrier=None,
+        flight=None,
+        date=None,
+        type=SegmentType.SURFACE,
     )
     loaded = _roundtrip_first_segment(repo, seg)
     assert (loaded.from_airport, loaded.to_airport) == ("LHR", "CDG")
@@ -356,33 +370,48 @@ def test_test01_with_via_and_surface_roundtrips_structural_equality(repo):
     segments = [
         Segment(
             **{"from": "OSL", "to": "LHR"},
-            carrier="BA", flight="785", type=SegmentType.TRANSIT,
+            carrier="BA",
+            flight="785",
+            type=SegmentType.TRANSIT,
             date=date(2026, 4, 27),
         ),
         Segment(
             **{"from": "LHR", "to": "SIN"},
-            carrier="QR", operating_carrier="QR", flight="1",
-            type=SegmentType.STOPOVER, date=date(2026, 4, 28),
-            via=["DOH"], notes="via DOH — fifth-freedom segment",
+            carrier="QR",
+            operating_carrier="QR",
+            flight="1",
+            type=SegmentType.STOPOVER,
+            date=date(2026, 4, 28),
+            via=["DOH"],
+            notes="via DOH — fifth-freedom segment",
         ),
         Segment(
             **{"from": "SIN", "to": "KUL"},
-            carrier=None, flight=None, date=None,
-            type=SegmentType.SURFACE, notes="train/bus",
+            carrier=None,
+            flight=None,
+            date=None,
+            type=SegmentType.SURFACE,
+            notes="train/bus",
         ),
         Segment(
             **{"from": "KUL", "to": "HKG"},
-            carrier="CX", flight="712", type=SegmentType.STOPOVER,
+            carrier="CX",
+            flight="712",
+            type=SegmentType.STOPOVER,
             date=date(2026, 5, 1),
         ),
         Segment(
             **{"from": "HKG", "to": "LHR"},
-            carrier="CX", flight="253", type=SegmentType.STOPOVER,
+            carrier="CX",
+            flight="253",
+            type=SegmentType.STOPOVER,
             date=date(2026, 5, 8),
         ),
         Segment(
             **{"from": "LHR", "to": "OSL"},
-            carrier="BA", flight="780", type=SegmentType.FINAL,
+            carrier="BA",
+            flight="780",
+            type=SegmentType.FINAL,
             date=date(2026, 10, 15),
         ),
     ]

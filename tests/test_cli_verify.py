@@ -143,7 +143,10 @@ class TestVerifyNoCreds:
         candidate = CandidateItinerary(itinerary=itin, direction=Direction.EASTBOUND)
         scored = ScoredCandidate(candidate=candidate, rank=1)
         sr = SearchResult(
-            query=query, candidates_generated=1, options=[scored], base_fare_usd=6299.0,
+            query=query,
+            candidates_generated=1,
+            options=[scored],
+            base_fare_usd=6299.0,
         )
 
         state = MagicMock()
@@ -178,13 +181,13 @@ def _saved_search(ticket_type: str):
         ticket={"type": ticket_type, "origin": "LHR"},
         segments=[
             {"from": "LHR", "to": "JFK", "carrier": "BA", "date": "2027-04-01"},
-            {"from": "JFK", "to": "LHR", "carrier": "BA", "date": "2027-04-20",
-             "type": "final"},
+            {"from": "JFK", "to": "LHR", "carrier": "BA", "date": "2027-04-20", "type": "final"},
         ],
     )
     candidate = CandidateItinerary(itinerary=itin, direction=Direction.WESTBOUND)
     return SearchResult(
-        query=query, candidates_generated=1,
+        query=query,
+        candidates_generated=1,
         options=[ScoredCandidate(candidate=candidate, rank=1)],
     )
 
@@ -209,12 +212,12 @@ class TestVerifyUsesSearchedFare:
         state.state_age_minutes.return_value = 1.0
         scraper = MagicMock()
         scraper.__enter__.return_value = scraper
-        with patch("rtw.verify.state.SearchState", return_value=state), \
-                patch("rtw.scraper.expertflyer._get_credentials",
-                      return_value=("u", "p")), \
-                patch("rtw.scraper.expertflyer.ExpertFlyerScraper",
-                      return_value=scraper), \
-                patch("rtw.verify.verifier.DClassVerifier", _Verifier):
+        with (
+            patch("rtw.verify.state.SearchState", return_value=state),
+            patch("rtw.scraper.expertflyer._get_credentials", return_value=("u", "p")),
+            patch("rtw.scraper.expertflyer.ExpertFlyerScraper", return_value=scraper),
+            patch("rtw.verify.verifier.DClassVerifier", _Verifier),
+        ):
             result = runner.invoke(app, ["verify", "--quiet"])
         assert result.exit_code == 0, result.output
         return captured
@@ -243,21 +246,36 @@ class TestDowngradeDisplay:
         )
 
         def _res(bc, seats):
-            flights = [FlightAvailability(
-                carrier="BA", flight_number="BA117", seats=seats,
-                origin="LHR", destination="JFK", booking_class=bc,
-            )]
+            flights = [
+                FlightAvailability(
+                    carrier="BA",
+                    flight_number="BA117",
+                    seats=seats,
+                    origin="LHR",
+                    destination="JFK",
+                    booking_class=bc,
+                )
+            ]
             return DClassResult(
                 status=DClassStatus.AVAILABLE if seats else DClassStatus.NOT_AVAILABLE,
-                seats=seats, carrier="BA", origin="LHR", destination="JFK",
-                target_date=datetime.date(2027, 4, 1), booking_class=bc,
+                seats=seats,
+                carrier="BA",
+                origin="LHR",
+                destination="JFK",
+                target_date=datetime.date(2027, 4, 1),
+                booking_class=bc,
                 flights=flights,
             )
 
         seg = SegmentVerification(
-            index=0, segment_type="FLOWN", origin="LHR", destination="JFK",
-            carrier="BA", target_date=datetime.date(2027, 4, 1),
-            dclass=_res("D", 0), fallback=_res("B", 4),
+            index=0,
+            segment_type="FLOWN",
+            origin="LHR",
+            destination="JFK",
+            carrier="BA",
+            target_date=datetime.date(2027, 4, 1),
+            dclass=_res("D", 0),
+            fallback=_res("B", 4),
             fallback_cabin="economy cabin",
         )
         return VerifyResult(option_id=1, segments=[seg])
@@ -335,31 +353,59 @@ class TestDisplayVerifyResult:
             SegmentVerification,
             VerifyResult,
         )
+
         flights = [
-            FlightAvailability(carrier="CX", flight_number="CX252", seats=9,
-                               origin="LHR", destination="HKG",
-                               depart_time="03/10/26 11:00 AM", aircraft="77W"),
-            FlightAvailability(carrier="CX", flight_number="CX254", seats=6,
-                               origin="LHR", destination="HKG",
-                               depart_time="03/10/26 10:05 PM", aircraft="77W"),
-            FlightAvailability(carrier="CX", flight_number="CX256", seats=0,
-                               origin="LHR", destination="HKG",
-                               depart_time="03/10/26 8:15 PM", aircraft="359"),
+            FlightAvailability(
+                carrier="CX",
+                flight_number="CX252",
+                seats=9,
+                origin="LHR",
+                destination="HKG",
+                depart_time="03/10/26 11:00 AM",
+                aircraft="77W",
+            ),
+            FlightAvailability(
+                carrier="CX",
+                flight_number="CX254",
+                seats=6,
+                origin="LHR",
+                destination="HKG",
+                depart_time="03/10/26 10:05 PM",
+                aircraft="77W",
+            ),
+            FlightAvailability(
+                carrier="CX",
+                flight_number="CX256",
+                seats=0,
+                origin="LHR",
+                destination="HKG",
+                depart_time="03/10/26 8:15 PM",
+                aircraft="359",
+            ),
         ]
         dclass = DClassResult(
-            status=DClassStatus.AVAILABLE, seats=9, carrier="CX",
-            origin="LHR", destination="HKG",
+            status=DClassStatus.AVAILABLE,
+            seats=9,
+            carrier="CX",
+            origin="LHR",
+            destination="HKG",
             target_date=datetime.date(2026, 3, 10),
             flights=flights,
         )
         seg = SegmentVerification(
-            index=0, segment_type="FLOWN", origin="LHR", destination="HKG",
-            carrier="CX", target_date=datetime.date(2026, 3, 10), dclass=dclass,
+            index=0,
+            segment_type="FLOWN",
+            origin="LHR",
+            destination="HKG",
+            carrier="CX",
+            target_date=datetime.date(2026, 3, 10),
+            dclass=dclass,
         )
         return VerifyResult(option_id=1, segments=[seg])
 
     def test_display_code_in_output(self, capsys):
         from rtw.cli import _display_verify_result
+
         result = self._make_verify_result()
         _display_verify_result(result)
         captured = capsys.readouterr()
@@ -369,6 +415,7 @@ class TestDisplayVerifyResult:
 
     def test_per_flight_rows_shown(self, capsys):
         from rtw.cli import _display_verify_result
+
         result = self._make_verify_result()
         _display_verify_result(result)
         captured = capsys.readouterr()
@@ -377,6 +424,7 @@ class TestDisplayVerifyResult:
 
     def test_d0_count_shown(self, capsys):
         from rtw.cli import _display_verify_result
+
         result = self._make_verify_result()
         _display_verify_result(result)
         captured = capsys.readouterr()
@@ -384,6 +432,7 @@ class TestDisplayVerifyResult:
 
     def test_tight_badge(self, capsys):
         from rtw.cli import _display_verify_result
+
         result = self._make_verify_result()
         _display_verify_result(result)
         captured = capsys.readouterr()
@@ -392,6 +441,7 @@ class TestDisplayVerifyResult:
 
     def test_quiet_hides_subrows(self, capsys):
         from rtw.cli import _display_verify_result
+
         result = self._make_verify_result()
         _display_verify_result(result, quiet=True)
         captured = capsys.readouterr()
@@ -407,8 +457,11 @@ class TestCacheAgeNote:
         from rtw.verify.models import DClassResult, DClassStatus
 
         return DClassResult(
-            status=DClassStatus.AVAILABLE, seats=9, carrier="CX",
-            origin="LHR", destination="HKG",
+            status=DClassStatus.AVAILABLE,
+            seats=9,
+            carrier="CX",
+            origin="LHR",
+            destination="HKG",
             target_date=datetime.date(2026, 3, 10),
             checked_at=datetime.datetime.now(datetime.timezone.utc)
             - datetime.timedelta(hours=hours_old, minutes=5),
@@ -435,8 +488,12 @@ class TestCacheAgeNote:
         from rtw.verify.models import SegmentVerification, VerifyResult
 
         seg = SegmentVerification(
-            index=0, segment_type="FLOWN", origin="LHR", destination="HKG",
-            carrier="CX", target_date=datetime.date(2026, 3, 10),
+            index=0,
+            segment_type="FLOWN",
+            origin="LHR",
+            destination="HKG",
+            carrier="CX",
+            target_date=datetime.date(2026, 3, 10),
             dclass=self._dclass(True, 3),
         )
         _display_verify_result(VerifyResult(option_id=1, segments=[seg]))

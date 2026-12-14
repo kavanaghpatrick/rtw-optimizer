@@ -25,18 +25,16 @@ from rtw.scraper.google_flights import (
 )
 
 
-# ---------------------------------------------------------------------------
-# Existing tests (fixed import, no TestSearch)
-# ---------------------------------------------------------------------------
-
-
 class TestFlightPrice:
     """Test the FlightPrice dataclass."""
 
     def test_create_flight_price(self):
         fp = FlightPrice(
-            origin="LHR", dest="NRT", carrier="JL",
-            price_usd=2500.00, cabin="business",
+            origin="LHR",
+            dest="NRT",
+            carrier="JL",
+            price_usd=2500.00,
+            cabin="business",
         )
         assert fp.origin == "LHR"
         assert fp.dest == "NRT"
@@ -49,33 +47,48 @@ class TestFlightPrice:
 
     def test_create_with_all_fields(self):
         fp = FlightPrice(
-            origin="LAX", dest="SYD", carrier="QF",
-            price_usd=4000.00, cabin="first",
-            date=date(2025, 6, 15), source="fast_flights",
+            origin="LAX",
+            dest="SYD",
+            carrier="QF",
+            price_usd=4000.00,
+            cabin="first",
+            date=date(2025, 6, 15),
+            source="fast_flights",
         )
         assert fp.date == date(2025, 6, 15)
         assert fp.source == "fast_flights"
 
     def test_flight_price_with_stops(self):
         fp = FlightPrice(
-            origin="DOH", dest="SYD", carrier="QR",
-            price_usd=5026.0, cabin="business", stops=0,
+            origin="DOH",
+            dest="SYD",
+            carrier="QR",
+            price_usd=5026.0,
+            cabin="business",
+            stops=0,
         )
         assert fp.stops == 0
 
     def test_flight_price_stops_default_none(self):
         fp = FlightPrice(
-            origin="DOH", dest="SYD", carrier="QR",
-            price_usd=5026.0, cabin="business",
+            origin="DOH",
+            dest="SYD",
+            carrier="QR",
+            price_usd=5026.0,
+            cabin="business",
         )
         assert fp.stops is None
 
     def test_flight_price_stops_backward_compat(self):
         """Existing positional keyword creation still works."""
         fp = FlightPrice(
-            origin="LHR", dest="NRT", carrier="JL",
-            price_usd=2500.0, cabin="business",
-            date=date(2025, 6, 15), source="playwright",
+            origin="LHR",
+            dest="NRT",
+            carrier="JL",
+            price_usd=2500.0,
+            cabin="business",
+            date=date(2025, 6, 15),
+            source="playwright",
         )
         assert fp.stops is None
         assert fp.source == "playwright"
@@ -91,6 +104,7 @@ class TestSearchFastFlights:
 
     def test_returns_none_on_exception(self):
         import types
+
         mock_module = types.ModuleType("fast_flights")
         mock_module.FlightData = type("FlightData", (), {"__init__": lambda self, **kw: None})
         mock_module.Passengers = type("Passengers", (), {"__init__": lambda self, **kw: None})
@@ -107,16 +121,13 @@ class TestRateLimiting:
 
     def test_rate_limit_constant_defined(self):
         from rtw.scraper.google_flights import _RATE_LIMIT_SECONDS
+
         assert _RATE_LIMIT_SECONDS == 2.0
 
     def test_rate_limit_function_exists(self):
         from rtw.scraper.google_flights import _rate_limit
+
         assert callable(_rate_limit)
-
-
-# ---------------------------------------------------------------------------
-# New tests for scraper robustness
-# ---------------------------------------------------------------------------
 
 
 class TestParsePrice:
@@ -195,8 +206,19 @@ class TestParseFlightCard:
         return card
 
     def test_parse_card_complete(self):
-        lines = ["10:00 AM", "-", "4:00 PM", "Qatar Airways", "8h 00m", "DOH-NRT", "Nonstop", "$5,026"]
-        result = _parse_flight_card(self._make_card(lines), "DOH", "NRT", date(2026, 9, 1), "business")
+        lines = [
+            "10:00 AM",
+            "-",
+            "4:00 PM",
+            "Qatar Airways",
+            "8h 00m",
+            "DOH-NRT",
+            "Nonstop",
+            "$5,026",
+        ]
+        result = _parse_flight_card(
+            self._make_card(lines), "DOH", "NRT", date(2026, 9, 1), "business"
+        )
         assert result is not None
         assert result["price"] == 5026.0
         assert result["carrier_text"] == "Qatar Airways"
@@ -205,7 +227,9 @@ class TestParseFlightCard:
 
     def test_parse_card_no_price(self):
         lines = ["10:00 AM", "-", "4:00 PM", "Qatar Airways", "8h 00m", "DOH-NRT", "Nonstop"]
-        result = _parse_flight_card(self._make_card(lines), "DOH", "NRT", date(2026, 9, 1), "business")
+        result = _parse_flight_card(
+            self._make_card(lines), "DOH", "NRT", date(2026, 9, 1), "business"
+        )
         assert result is None
 
     def test_parse_card_inner_text_exception(self):
@@ -216,20 +240,26 @@ class TestParseFlightCard:
 
     def test_parse_card_short_lines(self):
         lines = ["$5,026", "Something"]
-        result = _parse_flight_card(self._make_card(lines, ""), "DOH", "NRT", date(2026, 9, 1), "business")
+        result = _parse_flight_card(
+            self._make_card(lines, ""), "DOH", "NRT", date(2026, 9, 1), "business"
+        )
         # < 4 lines, returns None
         assert result is None
 
     def test_parse_card_four_lines_with_carrier(self):
         lines = ["10:00 AM", "-", "4:00 PM", "Japan Airlines", "$4,500"]
-        result = _parse_flight_card(self._make_card(lines), "NRT", "LHR", date(2026, 9, 1), "business")
+        result = _parse_flight_card(
+            self._make_card(lines), "NRT", "LHR", date(2026, 9, 1), "business"
+        )
         assert result is not None
         assert result["carrier_text"] == "Japan Airlines"
         assert result["carrier_code"] == "JL"
 
     def test_parse_card_oneworld_carrier(self):
         lines = ["10:00 AM", "-", "4:00 PM", "Qatar Airways", "8h", "route", "Nonstop", "$5,026"]
-        result = _parse_flight_card(self._make_card(lines), "DOH", "NRT", date(2026, 9, 1), "business")
+        result = _parse_flight_card(
+            self._make_card(lines), "DOH", "NRT", date(2026, 9, 1), "business"
+        )
         assert result is not None
         assert "Qatar Airways" in result["carrier_text"]
 
@@ -260,7 +290,6 @@ class TestDismissConsent:
         page.locator.return_value.first = btn
         # First selector's click fails, rest have is_visible fail
         call_count = [0]
-        original_is_visible = btn.is_visible
 
         def side_effect(*args, **kwargs):
             call_count[0] += 1
@@ -304,6 +333,7 @@ class TestExpandAllResults:
         page.locator.return_value.all.return_value = [MagicMock()] * 50
         count = _expand_all_results(page)
         assert btn.click.call_count == 5  # _MAX_EXPAND_CLICKS
+        assert count == 50
 
     def test_expand_returns_card_count(self):
         page = MagicMock()
@@ -363,8 +393,11 @@ class TestRetryLogic:
     @patch("rtw.scraper.google_flights.time.sleep")
     def test_retry_succeeds_on_second_attempt(self, mock_sleep, mock_impl):
         expected = FlightPrice(
-            origin="LHR", dest="NRT", carrier="JL",
-            price_usd=2500.0, cabin="business",
+            origin="LHR",
+            dest="NRT",
+            carrier="JL",
+            price_usd=2500.0,
+            cabin="business",
         )
         mock_impl.side_effect = [
             ScrapeError(ScrapeFailureReason.TIMEOUT, "timeout", "LHR-NRT"),
@@ -377,9 +410,7 @@ class TestRetryLogic:
     @patch("rtw.scraper.google_flights._search_playwright_impl")
     @patch("rtw.scraper.google_flights.time.sleep")
     def test_retry_exhausted_returns_none(self, mock_sleep, mock_impl):
-        mock_impl.side_effect = ScrapeError(
-            ScrapeFailureReason.TIMEOUT, "timeout", "LHR-NRT"
-        )
+        mock_impl.side_effect = ScrapeError(ScrapeFailureReason.TIMEOUT, "timeout", "LHR-NRT")
         result = search_playwright_sync("LHR", "NRT", date(2026, 9, 1))
         assert result is None
         assert mock_impl.call_count == _MAX_ATTEMPTS
@@ -397,9 +428,7 @@ class TestRetryLogic:
     @patch("rtw.scraper.google_flights._search_playwright_impl")
     @patch("rtw.scraper.google_flights.time.sleep")
     def test_retry_backoff_delay(self, mock_sleep, mock_impl):
-        mock_impl.side_effect = ScrapeError(
-            ScrapeFailureReason.TIMEOUT, "timeout", "LHR-NRT"
-        )
+        mock_impl.side_effect = ScrapeError(ScrapeFailureReason.TIMEOUT, "timeout", "LHR-NRT")
         search_playwright_sync("LHR", "NRT", date(2026, 9, 1))
         # Sleep called once between first and second attempt
         mock_sleep.assert_called_with(_RETRY_BACKOFF_S)
@@ -408,8 +437,11 @@ class TestRetryLogic:
     @patch("rtw.scraper.google_flights.time.sleep")
     def test_no_retry_on_success(self, mock_sleep, mock_impl):
         expected = FlightPrice(
-            origin="LHR", dest="NRT", carrier="JL",
-            price_usd=2500.0, cabin="business",
+            origin="LHR",
+            dest="NRT",
+            carrier="JL",
+            price_usd=2500.0,
+            cabin="business",
         )
         mock_impl.return_value = expected
         result = search_playwright_sync("LHR", "NRT", date(2026, 9, 1))
@@ -430,8 +462,11 @@ class TestSearchPlaywrightSync:
     def test_backward_compat_no_max_stops(self, mock_sleep, mock_impl):
         """Call without max_stops kwarg works."""
         expected = FlightPrice(
-            origin="LHR", dest="NRT", carrier="JL",
-            price_usd=2500.0, cabin="business",
+            origin="LHR",
+            dest="NRT",
+            carrier="JL",
+            price_usd=2500.0,
+            cabin="business",
         )
         mock_impl.return_value = expected
         result = search_playwright_sync("LHR", "NRT", date(2026, 9, 1))
@@ -442,8 +477,17 @@ class TestConstants:
     """Test module-level constants exist with correct values."""
 
     def test_selectors_keys(self):
-        for key in ("flight_card", "show_more", "airline", "price",
-                     "stops", "stops_alt", "departure", "arrival", "duration"):
+        for key in (
+            "flight_card",
+            "show_more",
+            "airline",
+            "price",
+            "stops",
+            "stops_alt",
+            "departure",
+            "arrival",
+            "duration",
+        ):
             assert key in _SELECTORS
 
     def test_consent_selectors_count(self):
@@ -475,20 +519,36 @@ class TestCarrierHelpers:
     def test_is_oneworld_ba(self):
         assert _is_oneworld("British Airways") is True
 
-    @pytest.mark.parametrize("name", [
-        "Emirates", "Etihad Airways", "Virgin Atlantic", "LATAM",
-        "China Eastern", "Kenya Airways", "S7 Airlines", "Asiana Airlines",
-    ])
+    @pytest.mark.parametrize(
+        "name",
+        [
+            "Emirates",
+            "Etihad Airways",
+            "Virgin Atlantic",
+            "LATAM",
+            "China Eastern",
+            "Kenya Airways",
+            "S7 Airlines",
+            "Asiana Airlines",
+        ],
+    )
     def test_non_eligible_airlines_rejected(self, name):
         """F11: no substring matches on two-letter codes ('at' in Emirates,
         'ay' in Airways, 'as' in Eastern), and S7 is not an eligible carrier
         (Rule 3015 0 and 4 list AA/AS/AT/AY/BA/CX/FJ/IB/JL/MH/NU/QF/QR/RJ/UL/WY)."""
         assert _is_oneworld(name) is False
 
-    @pytest.mark.parametrize("name,code", [
-        ("Iberia Express", "IB"), ("QantasLink", "QF"), ("American", "AA"),
-        ("Japan Transocean Air", "NU"), ("Royal Air Maroc", "AT"), ("Finnair", "AY"),
-    ])
+    @pytest.mark.parametrize(
+        "name,code",
+        [
+            ("Iberia Express", "IB"),
+            ("QantasLink", "QF"),
+            ("American", "AA"),
+            ("Japan Transocean Air", "NU"),
+            ("Royal Air Maroc", "AT"),
+            ("Finnair", "AY"),
+        ],
+    )
     def test_eligible_airlines_and_affiliates_accepted(self, name, code):
         assert _is_oneworld(name) is True
         assert _extract_carrier_iata(name) == code
@@ -500,12 +560,3 @@ class TestCarrierHelpers:
 
         for name, code in _carrier_names().items():
             assert _is_oneworld(name) is (code in eligible_codes()), name
-
-
-@pytest.mark.live
-class TestLiveSmoke:
-    """Live smoke tests — only run with `pytest -m live`."""
-
-    def test_live_smoke_placeholder(self):
-        """Placeholder — real live tests require Playwright install."""
-        pytest.skip("Live tests disabled by default")

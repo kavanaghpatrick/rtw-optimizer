@@ -68,9 +68,7 @@ def compute_fare_comparison(candidate, query) -> FareComparison:
 
     savings = segment_total - base_fare if segments_priced > 0 else 0.0
     multiplier = (
-        round(segment_total / base_fare, 2)
-        if base_fare > 0 and segments_priced > 0
-        else 0.0
+        round(segment_total / base_fare, 2) if base_fare > 0 and segments_priced > 0 else 0.0
     )
 
     return FareComparison(

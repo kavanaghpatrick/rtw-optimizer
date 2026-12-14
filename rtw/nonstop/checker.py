@@ -24,7 +24,6 @@ from rtw.nonstop.models import (
 from rtw.scraper.cache import ScrapeCache
 from rtw.scraper.serpapi_flights import (
     SerpAPIAuthError,
-    SerpAPIFlightsResponse,
     SerpAPIQuotaError,
     search_serpapi_all,
 )
@@ -174,13 +173,15 @@ class NonstopChecker:
                     api_calls += 2  # carrier + oneworld
                 seen[dedup_key] = nr
 
-            results.append(NonstopSegmentResult(
-                index=idx,
-                origin=origin,
-                destination=dest,
-                carrier=carrier,
-                result=nr,
-            ))
+            results.append(
+                NonstopSegmentResult(
+                    index=idx,
+                    origin=origin,
+                    destination=dest,
+                    carrier=carrier,
+                    result=nr,
+                )
+            )
 
             if progress_cb:
                 progress_cb(idx + 1, total, f"{origin}-{dest} {carrier}")
@@ -316,13 +317,15 @@ class NonstopChecker:
         alternatives: list[NonstopAlternative] = []
         for code, flights in sorted(by_carrier.items()):
             prices = [f.price_usd for f in flights if f.price_usd is not None]
-            alternatives.append(NonstopAlternative(
-                carrier=code,
-                carrier_name=_carrier_name(code),
-                has_nonstop=True,
-                nonstop_flight_count=len(flights),
-                price_range_usd=(min(prices), max(prices)) if prices else None,
-            ))
+            alternatives.append(
+                NonstopAlternative(
+                    carrier=code,
+                    carrier_name=_carrier_name(code),
+                    has_nonstop=True,
+                    nonstop_flight_count=len(flights),
+                    price_range_usd=(min(prices), max(prices)) if prices else None,
+                )
+            )
 
         # Cache the alternatives list
         data = [a.model_dump(mode="json") for a in alternatives]

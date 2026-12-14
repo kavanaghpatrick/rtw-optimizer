@@ -56,8 +56,7 @@ def _rows():
 class TestAnalyze:
     def test_ranks_50_above_25_above_spend(self):
         opts = build_options(_rows(), current_carrier="CX")
-        a = analyze_codeshares(opts, distance_miles=5984, current_carrier="CX",
-                               route="HKG-LHR")
+        a = analyze_codeshares(opts, distance_miles=5984, current_carrier="CX", route="HKG-LHR")
         methods = [(o.marketing_carrier, o.earning.pct) for o in a.options]
         # QR/JL (50) come before CX (25); AA (spend) last
         assert methods[0][1] == 50
@@ -122,8 +121,18 @@ class TestSection4jEligibility:
 
     def test_qr_code_on_latam_flight_is_not_best_swap(self):
         rows = [
-            {"marketing_carrier": "LA", "marketing_flight": "LA800", "operating_carrier": "LA", "d_seats": 9},
-            {"marketing_carrier": "QR", "marketing_flight": "QR4567", "operating_carrier": "LA", "d_seats": 9},
+            {
+                "marketing_carrier": "LA",
+                "marketing_flight": "LA800",
+                "operating_carrier": "LA",
+                "d_seats": 9,
+            },
+            {
+                "marketing_carrier": "QR",
+                "marketing_flight": "QR4567",
+                "operating_carrier": "LA",
+                "d_seats": 9,
+            },
         ]
         opts = build_options(rows, current_carrier="LA")
         a = analyze_codeshares(opts, distance_miles=7000, current_carrier="LA")
@@ -137,8 +146,18 @@ class TestSection4jEligibility:
     def test_ineligible_option_skipped_for_eligible_one(self):
         rows = [
             {"marketing_carrier": "CX", "marketing_flight": "CX253", "d_seats": 9},
-            {"marketing_carrier": "QR", "marketing_flight": "QR6969", "operating_carrier": "EK", "d_seats": 9},
-            {"marketing_carrier": "JL", "marketing_flight": "JL7000", "operating_carrier": "CX", "d_seats": 4},
+            {
+                "marketing_carrier": "QR",
+                "marketing_flight": "QR6969",
+                "operating_carrier": "EK",
+                "d_seats": 9,
+            },
+            {
+                "marketing_carrier": "JL",
+                "marketing_flight": "JL7000",
+                "operating_carrier": "CX",
+                "d_seats": 4,
+            },
         ]
         opts = build_options(rows, current_carrier="CX")
         a = analyze_codeshares(opts, distance_miles=5984, current_carrier="CX")
@@ -149,7 +168,9 @@ class TestSection4jEligibility:
     def test_manually_built_option_is_checked(self):
         from rtw.codeshare import CodeshareOption
 
-        o = CodeshareOption(marketing_carrier="QR", operating_carrier="LA", earning=earning_band("QR"))
+        o = CodeshareOption(
+            marketing_carrier="QR", operating_carrier="LA", earning=earning_band("QR")
+        )
         a = analyze_codeshares([o], distance_miles=1000)
         assert o.eligible is False
         assert a.best_bookable is None

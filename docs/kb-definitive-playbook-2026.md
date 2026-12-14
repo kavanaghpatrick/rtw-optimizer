@@ -2,7 +2,7 @@
 
 **Synthesized from**: 50+ FlyerTalk threads, 2,500+ community posts, academic RM research, the oneworld Explorer Rule 3015 filing dated 27 Feb 2026, real booking data, and ExpertFlyer testing. Everything a first-timer or experienced RTW booker needs to maximize success, avoid blocks, and optimize cost.
 
-**Last updated**: 2026-03-30
+**Last updated**: 2026-12-14 (Appendices D to G carry over the general material from the former RTW optimization guide and the March 2026 current-strategies playbook)
 
 > **Rule check (Dec 2026):** every statement here about what the fare allows, forbids, requires or counts was checked against the oneworld Explorer Rule 3015 filing dated 27 Feb 2026 and cites its paragraph ids (for example `Rule 3015 16(a)`). Desk, airline, availability and pricing advice is practice from the community sources named, not rule.
 
@@ -10,7 +10,7 @@
 
 ## How to Use This Document
 
-This playbook is organized into five phases that mirror the lifecycle of an RTW ticket, followed by three appendices for quick reference. Read it end-to-end before your first booking. Experienced bookers can jump to the phase relevant to their current situation.
+This playbook is organized into five phases that mirror the lifecycle of an RTW ticket, followed by appendices for quick reference. Read it end-to-end before your first booking. Experienced bookers can jump to the phase relevant to their current situation.
 
 ---
 
@@ -776,6 +776,127 @@ When disruptions hit:
 
 ---
 
+# Appendix D: Online Booking Tool Warnings
+
+The oneworld online booking tool (rtw.oneworld.com) is useful ONLY for rough pricing estimates. It should NEVER be used for actual booking.
+
+| Issue | Impact | Workaround |
+|-------|--------|-----------|
+| Defaults to QF ticketing | Future changes become painful | Book via AA desk instead |
+| oneworld.com cannot sell a trip that starts on QR (Practice: oneworld.com Round the World FAQ; not a Rule 3015 provision) | Rejects valid routings whose first flight is QR | Book by phone or through an agent |
+| Invents nonexistent rules | "Max 5 stopovers under 26,000 miles" (fake) | Ignore; book via desk |
+| Confuses Explorer with Global Explorer | Applies 34,000nm cap to Explorer (wrong) | Ignore; Explorer has no cap |
+| CAI/OSL sometimes fail to populate | Can't price ex-Cairo/Oslo | Try different browser; or call desk |
+| Mileage error at ~34,000nm | Rejects valid high-mileage routings | Search economy first (for example LONE4), then switch to business (DONE4) |
+| Shows phantom availability | Per-leg availability ≠ POS-based availability | Verify with desk |
+
+---
+
+# Appendix E: Advanced Strategies
+
+## E.1 The "Free Holiday" Extension
+
+Northern hemisphere residents can extract 5-6 holidays from one ticket:
+1. Main RTW loop
+2. Stopovers in the continent of origin (at most 2, Rule 3015 8)
+3. Domestic flights using spare segments
+4. A side trip inside a continent you already visit, using spare segments. It only uses that continent's flight allowance (4 flights, 6 in North America, Rule 3015 4(h)); coming back to a continent from another one is limited by the intercontinental arrival and departure limits (Rule 3015 4(e))
+
+## E.2 "Parking" the Ticket
+
+If you want to split the RTW into separate trips, you can "park" the ticket at an intermediate point, go home off-ticket, and resume later (return travel from the last stopover must start within 12 months of departure, Rule 3015 7). Useful for multi-month RTW trips with work breaks.
+
+## E.3 Post-Departure Upgrade Requests
+
+If D-class wasn't available at booking and you accepted economy, some carriers will reissue for free when D opens up:
+- CX reissued with "NO ADC" (no additional charge) when D became available post-ticketing
+- AA desk can process upgrades post-ticketing
+- QF may resist but has done it under pressure
+
+## E.4 Eastbound vs Westbound
+
+One FlyerTalk veteran, who has booked "two or three RTW per year for a decade," strongly prefers **eastbound** for:
+- Better flight schedules and connections
+- More D-class availability
+- Better sleep patterns (fly with the sun)
+
+---
+
+# Appendix F: Key Numbers
+
+| Parameter | Value |
+|-----------|-------|
+| Maximum segments | 16, flight and surface (Rule 3015 4(h)) |
+| Flights per continent | 4 (6 for North America); surface sectors don't count here (Rule 3015 4(h)) |
+| Minimum stopovers | 2 (Rule 3015 8) |
+| Max stopovers in origin continent | 2 (Rule 3015 8) |
+| Maximum stay | Return travel from the last stopover starts within 12 months of departure (Rule 3015 7) |
+| Minimum stay | Fares from TC1 only: the last international sector starts at least 10 days after the first (Rule 3015 6) |
+| Change fee (routing) | $125 per transaction, on each traveler's ticket (Rule 3015 16(a)) |
+| Date change fee | Free if ticketed points stay the same (first flight repriced if fares have risen) |
+| AA RTW desk | 1-800-247-3247 / +1 817-267-1151 | <!-- pii-ok: public airline desk -->
+| AA RTW desk hours | Mon-Fri 0700-2230 CT, Sat-Sun 0700-2000 CT |
+| AA SABRE booking window | 330 days |
+| Minimum D-class advance booking | 4-6 months recommended |
+| Online tool mileage bug threshold | ~34,000nm |
+
+---
+
+# Appendix G: 2025-2026 Field Notes
+
+Observations from a March 2026 FlyerTalk review (15 threads, 2,500+ posts) that the phases above don't already cover. They are practice, not rule.
+
+## G.1 Pricing Data Points
+
+- **Pakistan** was the cheapest origin found in March 2026, at about $4,800 for DONE4, while Cairo fares were suspended.
+- **Real total costs, DONE4/5 ex-OSL**:
+  - Optimized (QR plating, no QF): ~$6,740
+  - Standard (AA plating): ~$7,300-7,900
+  - Unoptimized (QF segments, BA plating): ~$9,000+
+
+## G.2 D-Class Workarounds When Unavailable
+
+### Tier 1: Low Risk, High Success
+- **Dummy dates** — book any date with D, free-change later. Still working in 2026.
+- **Carrier substitution** — try codeshare numbers (AA code for same CX flight may show different D)
+- **AA metal instead of partner** — on routes AA operates, their desk has better D access
+
+### Tier 2: Medium Risk, Medium Success
+- **Accept downgrade to economy** — book in L, or in B (H on AA) if L is also gone (Rule 3015 5(b) note; Y is the fallback for first-class fares, not business), set EF alerts, re-book free when D opens
+- **Different routing** — LAX-SEA-HKG instead of LAX-HKG if standalone is blocked
+- **HUCA** — Hang Up, Call Again. Agent knowledge varies wildly at every desk.
+
+### Tier 3: Higher Risk
+- **Close-in releases** — unreliable. JL may release at ~90 days, QR only 2 A-class seats, BA flash availability during sales.
+- **Travel waivers during disruptions** — exploitable for free rerouting (documented Mar 2026)
+- **Connected routing to unlock hub O&D** — book onward from hub to unlock D-class, change later (USD 125 for the change of ticketed points, Rule 3015 16(a))
+
+## G.3 What's Changed in 2025-2026
+
+### Getting Harder
+- BA deliberately restricting D-class on own routes for RTW
+- JAL actively blocking RTW bookings through AA
+- POC-based restrictions increasing (ex-Japan, ex-Egypt worst affected)
+- Married segment enforcement tightening across CX, QR
+- AA desk losing visibility into partner inventory
+- Post-COVID knowledge drain at airline call centers
+
+### Getting Easier
+- Two intercontinental arrivals and two departures allowed in Asia, with no condition (Rule 3015 4(e)2). The 2023 text made the second Asia pair conditional (one of them for travel between the South West Pacific and Europe); the 2026 filing removed that condition
+- Fiji Airways (FJ) and Oman Air (WY) are eligible carriers in the 27 Feb 2026 filing (new routing options)
+- Free date changes still working
+- AA codeshare flexibility improved
+- Equipment changes trigger D-class resets (worth monitoring)
+- CX plating emerging as cheaper alternative
+
+### New Discoveries
+- **Economy search first** workaround for online tool's 34K-mile bug (Jan 2026)
+- **Travel waivers** exploitable during disruptions (Mar 2026)
+- **Maximum stay**: return travel from the last stopover must start no later than 12 months after the first departure (Rule 3015 7, calendar months), not 12 months from purchase — with dummy dates booked inside the ~330-361 day schedule window this gives close to a 2-year window from purchase to the end of travel
+- **CargoHoldFlyer** on FlyerTalk offering Sabre GDS access for $150/booking
+
+---
+
 # Quick Reference: The Complete Workflow
 
 ```
@@ -833,6 +954,22 @@ FLY (Phase 5)
 | **dutch_122 / e-Businesstravel** | FlyerTalk PM | EUR 75/ticket, QR plating specialist |
 | **ExpertFlyer** | expertflyer.com | D-class monitoring (leg-level only, POS but not POC) |
 | **oneworld online tool** | oneworld.com | Buggy but useful for xONEx cross-checking |
+
+---
+
+# Sources for Appendices D to G
+
+- [oneworld Explorer User Guide (#2008084)](https://www.flyertalk.com/forum/oneworld/2008084-oneworld-explorer-user-guide-48.html)
+- [Booking & Pricing Experiences (#1776577)](https://www.flyertalk.com/forum/oneworld/1776577-oneworld-booking-pricing-experiences-178.html)
+- [oneworld Explorer Ticket FAQs (#338667)](https://www.flyertalk.com/forum/oneworld/338667-oneworld-explorer-ticket-faqs-188.html)
+- [AA Desk vs ExpertFlyer (#2152207)](https://www.flyertalk.com/forum/oneworld/2152207-aa-rtw-desk-availability-compared-expertflyer-ow-online-booking-tool.html)
+- [ExpertFlyer vs BA (#2213364)](https://www.flyertalk.com/forum/oneworld/2213364-expertflyer-vs-ba.html)
+- [Cheapest European Origin (#2133996)](https://www.flyertalk.com/forum/oneworld/2133996-cheapest-place-europe-one-world-explorer-fares.html)
+- [YQ Fees ex-OSL (#2107664)](https://www.flyertalk.com/forum/oneworld/2107664-carrier-imposed-fees-done4-ex-osl.html)
+- [RTW Price Hike (#2126962)](https://www.flyertalk.com/forum/oneworld/2126962-rtw-price-hike.html)
+- [RTW Desk Choice (#363343)](https://www.flyertalk.com/forum/oneworld/363343-reservations-ticketing-rtw-desk-use.html)
+- [Ex-OSL DONE4 Help (#2176618)](https://www.flyertalk.com/forum/oneworld/2176618-ex-osl-done-4-help.html)
+- Fuel surcharge differences (#919981), product pricing (#1928881), codeshare/xONEx (#2127599)
 
 ---
 

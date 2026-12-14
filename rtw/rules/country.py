@@ -49,7 +49,7 @@ def _has_us_transfer_without_stopover(itinerary) -> bool:
             continue
         if not itinerary.is_effective_transit(i):
             continue
-        for j, nxt in enumerate(segments[i + 1:], start=i + 1):
+        for j, nxt in enumerate(segments[i + 1 :], start=i + 1):
             if nxt.is_surface:
                 continue
             n_from = get_country(nxt.from_airport)

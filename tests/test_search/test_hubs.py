@@ -33,8 +33,12 @@ class TestDataIntegrity:
 
     def test_all_six_tc_crossings_present(self, raw_data):
         expected = [
-            "TC1_to_TC2", "TC2_to_TC3", "TC3_to_TC1",
-            "TC2_to_TC1", "TC1_to_TC3", "TC3_to_TC2",
+            "TC1_to_TC2",
+            "TC2_to_TC3",
+            "TC3_to_TC1",
+            "TC2_to_TC1",
+            "TC1_to_TC3",
+            "TC3_to_TC2",
         ]
         for key in expected:
             assert key in raw_data, f"Missing TC crossing: {key}"
@@ -46,8 +50,14 @@ class TestDataIntegrity:
             carriers = yaml.safe_load(f)
         eligible = {k for k, v in carriers.items() if v.get("eligible", False)}
 
-        for key in ["TC1_to_TC2", "TC2_to_TC3", "TC3_to_TC1",
-                     "TC2_to_TC1", "TC1_to_TC3", "TC3_to_TC2"]:
+        for key in [
+            "TC1_to_TC2",
+            "TC2_to_TC3",
+            "TC3_to_TC1",
+            "TC2_to_TC1",
+            "TC1_to_TC3",
+            "TC3_to_TC2",
+        ]:
             for entry in raw_data.get(key, []):
                 assert entry["carrier"] in eligible, (
                     f"Carrier {entry['carrier']} in {key} is not an eligible oneworld carrier"
@@ -60,14 +70,16 @@ class TestDataIntegrity:
                 )
 
     def test_all_airports_are_valid_iata(self, raw_data):
-        try:
-            import airportsdata
-            db = airportsdata.load("IATA")
-        except Exception:
-            pytest.skip("airportsdata not available")
+        from rtw.airports import airports_db as db
 
-        for key in ["TC1_to_TC2", "TC2_to_TC3", "TC3_to_TC1",
-                     "TC2_to_TC1", "TC1_to_TC3", "TC3_to_TC2"]:
+        for key in [
+            "TC1_to_TC2",
+            "TC2_to_TC3",
+            "TC3_to_TC1",
+            "TC2_to_TC1",
+            "TC1_to_TC3",
+            "TC3_to_TC2",
+        ]:
             for entry in raw_data.get(key, []):
                 assert entry["from_hub"] in db, f"Unknown airport: {entry['from_hub']}"
                 assert entry["to_hub"] in db, f"Unknown airport: {entry['to_hub']}"
@@ -77,13 +89,17 @@ class TestDataIntegrity:
                 assert hub in db, f"Unknown airport: {hub}"
 
     def test_connections_sorted_by_priority(self, raw_data):
-        for key in ["TC1_to_TC2", "TC2_to_TC3", "TC3_to_TC1",
-                     "TC2_to_TC1", "TC1_to_TC3", "TC3_to_TC2"]:
+        for key in [
+            "TC1_to_TC2",
+            "TC2_to_TC3",
+            "TC3_to_TC1",
+            "TC2_to_TC1",
+            "TC1_to_TC3",
+            "TC3_to_TC2",
+        ]:
             entries = raw_data.get(key, [])
             priorities = [e["priority"] for e in entries]
-            assert priorities == sorted(priorities), (
-                f"{key} not sorted by priority: {priorities}"
-            )
+            assert priorities == sorted(priorities), f"{key} not sorted by priority: {priorities}"
 
     def test_intra_continent_all_continents(self, raw_data):
         intra = raw_data.get("intra_continent", {})

@@ -1,10 +1,10 @@
 """Rule 3015 6 (minimum stay) and 7 (maximum stay).
 
-    6. MINIMUM STAY  No minimum stay except: All fares originating in TC1:
-       Travel on the last international sector must commence no earlier than
-       10 days after commencement of the first international sector
-    7. MAXIMUM STAY  Return travel from the last stopover point must commence
-       no later than 12 months after departure.
+6. MINIMUM STAY  No minimum stay except: All fares originating in TC1:
+   Travel on the last international sector must commence no earlier than
+   10 days after commencement of the first international sector
+7. MAXIMUM STAY  Return travel from the last stopover point must commence
+   no later than 12 months after departure.
 """
 
 from datetime import date
@@ -46,14 +46,22 @@ class TestMinimumStay:
         assert MinimumStayRule.rule_reference == "Rule 3015 6"
 
     def test_tc1_exactly_10_days_passes(self):
-        results = _run(MinimumStayRule, _jfk_trip("2027-06-01", "2027-06-05", "2027-06-09", "2027-06-15"), "JFK")
+        results = _run(
+            MinimumStayRule,
+            _jfk_trip("2027-06-01", "2027-06-05", "2027-06-09", "2027-06-15"),
+            "JFK",
+        )
         assert all(r.passed for r in results)
 
     def test_tc1_9_days_between_international_sectors_fails(self):
         """The first flight is domestic (1 Jun); the first international sector
         is 5 Jun and the last 14 Jun: 9 days. Measured from the first flight it
         would look like 13 days (audit F31/F53)."""
-        results = _run(MinimumStayRule, _jfk_trip("2027-06-01", "2027-06-05", "2027-06-09", "2027-06-14"), "JFK")
+        results = _run(
+            MinimumStayRule,
+            _jfk_trip("2027-06-01", "2027-06-05", "2027-06-09", "2027-06-14"),
+            "JFK",
+        )
         violations = _violations(results)
         assert len(violations) == 1
         assert "9 days" in violations[0].message

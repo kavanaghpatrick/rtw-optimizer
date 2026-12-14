@@ -3,6 +3,8 @@
 
 Reads all docs/kb-*.md files, parses them
 into articles/sections/findings/tags/questions, and upserts into knowledge.db.
+Articles whose markdown file has been deleted or renamed are removed, so the
+database always matches docs/kb-*.md.
 
 Usage:
     python3 scripts/ingest_kb.py
@@ -72,6 +74,7 @@ QUESTION_TEMPLATES_LIST = [
 # Data classes
 # ---------------------------------------------------------------------------
 
+
 @dataclass
 class Section:
     heading: str
@@ -125,6 +128,7 @@ class Article:
 # Carrier codes from carriers.yaml
 # ---------------------------------------------------------------------------
 
+
 def load_carrier_codes() -> set[str]:
     """Load 2-letter IATA carrier codes from carriers.yaml (simple parse, no PyYAML needed)."""
     codes: set[str] = set()
@@ -144,6 +148,7 @@ CARRIER_CODES: set[str] = set()  # populated at runtime
 # ---------------------------------------------------------------------------
 # Parsing helpers
 # ---------------------------------------------------------------------------
+
 
 def compute_hash(text: str) -> str:
     return hashlib.sha256(text.encode("utf-8")).hexdigest()
@@ -198,7 +203,11 @@ def extract_summary(lines: list[str]) -> str | None:
             stripped = line.strip()
             if stripped and not stripped.startswith("---") and not stripped.startswith("**Source"):
                 # Skip metadata lines like "Last updated:", "Date:", etc.
-                if not re.match(r"^(Last updated|Date|Source|Scraped|Knowledge base compiled)", stripped, re.IGNORECASE):
+                if not re.match(
+                    r"^(Last updated|Date|Source|Scraped|Knowledge base compiled)",
+                    stripped,
+                    re.IGNORECASE,
+                ):
                     summary_lines.append(stripped)
     text = " ".join(summary_lines).strip()
     # Truncate to ~500 chars
@@ -270,6 +279,7 @@ def split_sections(lines: list[str]) -> list[Section]:
 # Tag extraction
 # ---------------------------------------------------------------------------
 
+
 def extract_tags(title: str, content: str) -> list[tuple[str, str]]:
     """Extract (name, tag_type) pairs from article content."""
     tags: list[tuple[str, str]] = []
@@ -292,16 +302,104 @@ def extract_tags(title: str, content: str) -> list[tuple[str, str]]:
     # Airport codes: 3-letter uppercase surrounded by word boundaries
     # but not matching common English words or carrier codes
     COMMON_WORDS = {
-        "THE", "AND", "FOR", "BUT", "NOT", "YOU", "ALL", "CAN", "HER", "WAS",
-        "ONE", "OUR", "OUT", "DAY", "HAD", "HAS", "HIS", "HOW", "ITS", "MAY",
-        "NEW", "NOW", "OLD", "SEE", "WAY", "WHO", "BOY", "DID", "GET", "HIM",
-        "LET", "SAY", "SHE", "TOO", "USE", "KEY", "PER", "VIA", "MAX", "ANY",
-        "FEE", "USD", "EUR", "GBP", "NOK", "SEK", "CHF", "AUD", "JPY", "ZAR",
-        "INR", "LKR", "EGP", "NPR", "PKR", "HUF", "TOP", "TIP", "YES", "WHY",
-        "TAX", "PAY", "ADD", "ASK", "BIG", "END", "FAR", "FLY", "GOT", "OWN",
-        "RUN", "SET", "TRY", "TWO", "APD", "YQR", "MSC", "FAQ", "GDS", "PNR",
-        "POC", "POS", "RTW", "NTP", "FTS", "SQL", "BBB", "CRM", "HAR", "URL",
-        "CVV", "ARC", "SWP", "JAL", "SGD", "INV", "HKD", "NDC",
+        "THE",
+        "AND",
+        "FOR",
+        "BUT",
+        "NOT",
+        "YOU",
+        "ALL",
+        "CAN",
+        "HER",
+        "WAS",
+        "ONE",
+        "OUR",
+        "OUT",
+        "DAY",
+        "HAD",
+        "HAS",
+        "HIS",
+        "HOW",
+        "ITS",
+        "MAY",
+        "NEW",
+        "NOW",
+        "OLD",
+        "SEE",
+        "WAY",
+        "WHO",
+        "BOY",
+        "DID",
+        "GET",
+        "HIM",
+        "LET",
+        "SAY",
+        "SHE",
+        "TOO",
+        "USE",
+        "KEY",
+        "PER",
+        "VIA",
+        "MAX",
+        "ANY",
+        "FEE",
+        "USD",
+        "EUR",
+        "GBP",
+        "NOK",
+        "SEK",
+        "CHF",
+        "AUD",
+        "JPY",
+        "ZAR",
+        "INR",
+        "LKR",
+        "EGP",
+        "NPR",
+        "PKR",
+        "HUF",
+        "TOP",
+        "TIP",
+        "YES",
+        "WHY",
+        "TAX",
+        "PAY",
+        "ADD",
+        "ASK",
+        "BIG",
+        "END",
+        "FAR",
+        "FLY",
+        "GOT",
+        "OWN",
+        "RUN",
+        "SET",
+        "TRY",
+        "TWO",
+        "APD",
+        "YQR",
+        "MSC",
+        "FAQ",
+        "GDS",
+        "PNR",
+        "POC",
+        "POS",
+        "RTW",
+        "NTP",
+        "FTS",
+        "SQL",
+        "BBB",
+        "CRM",
+        "HAR",
+        "URL",
+        "CVV",
+        "ARC",
+        "SWP",
+        "JAL",
+        "SGD",
+        "INV",
+        "HKD",
+        "NDC",
     }
     airport_pattern = re.compile(r"\b([A-Z]{3})\b")
     for m in airport_pattern.finditer(full_text):
@@ -311,14 +409,25 @@ def extract_tags(title: str, content: str) -> list[tuple[str, str]]:
 
     # Topic tags from content
     topic_map = {
-        "yq": "YQ", "surcharge": "surcharges", "d-class": "D-class",
-        "married segment": "married-segments", "codeshare": "codeshare",
-        "apd": "APD", "rebooking": "rebooking", "dummy date": "dummy-dates",
-        "plating carrier": "plating-carrier", "first segment": "first-segment",
-        "o&d": "O&D-control", "availability": "availability",
-        "expertflyer": "ExpertFlyer", "sabre": "Sabre", "amadeus": "Amadeus",
-        "host agency": "host-agency", "gds": "GDS-access",
-        "worldvia": "WorldVia", "nexion": "Nexion",
+        "yq": "YQ",
+        "surcharge": "surcharges",
+        "d-class": "D-class",
+        "married segment": "married-segments",
+        "codeshare": "codeshare",
+        "apd": "APD",
+        "rebooking": "rebooking",
+        "dummy date": "dummy-dates",
+        "plating carrier": "plating-carrier",
+        "first segment": "first-segment",
+        "o&d": "O&D-control",
+        "availability": "availability",
+        "expertflyer": "ExpertFlyer",
+        "sabre": "Sabre",
+        "amadeus": "Amadeus",
+        "host agency": "host-agency",
+        "gds": "GDS-access",
+        "worldvia": "WorldVia",
+        "nexion": "Nexion",
         "rule 3015": "Rule-3015",
     }
     text_lower = full_text.lower()
@@ -341,11 +450,19 @@ def extract_tags(title: str, content: str) -> list[tuple[str, str]]:
 
 # Currency symbols and codes
 CURRENCY_MAP = {
-    "$": "USD", "USD": "USD", "US$": "USD",
-    "EUR": "EUR", "€": "EUR",
-    "GBP": "GBP", "£": "GBP",
-    "NOK": "NOK", "SEK": "SEK", "CHF": "CHF",
-    "AUD": "AUD", "JPY": "JPY", "ZAR": "ZAR",
+    "$": "USD",
+    "USD": "USD",
+    "US$": "USD",
+    "EUR": "EUR",
+    "€": "EUR",
+    "GBP": "GBP",
+    "£": "GBP",
+    "NOK": "NOK",
+    "SEK": "SEK",
+    "CHF": "CHF",
+    "AUD": "AUD",
+    "JPY": "JPY",
+    "ZAR": "ZAR",
 }
 
 # Pattern: $1,234 or EUR 1,234 or £1,234.56
@@ -402,7 +519,7 @@ def extract_findings(sections: list[Section], full_text: str) -> list[Finding]:
                     end = context.find(".", pos)
                     if end == -1:
                         end = len(context)
-                    context = context[start:end + 1].strip()
+                    context = context[start : end + 1].strip()
 
                 # Deduplicate
                 dedup_key = f"{amount}:{currency}:{context[:80]}"
@@ -441,16 +558,18 @@ def extract_findings(sections: list[Section], full_text: str) -> list[Finding]:
                 elif "per month" in ctx_lower or "/month" in ctx_lower or "/mo" in ctx_lower:
                     unit = "per month"
 
-                findings.append(Finding(
-                    finding=context[:500],
-                    finding_type=finding_type,
-                    carrier=carrier,
-                    route=route,
-                    amount=amount,
-                    currency=currency,
-                    unit=unit,
-                    section_idx=sec_idx,
-                ))
+                findings.append(
+                    Finding(
+                        finding=context[:500],
+                        finding_type=finding_type,
+                        carrier=carrier,
+                        route=route,
+                        amount=amount,
+                        currency=currency,
+                        unit=unit,
+                        section_idx=sec_idx,
+                    )
+                )
 
             # Extract percentage findings (only meaningful ones)
             for m in PCT_PATTERN.finditer(stripped):
@@ -464,7 +583,7 @@ def extract_findings(sections: list[Section], full_text: str) -> list[Finding]:
                     end = context.find(".", pos)
                     if end == -1:
                         end = len(context)
-                    context = context[start:end + 1].strip()
+                    context = context[start : end + 1].strip()
 
                 dedup_key = f"pct:{pct}:{context[:80]}"
                 if dedup_key in seen_findings:
@@ -477,15 +596,17 @@ def extract_findings(sections: list[Section], full_text: str) -> list[Finding]:
                         carrier = cc
                         break
 
-                findings.append(Finding(
-                    finding=context[:500],
-                    finding_type="statistic",
-                    carrier=carrier,
-                    amount=pct,
-                    currency=None,
-                    unit="%",
-                    section_idx=sec_idx,
-                ))
+                findings.append(
+                    Finding(
+                        finding=context[:500],
+                        finding_type="statistic",
+                        carrier=carrier,
+                        amount=pct,
+                        currency=None,
+                        unit="%",
+                        section_idx=sec_idx,
+                    )
+                )
 
     return findings
 
@@ -493,6 +614,7 @@ def extract_findings(sections: list[Section], full_text: str) -> list[Finding]:
 # ---------------------------------------------------------------------------
 # Question generation
 # ---------------------------------------------------------------------------
+
 
 def generate_questions(sections: list[Section]) -> list[Question]:
     """Generate natural-language questions from section headings."""
@@ -523,11 +645,13 @@ def generate_questions(sections: list[Section]) -> list[Question]:
             if len(answer) > 150:
                 answer = answer[:147] + "..."
 
-            questions.append(Question(
-                question=q,
-                answer_summary=answer if answer else None,
-                section_idx=sec_idx,
-            ))
+            questions.append(
+                Question(
+                    question=q,
+                    answer_summary=answer if answer else None,
+                    section_idx=sec_idx,
+                )
+            )
 
     return questions
 
@@ -535,6 +659,7 @@ def generate_questions(sections: list[Section]) -> list[Question]:
 # ---------------------------------------------------------------------------
 # Cross-reference detection
 # ---------------------------------------------------------------------------
+
 
 def detect_cross_references(slug: str, content: str, all_slugs: list[str]) -> list[str]:
     """Detect references to other KB articles in the content."""
@@ -564,6 +689,7 @@ def detect_cross_references(slug: str, content: str, all_slugs: list[str]) -> li
 # ---------------------------------------------------------------------------
 # Parse a single markdown file into an Article
 # ---------------------------------------------------------------------------
+
 
 def parse_article(path: Path, all_slugs: list[str]) -> Article:
     """Parse a markdown file into an Article with sections, findings, tags, questions."""
@@ -608,6 +734,7 @@ def parse_article(path: Path, all_slugs: list[str]) -> Article:
 # Database operations
 # ---------------------------------------------------------------------------
 
+
 def init_db(db: sqlite3.Connection) -> None:
     """Create tables from schema if they don't exist."""
     schema_sql = SCHEMA_PATH.read_text(encoding="utf-8")
@@ -618,9 +745,7 @@ def init_db(db: sqlite3.Connection) -> None:
 
 def get_existing_hash(db: sqlite3.Connection, slug: str) -> str | None:
     """Get the content_hash for an existing article, or None if not found."""
-    row = db.execute(
-        "SELECT content_hash FROM articles WHERE slug = ?", (slug,)
-    ).fetchone()
+    row = db.execute("SELECT content_hash FROM articles WHERE slug = ?", (slug,)).fetchone()
     return row[0] if row else None
 
 
@@ -636,9 +761,7 @@ def get_or_create_tag(db: sqlite3.Connection, name: str, tag_type: str) -> int:
     ).fetchone()
     if row:
         return row[0]
-    cur = db.execute(
-        "INSERT INTO tags (name, tag_type) VALUES (?, ?)", (name, tag_type)
-    )
+    cur = db.execute("INSERT INTO tags (name, tag_type) VALUES (?, ?)", (name, tag_type))
     return cur.lastrowid
 
 
@@ -648,9 +771,17 @@ def insert_article(db: sqlite3.Connection, article: Article) -> int:
         """INSERT INTO articles (slug, title, category, tier, summary, source_path,
            content_hash, word_count, confidence)
            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)""",
-        (article.slug, article.title, article.category, article.tier,
-         article.summary, article.source_path, article.content_hash,
-         article.word_count, article.confidence),
+        (
+            article.slug,
+            article.title,
+            article.category,
+            article.tier,
+            article.summary,
+            article.source_path,
+            article.content_hash,
+            article.word_count,
+            article.confidence,
+        ),
     )
     article_id = cur.lastrowid
 
@@ -665,8 +796,15 @@ def insert_article(db: sqlite3.Connection, article: Article) -> int:
             """INSERT INTO sections (article_id, heading, heading_level, content,
                parent_id, sort_order, word_count)
                VALUES (?, ?, ?, ?, ?, ?, ?)""",
-            (article_id, sec.heading, sec.heading_level, sec.content,
-             parent_db_id, sec.sort_order, sec.word_count),
+            (
+                article_id,
+                sec.heading,
+                sec.heading_level,
+                sec.content,
+                parent_db_id,
+                sec.sort_order,
+                sec.word_count,
+            ),
         )
         section_id_map[idx] = cur.lastrowid
 
@@ -688,9 +826,18 @@ def insert_article(db: sqlite3.Connection, article: Article) -> int:
             """INSERT INTO findings (article_id, section_id, finding, finding_type,
                carrier, route, amount, currency, unit, confidence)
                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
-            (article_id, section_db_id, finding.finding, finding.finding_type,
-             finding.carrier, finding.route, finding.amount, finding.currency,
-             finding.unit, finding.confidence),
+            (
+                article_id,
+                section_db_id,
+                finding.finding,
+                finding.finding_type,
+                finding.carrier,
+                finding.route,
+                finding.amount,
+                finding.currency,
+                finding.unit,
+                finding.confidence,
+            ),
         )
         finding_id = cur.lastrowid
 
@@ -726,9 +873,7 @@ def insert_article(db: sqlite3.Connection, article: Article) -> int:
     return article_id
 
 
-def insert_cross_references(
-    db: sqlite3.Connection, articles: list[Article]
-) -> int:
+def insert_cross_references(db: sqlite3.Connection, articles: list[Article]) -> int:
     """Insert cross-references between articles. Returns count inserted."""
     count = 0
     for article in articles:
@@ -758,6 +903,7 @@ def insert_cross_references(
 # ---------------------------------------------------------------------------
 # Main ingestion
 # ---------------------------------------------------------------------------
+
 
 def collect_files() -> list[Path]:
     """Collect all KB markdown files to ingest."""
@@ -830,6 +976,13 @@ def main() -> None:
     db.execute("PRAGMA foreign_keys=ON")
     init_db(db)
 
+    # Remove articles whose markdown file is gone (deleted or renamed).
+    present = set(all_slugs)
+    stale = [row[0] for row in db.execute("SELECT slug FROM articles") if row[0] not in present]
+    for slug in stale:
+        delete_article(db, slug)
+        print(f"  DELETE {slug} (file removed)")
+
     # Parse and ingest each file
     ingested = 0
     skipped = 0
@@ -881,16 +1034,18 @@ def main() -> None:
     db.commit()
 
     # Stats
-    print(f"\nIngested: {ingested}, Skipped (unchanged): {skipped}")
+    print(f"\nIngested: {ingested}, Skipped (unchanged): {skipped}, Removed: {len(stale)}")
     print_stats(db)
 
-    # Checkpoint WAL so main file has full size, then close
+    # Checkpoint WAL so main file has full size, then switch back to rollback-journal
+    # mode so the committed knowledge.db is one self-contained file.
     db.execute("PRAGMA wal_checkpoint(TRUNCATE)")
+    db.execute("PRAGMA journal_mode=DELETE")
     db.close()
 
     db_size_bytes = DB_PATH.stat().st_size
     if db_size_bytes > 1024 * 1024:
-        print(f"\nDatabase: {DB_PATH} ({db_size_bytes / (1024*1024):.1f} MB)")
+        print(f"\nDatabase: {DB_PATH} ({db_size_bytes / (1024 * 1024):.1f} MB)")
     else:
         print(f"\nDatabase: {DB_PATH} ({db_size_bytes / 1024:.0f} KB)")
 

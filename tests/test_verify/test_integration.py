@@ -5,10 +5,8 @@ Tests: SearchResult → save to state → load → convert to VerifyOption
 """
 
 import datetime
-from io import StringIO
 from unittest.mock import MagicMock
 
-import pytest
 
 from rtw.models import CabinClass, Itinerary, Ticket, TicketType
 from rtw.scraper.expertflyer import SessionExpiredError
@@ -19,7 +17,7 @@ from rtw.search.models import (
     SearchQuery,
     SearchResult,
 )
-from rtw.verify.models import DClassResult, DClassStatus, FlightAvailability, SegmentVerification, VerifyOption
+from rtw.verify.models import DClassResult, DClassStatus, FlightAvailability, SegmentVerification
 from rtw.verify.state import SearchState
 from rtw.verify.verifier import DClassVerifier
 
@@ -38,14 +36,10 @@ def _build_search_result():
     itin = Itinerary(
         ticket=ticket,
         segments=[
-            {"from": "SYD", "to": "HKG", "carrier": "CX", "type": "stopover",
-             "date": "2026-09-01"},
-            {"from": "HKG", "to": "LHR", "carrier": "CX", "type": "stopover",
-             "date": "2026-09-05"},
-            {"from": "LHR", "to": "JFK", "carrier": "BA", "type": "stopover",
-             "date": "2026-09-12"},
-            {"from": "JFK", "to": "SYD", "carrier": "QF", "type": "final",
-             "date": "2026-09-20"},
+            {"from": "SYD", "to": "HKG", "carrier": "CX", "type": "stopover", "date": "2026-09-01"},
+            {"from": "HKG", "to": "LHR", "carrier": "CX", "type": "stopover", "date": "2026-09-05"},
+            {"from": "LHR", "to": "JFK", "carrier": "BA", "type": "stopover", "date": "2026-09-12"},
+            {"from": "JFK", "to": "SYD", "carrier": "QF", "type": "final", "date": "2026-09-20"},
         ],
     )
     candidate = CandidateItinerary(itinerary=itin, direction=Direction.EASTBOUND)
@@ -94,10 +88,15 @@ class TestFullPipeline:
                 origin=seg.origin,
                 destination=seg.destination,
                 target_date=seg.target_date or datetime.date(2026, 9, 1),
-                flights=[FlightAvailability(
-                    carrier=seg.carrier, origin=seg.origin,
-                    destination=seg.destination, seats=9, stops=0,
-                )],
+                flights=[
+                    FlightAvailability(
+                        carrier=seg.carrier,
+                        origin=seg.origin,
+                        destination=seg.destination,
+                        seats=9,
+                        stops=0,
+                    )
+                ],
             )
 
         scraper = MagicMock()
@@ -135,16 +134,37 @@ class TestFullPipeline:
         itin = Itinerary(
             ticket=ticket,
             segments=[
-                {"from": "SYD", "to": "HKG", "carrier": "CX", "type": "stopover", "date": "2026-09-01"},
+                {
+                    "from": "SYD",
+                    "to": "HKG",
+                    "carrier": "CX",
+                    "type": "stopover",
+                    "date": "2026-09-01",
+                },
                 {"from": "HKG", "to": "BKK", "type": "surface"},
-                {"from": "BKK", "to": "LHR", "carrier": "BA", "type": "stopover", "date": "2026-09-05"},
-                {"from": "LHR", "to": "SYD", "carrier": "QF", "type": "final", "date": "2026-09-10"},
+                {
+                    "from": "BKK",
+                    "to": "LHR",
+                    "carrier": "BA",
+                    "type": "stopover",
+                    "date": "2026-09-05",
+                },
+                {
+                    "from": "LHR",
+                    "to": "SYD",
+                    "carrier": "QF",
+                    "type": "final",
+                    "date": "2026-09-10",
+                },
             ],
         )
         candidate = CandidateItinerary(itinerary=itin, direction=Direction.EASTBOUND)
         scored = ScoredCandidate(candidate=candidate, rank=1)
         sr = SearchResult(
-            query=query, candidates_generated=5, options=[scored], base_fare_usd=6299.0,
+            query=query,
+            candidates_generated=5,
+            options=[scored],
+            base_fare_usd=6299.0,
         )
 
         state = SearchState(state_path=tmp_path / "state.json")
@@ -160,25 +180,46 @@ class TestFullPipeline:
         scraper = MagicMock()
         scraper.check_availability.side_effect = [
             DClassResult(
-                status=DClassStatus.AVAILABLE, seats=9, carrier="CX",
-                origin="SYD", destination="HKG",
+                status=DClassStatus.AVAILABLE,
+                seats=9,
+                carrier="CX",
+                origin="SYD",
+                destination="HKG",
                 target_date=datetime.date(2026, 9, 1),
-                flights=[FlightAvailability(
-                    carrier="CX", origin="SYD", destination="HKG", seats=9, stops=0,
-                )],
+                flights=[
+                    FlightAvailability(
+                        carrier="CX",
+                        origin="SYD",
+                        destination="HKG",
+                        seats=9,
+                        stops=0,
+                    )
+                ],
             ),
             DClassResult(
-                status=DClassStatus.NOT_AVAILABLE, seats=0, carrier="BA",
-                origin="BKK", destination="LHR",
+                status=DClassStatus.NOT_AVAILABLE,
+                seats=0,
+                carrier="BA",
+                origin="BKK",
+                destination="LHR",
                 target_date=datetime.date(2026, 9, 1),
             ),
             DClassResult(
-                status=DClassStatus.AVAILABLE, seats=5, carrier="QF",
-                origin="LHR", destination="SYD",
+                status=DClassStatus.AVAILABLE,
+                seats=5,
+                carrier="QF",
+                origin="LHR",
+                destination="SYD",
                 target_date=datetime.date(2026, 9, 1),
-                flights=[FlightAvailability(
-                    carrier="QF", origin="LHR", destination="SYD", seats=5, stops=0,
-                )],
+                flights=[
+                    FlightAvailability(
+                        carrier="QF",
+                        origin="LHR",
+                        destination="SYD",
+                        seats=5,
+                        stops=0,
+                    )
+                ],
             ),
         ]
         cache = MagicMock()
@@ -208,12 +249,21 @@ class TestFullPipeline:
         scraper = MagicMock()
         scraper.check_availability.side_effect = [
             DClassResult(
-                status=DClassStatus.AVAILABLE, seats=9, carrier="CX",
-                origin="SYD", destination="HKG",
+                status=DClassStatus.AVAILABLE,
+                seats=9,
+                carrier="CX",
+                origin="SYD",
+                destination="HKG",
                 target_date=datetime.date(2026, 9, 1),
-                flights=[FlightAvailability(
-                    carrier="CX", origin="SYD", destination="HKG", seats=9, stops=0,
-                )],
+                flights=[
+                    FlightAvailability(
+                        carrier="CX",
+                        origin="SYD",
+                        destination="HKG",
+                        seats=9,
+                        stops=0,
+                    )
+                ],
             ),
             SessionExpiredError("session expired"),
         ]
@@ -243,38 +293,65 @@ class TestFullPipeline:
         # Result with all statuses
         segments = [
             SegmentVerification(
-                index=0, segment_type="FLOWN", origin="SYD", destination="HKG",
-                carrier="CX", target_date=datetime.date(2026, 9, 1),
+                index=0,
+                segment_type="FLOWN",
+                origin="SYD",
+                destination="HKG",
+                carrier="CX",
+                target_date=datetime.date(2026, 9, 1),
                 dclass=DClassResult(
-                    status=DClassStatus.AVAILABLE, seats=9, carrier="CX",
-                    origin="SYD", destination="HKG",
+                    status=DClassStatus.AVAILABLE,
+                    seats=9,
+                    carrier="CX",
+                    origin="SYD",
+                    destination="HKG",
                     target_date=datetime.date(2026, 9, 1),
                 ),
             ),
             SegmentVerification(
-                index=1, segment_type="SURFACE", origin="HKG", destination="BKK",
+                index=1,
+                segment_type="SURFACE",
+                origin="HKG",
+                destination="BKK",
             ),
             SegmentVerification(
-                index=2, segment_type="FLOWN", origin="BKK", destination="LHR",
-                carrier="BA", target_date=datetime.date(2026, 9, 5),
+                index=2,
+                segment_type="FLOWN",
+                origin="BKK",
+                destination="LHR",
+                carrier="BA",
+                target_date=datetime.date(2026, 9, 5),
                 dclass=DClassResult(
-                    status=DClassStatus.NOT_AVAILABLE, seats=0, carrier="BA",
-                    origin="BKK", destination="LHR",
+                    status=DClassStatus.NOT_AVAILABLE,
+                    seats=0,
+                    carrier="BA",
+                    origin="BKK",
+                    destination="LHR",
                     target_date=datetime.date(2026, 9, 5),
                 ),
             ),
             SegmentVerification(
-                index=3, segment_type="FLOWN", origin="LHR", destination="SYD",
-                carrier="QF", target_date=datetime.date(2026, 9, 12),
+                index=3,
+                segment_type="FLOWN",
+                origin="LHR",
+                destination="SYD",
+                carrier="QF",
+                target_date=datetime.date(2026, 9, 12),
                 dclass=DClassResult(
-                    status=DClassStatus.ERROR, seats=0, carrier="QF",
-                    origin="LHR", destination="SYD",
+                    status=DClassStatus.ERROR,
+                    seats=0,
+                    carrier="QF",
+                    origin="LHR",
+                    destination="SYD",
                     target_date=datetime.date(2026, 9, 12),
                     error_message="timeout",
                 ),
             ),
             SegmentVerification(
-                index=4, segment_type="FLOWN", origin="SYD", destination="SYD",
+                index=4,
+                segment_type="FLOWN",
+                origin="SYD",
+                destination="SYD",
                 carrier="QF",
                 dclass=None,  # Not checked
             ),
@@ -288,25 +365,43 @@ class TestFullPipeline:
         from rtw.verify.models import VerifyResult
 
         results = [
-            VerifyResult(option_id=1, segments=[
-                SegmentVerification(
-                    index=0, segment_type="FLOWN", origin="SYD", destination="HKG",
-                    dclass=DClassResult(
-                        status=DClassStatus.AVAILABLE, seats=9, carrier="CX",
-                        origin="SYD", destination="HKG",
-                        target_date=datetime.date(2026, 9, 1),
+            VerifyResult(
+                option_id=1,
+                segments=[
+                    SegmentVerification(
+                        index=0,
+                        segment_type="FLOWN",
+                        origin="SYD",
+                        destination="HKG",
+                        dclass=DClassResult(
+                            status=DClassStatus.AVAILABLE,
+                            seats=9,
+                            carrier="CX",
+                            origin="SYD",
+                            destination="HKG",
+                            target_date=datetime.date(2026, 9, 1),
+                        ),
                     ),
-                ),
-            ]),
-            VerifyResult(option_id=2, segments=[
-                SegmentVerification(
-                    index=0, segment_type="FLOWN", origin="SYD", destination="LHR",
-                    dclass=DClassResult(
-                        status=DClassStatus.NOT_AVAILABLE, seats=0, carrier="BA",
-                        origin="SYD", destination="LHR",
-                        target_date=datetime.date(2026, 9, 1),
+                ],
+            ),
+            VerifyResult(
+                option_id=2,
+                segments=[
+                    SegmentVerification(
+                        index=0,
+                        segment_type="FLOWN",
+                        origin="SYD",
+                        destination="LHR",
+                        dclass=DClassResult(
+                            status=DClassStatus.NOT_AVAILABLE,
+                            seats=0,
+                            carrier="BA",
+                            origin="SYD",
+                            destination="LHR",
+                            target_date=datetime.date(2026, 9, 1),
+                        ),
                     ),
-                ),
-            ]),
+                ],
+            ),
         ]
         _display_verify_summary(results)  # Should not raise

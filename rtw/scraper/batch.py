@@ -59,11 +59,15 @@ async def search_itinerary_prices(
         # Try searching with cascade
         try:
             price = _search_segment_price(
-                seg.from_airport, seg.to_airport, seg.date,
-                itinerary.ticket.cabin.value, backend,
+                seg.from_airport,
+                seg.to_airport,
+                seg.date,
+                itinerary.ticket.cabin.value,
+                backend,
             )
             if price is not None:
                 from dataclasses import asdict
+
                 cache.set(cache_key, asdict(price))
             results.append(price)
         except Exception as exc:
@@ -108,6 +112,7 @@ def _auto_price_cascade():
     """Build cascade for batch pricing: serpapi -> fast-flights (no Playwright — too slow)."""
     fns = []
     from rtw.scraper.serpapi_flights import serpapi_available
+
     if serpapi_available():
         fns.append(("serpapi", _try_serpapi_price))
     fns.append(("fast-flights", _try_fast_flights_price))
@@ -116,6 +121,7 @@ def _auto_price_cascade():
 
 def _try_serpapi_price(origin, dest, seg_date, cabin):
     from rtw.scraper.serpapi_flights import search_serpapi
+
     return search_serpapi(origin=origin, dest=dest, date=seg_date, cabin=cabin)
 
 
@@ -125,6 +131,7 @@ def _try_fast_flights_price(origin, dest, seg_date, cabin):
 
 def _try_playwright_price(origin, dest, seg_date, cabin):
     from rtw.scraper.google_flights import search_playwright_sync
+
     return search_playwright_sync(origin, dest, seg_date, cabin)
 
 
@@ -165,9 +172,7 @@ def check_itinerary_availability(
         seg_bc = (
             booking_class
             if booking_class is not None
-            else fare_booking_class(
-                seg.carrier, fare, seg.from_airport, seg.to_airport
-            )
+            else fare_booking_class(seg.carrier, fare, seg.from_airport, seg.to_airport)
         )
 
         try:

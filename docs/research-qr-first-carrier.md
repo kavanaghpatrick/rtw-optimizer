@@ -1,10 +1,3 @@
----
-spec: qr-first-carrier-restriction
-phase: research
-created: 2026-02-16
-updated: 2026-12-13
----
-
 # Research: Qatar Airways as the first carrier on a oneworld Explorer
 
 ## Verdict

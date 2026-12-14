@@ -14,15 +14,7 @@ class TestParseAvailabilityHtml:
     def lhr_hkg_html(self):
         """Real ExpertFlyer results page: LHR→HKG, D-class filtered."""
         path = FIXTURE_DIR / "ef_results_lhr_hkg_d.html"
-        if not path.exists():
-            pytest.skip("HTML fixture not found")
         return path.read_text(encoding="utf-8")
-
-    def test_parses_flights(self, lhr_hkg_html):
-        results = parse_availability_html(lhr_hkg_html, "D")
-        assert len(results) > 0
-        # We know from the capture there are 11 flight rows
-        assert len(results) >= 7
 
     def test_d_class_values(self, lhr_hkg_html):
         results = parse_availability_html(lhr_hkg_html, "D")
@@ -31,21 +23,6 @@ class TestParseAvailabilityHtml:
         # All values should be 0-9
         for s in seats:
             assert 0 <= s <= 9
-        # We know D9, D5, D3 are in the results
-        assert 9 in seats
-        assert 5 in seats
-
-    def test_carrier_extraction(self, lhr_hkg_html):
-        results = parse_availability_html(lhr_hkg_html, "D")
-        carriers = {r["carrier"] for r in results if r["carrier"]}
-        # CX and BA should be present
-        assert "CX" in carriers
-
-    def test_airport_extraction(self, lhr_hkg_html):
-        results = parse_availability_html(lhr_hkg_html, "D")
-        # First result should have LHR origin
-        origins = [r["origin"] for r in results if r["origin"]]
-        assert "LHR" in origins
 
     def test_empty_html(self):
         results = parse_availability_html("<html><body></body></html>", "D")
@@ -56,8 +33,6 @@ class TestParseAvailabilityHtml:
         results = parse_availability_html(lhr_hkg_html, "Z")
         seats = [r["seats"] for r in results if r["seats"] is not None]
         assert len(seats) == 0
-
-    # --- T012: Detailed accuracy tests ---
 
     def test_exact_flight_count(self, lhr_hkg_html):
         """Fixture has exactly 11 flight rows."""

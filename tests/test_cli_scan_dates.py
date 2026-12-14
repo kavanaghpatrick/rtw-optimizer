@@ -3,7 +3,6 @@
 import datetime
 from unittest.mock import MagicMock, patch
 
-import pytest
 from typer.testing import CliRunner
 
 from rtw.cli import app
@@ -60,15 +59,33 @@ class TestScanDatesArgs:
         assert result.exit_code == 2
 
     def test_invalid_to_date(self):
-        result = runner.invoke(app, ["scan-dates", "DOH", "LAX", "QR", "--from", "2026-04-01", "--to", "bad"])
+        result = runner.invoke(
+            app, ["scan-dates", "DOH", "LAX", "QR", "--from", "2026-04-01", "--to", "bad"]
+        )
         assert result.exit_code == 2
 
     def test_to_before_from(self):
-        result = runner.invoke(app, ["scan-dates", "DOH", "LAX", "QR", "--from", "2026-04-30", "--to", "2026-04-01"])
+        result = runner.invoke(
+            app, ["scan-dates", "DOH", "LAX", "QR", "--from", "2026-04-30", "--to", "2026-04-01"]
+        )
         assert result.exit_code == 2
 
     def test_invalid_dow(self):
-        result = runner.invoke(app, ["scan-dates", "DOH", "LAX", "QR", "--from", "2026-04-01", "--to", "2026-04-10", "--dow", "xyz"])
+        result = runner.invoke(
+            app,
+            [
+                "scan-dates",
+                "DOH",
+                "LAX",
+                "QR",
+                "--from",
+                "2026-04-01",
+                "--to",
+                "2026-04-10",
+                "--dow",
+                "xyz",
+            ],
+        )
         assert result.exit_code == 2
 
 
@@ -79,10 +96,19 @@ class TestScanDatesExecution:
         mock_scraper_cls.return_value = mock_scraper
         mock_scraper.check_availability.return_value = _mock_dclass_result()
 
-        result = runner.invoke(app, [
-            "scan-dates", "DOH", "LAX", "QR",
-            "--from", "2026-04-15", "--to", "2026-04-17",
-        ])
+        result = runner.invoke(
+            app,
+            [
+                "scan-dates",
+                "DOH",
+                "LAX",
+                "QR",
+                "--from",
+                "2026-04-15",
+                "--to",
+                "2026-04-17",
+            ],
+        )
         assert result.exit_code == 0
         assert "DOH-LAX" in result.output
         assert mock_scraper.check_availability.call_count == 3  # 15, 16, 17
@@ -93,11 +119,21 @@ class TestScanDatesExecution:
         mock_scraper_cls.return_value = mock_scraper
         mock_scraper.check_availability.return_value = _mock_dclass_result()
 
-        result = runner.invoke(app, [
-            "scan-dates", "DOH", "LAX", "QR",
-            "--from", "2026-04-13", "--to", "2026-04-19",  # Mon-Sun
-            "--dow", "mon,wed",
-        ])
+        result = runner.invoke(
+            app,
+            [
+                "scan-dates",
+                "DOH",
+                "LAX",
+                "QR",
+                "--from",
+                "2026-04-13",
+                "--to",
+                "2026-04-19",  # Mon-Sun
+                "--dow",
+                "mon,wed",
+            ],
+        )
         assert result.exit_code == 0
         # Only Mon (13) and Wed (15) should be checked
         assert mock_scraper.check_availability.call_count == 2
@@ -111,11 +147,20 @@ class TestScanDatesExecution:
             seats=5, nonstop_seats=0, has_nonstop=False
         )
 
-        result = runner.invoke(app, [
-            "scan-dates", "DOH", "LAX", "QR",
-            "--from", "2026-04-15", "--to", "2026-04-17",
-            "--nonstop-only",
-        ])
+        result = runner.invoke(
+            app,
+            [
+                "scan-dates",
+                "DOH",
+                "LAX",
+                "QR",
+                "--from",
+                "2026-04-15",
+                "--to",
+                "2026-04-17",
+                "--nonstop-only",
+            ],
+        )
         assert result.exit_code == 0
         assert "0/3 dates have nonstop D-class" in result.output
 
@@ -127,10 +172,19 @@ class TestScanDatesExecution:
             seats=9, nonstop_seats=9, has_nonstop=True
         )
 
-        result = runner.invoke(app, [
-            "scan-dates", "DOH", "LAX", "QR",
-            "--from", "2026-04-15", "--to", "2026-04-16",
-        ])
+        result = runner.invoke(
+            app,
+            [
+                "scan-dates",
+                "DOH",
+                "LAX",
+                "QR",
+                "--from",
+                "2026-04-15",
+                "--to",
+                "2026-04-16",
+            ],
+        )
         assert result.exit_code == 0
         assert "have nonstop D-class" in result.output
 
@@ -140,10 +194,19 @@ class TestScanDatesExecution:
         mock_scraper_cls.return_value = mock_scraper
         mock_scraper.check_availability.return_value = None
 
-        result = runner.invoke(app, [
-            "scan-dates", "DOH", "LAX", "QR",
-            "--from", "2026-04-15", "--to", "2026-04-16",
-        ])
+        result = runner.invoke(
+            app,
+            [
+                "scan-dates",
+                "DOH",
+                "LAX",
+                "QR",
+                "--from",
+                "2026-04-15",
+                "--to",
+                "2026-04-16",
+            ],
+        )
         assert result.exit_code == 2
 
     @patch("rtw.scraper.expertflyer.ExpertFlyerScraper")
@@ -152,10 +215,19 @@ class TestScanDatesExecution:
         mock_scraper_cls.return_value = mock_scraper
         mock_scraper.check_availability.return_value = _mock_dclass_result()
 
-        result = runner.invoke(app, [
-            "scan-dates", "doh", "lax", "qr",
-            "--from", "2026-04-15", "--to", "2026-04-15",
-        ])
+        result = runner.invoke(
+            app,
+            [
+                "scan-dates",
+                "doh",
+                "lax",
+                "qr",
+                "--from",
+                "2026-04-15",
+                "--to",
+                "2026-04-15",
+            ],
+        )
         assert result.exit_code == 0
         call_args = mock_scraper.check_availability.call_args
         assert call_args[0][0] == "DOH"
@@ -168,13 +240,24 @@ def _result_for(date, status, nonstop_seats=0):
 
     flights = []
     if status.value in ("available", "not_available"):
-        flights = [FlightAvailability(
-            carrier="QR", flight_number="QR739", origin="DOH",
-            destination="LAX", seats=nonstop_seats, stops=0,
-        )]
+        flights = [
+            FlightAvailability(
+                carrier="QR",
+                flight_number="QR739",
+                origin="DOH",
+                destination="LAX",
+                seats=nonstop_seats,
+                stops=0,
+            )
+        ]
     return DClassResult(
-        status=status, seats=nonstop_seats, carrier="QR", origin="DOH",
-        destination="LAX", target_date=date, booking_class="D",
+        status=status,
+        seats=nonstop_seats,
+        carrier="QR",
+        origin="DOH",
+        destination="LAX",
+        target_date=date,
+        booking_class="D",
         flights=flights,
         error_message="Results table not found" if not flights else None,
     )
@@ -194,10 +277,19 @@ class TestScanDatesErrors:
             17: _result_for(date, DClassStatus.UNKNOWN),
         }[date.day]
 
-        result = runner.invoke(app, [
-            "scan-dates", "DOH", "LAX", "QR",
-            "--from", "2026-04-15", "--to", "2026-04-17",
-        ])
+        result = runner.invoke(
+            app,
+            [
+                "scan-dates",
+                "DOH",
+                "LAX",
+                "QR",
+                "--from",
+                "2026-04-15",
+                "--to",
+                "2026-04-17",
+            ],
+        )
         assert result.exit_code == 0
         err_rows = [line for line in result.output.splitlines() if "ERR" in line]
         assert len(err_rows) == 2
@@ -213,14 +305,24 @@ class TestScanDatesErrors:
         mock_scraper_cls.return_value = mock_scraper
         mock_scraper.check_availability.side_effect = lambda o, d, date, **kw: (
             _result_for(date, DClassStatus.AVAILABLE, 4)
-            if date.day == 15 else _result_for(date, DClassStatus.ERROR)
+            if date.day == 15
+            else _result_for(date, DClassStatus.ERROR)
         )
 
-        result = runner.invoke(app, [
-            "scan-dates", "DOH", "LAX", "QR",
-            "--from", "2026-04-15", "--to", "2026-04-16",
-            "--nonstop-only",
-        ])
+        result = runner.invoke(
+            app,
+            [
+                "scan-dates",
+                "DOH",
+                "LAX",
+                "QR",
+                "--from",
+                "2026-04-15",
+                "--to",
+                "2026-04-16",
+                "--nonstop-only",
+            ],
+        )
         assert result.exit_code == 0
         assert "ERR" in result.output  # still shown under --nonstop-only
         assert "1/1 checked dates have nonstop D-class (1 errored)" in result.output

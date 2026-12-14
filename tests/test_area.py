@@ -110,9 +110,7 @@ def test_delete_trip_cascades_segments(repo):
     repo.delete_trip(tid)
     assert repo.get_trip_by_slug("t") is None
     # Segments must be gone (FK ON DELETE CASCADE)
-    row = repo.conn.execute(
-        "SELECT COUNT(*) AS n FROM segments WHERE trip_id=?", (tid,)
-    ).fetchone()
+    row = repo.conn.execute("SELECT COUNT(*) AS n FROM segments WHERE trip_id=?", (tid,)).fetchone()
     assert row["n"] == 0
 
 
@@ -263,9 +261,7 @@ def _build_test01(repo: AreaRepo) -> int:
         ("LHR", "OSL", "BA", "780", "final", date(2026, 10, 15)),
     ]
     for f, t, c, fl, ty, d in jzx:
-        repo.add_segment(
-            tid, _seg(f, t, carrier=c, flight=fl, seg_type=ty, d=d)
-        )
+        repo.add_segment(tid, _seg(f, t, carrier=c, flight=fl, seg_type=ty, d=d))
     return tid
 
 

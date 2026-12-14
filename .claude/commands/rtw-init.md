@@ -37,10 +37,10 @@ If missing: tell the user to obtain a key from https://serpapi.com/ and add `exp
 ### 4. Check ExpertFlyer keyring credentials (used by `verify`, `scan-dates`)
 
 ```bash
-python3 -c "import keyring; u = keyring.get_password('rtw-expertflyer', 'username'); p = keyring.get_password('rtw-expertflyer', u) if u else None; print(f'EF stored for: {u}' if u and p else 'EF credentials missing')" 2>&1
+uv run python -m rtw login status 2>&1
 ```
 
-If missing: run `python3 -m rtw login expertflyer` and the user will be prompted for ExpertFlyer username + password. Stored in the macOS keychain.
+It prints `configured` or `not configured`. If not configured: run `python3 -m rtw login expertflyer` and the user will be prompted for ExpertFlyer username + password. Stored in the macOS keychain.
 
 ### 5. Check Playwright browser is installed (used by ExpertFlyer scraper)
 

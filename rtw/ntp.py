@@ -44,12 +44,13 @@ def _flight_prefix(flight: Optional[str]) -> Optional[str]:
     m = _FLIGHT_PREFIX_RE.match(flight.upper())
     return m.group(1) if m else None
 
+
 # Rough USD-to-GBP conversion rate
 _USD_TO_GBP = 0.79
 
 # Top business earning band (QR/JL/AY flexible D/C/J earn 50% of miles), used as
 # the reference point when explaining why a segment earns "half". See
-# docs/kb-... / rtw/data/ntp_rates.yaml.
+# docs/kb-ba-tier-points.md and rtw/data/ntp_rates.yaml.
 _TOP_BUSINESS_RATE = 50.0
 
 
@@ -72,14 +73,10 @@ class NTPCalculator:
         self._distance_calc = DistanceCalculator()
 
         # Build sets for quick lookup
-        self._revenue_carriers = set(self._rates["revenue_based"]["carriers"])
-        self._distance_carriers = set(self._rates["distance_based"].keys())
         self._ba_bonus = self._rates.get("ba_bonus", {})
         self._ba_haul = self._rates.get("ba_bonus_haul", {})
         city_airports = self._ba_haul.get("city_airports", {})
-        self._airport_city = {
-            apt: city for city, apts in city_airports.items() for apt in apts
-        }
+        self._airport_city = {apt: city for city, apts in city_airports.items() for apt in apts}
         self._short_haul_routes = {
             frozenset(r.split("-")) for r in self._ba_haul.get("short_haul_routes", [])
         }
@@ -107,11 +104,7 @@ class NTPCalculator:
         confidence = "calculated"
         note_parts: list[str] = []
 
-        if (
-            booking_class in _FIRST_CLASSES
-            and booking_class not in carrier_rates
-            and d_rate
-        ):
+        if booking_class in _FIRST_CLASSES and booking_class not in carrier_rates and d_rate:
             # First ticket on a carrier with no first cabin (Rule 3015 5(b)
             # books D there) or no verified first rate in BA's table:
             # earn at D rather than silently returning 0%.
@@ -146,9 +139,7 @@ class NTPCalculator:
             notes="; ".join(note_parts),
         )
 
-    def _earning_note(
-        self, carrier: str, booking_class: str, rate: float, d_rate: float
-    ) -> str:
+    def _earning_note(self, carrier: str, booking_class: str, rate: float, d_rate: float) -> str:
         """Explain a distance-carrier's earning rate in plain language.
 
         Two cases the user cares about:
@@ -263,8 +254,11 @@ class NTPCalculator:
         """
         short = self._is_ba_short_haul(segment, distance_miles)
         if cabin_prefix == "L":
-            return ("euro_traveller", "Euro Traveller") if short else (
-                "world_traveller", "World Traveller")
+            return (
+                ("euro_traveller", "Euro Traveller")
+                if short
+                else ("world_traveller", "World Traveller")
+            )
         if cabin_prefix == "A":
             return ("club_europe", "Club Europe") if short else ("first", "First")
         return ("club_europe", "Club Europe") if short else ("club_world", "Club World")
@@ -371,8 +365,13 @@ class NTPCalculator:
                 est = self._fare_unknown(i, seg, dist, itinerary)
             elif band.method == "spend":
                 est = self._revenue_based(
-                    i, seg, dist, total_spend_usd, total_distance,
-                    cabin_prefix=cabin_prefix, carrier=carrier,
+                    i,
+                    seg,
+                    dist,
+                    total_spend_usd,
+                    total_distance,
+                    cabin_prefix=cabin_prefix,
+                    carrier=carrier,
                 )
             elif band.method == "distance":
                 est = self._distance_based(i, seg, dist, seg_class, carrier=carrier)
@@ -407,7 +406,10 @@ class NTPCalculator:
         domestic, E on NU international) rather than DONE's D.
         """
         return get_booking_class(
-            carrier, ticket.cabin, segment.from_airport, segment.to_airport,
+            carrier,
+            ticket.cabin,
+            segment.from_airport,
+            segment.to_airport,
             fare_basis=ticket.type.value,
         )
 

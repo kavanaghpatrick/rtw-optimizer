@@ -22,7 +22,9 @@ def scrape_ft_page(page, url: str) -> list[dict]:
 
     # Close cookie banner if present
     try:
-        cookie_btn = page.query_selector('button[id*="accept"], button[class*="accept"], .cookie-consent button')
+        cookie_btn = page.query_selector(
+            'button[id*="accept"], button[class*="accept"], .cookie-consent button'
+        )
         if cookie_btn:
             cookie_btn.click()
             time.sleep(0.5)
@@ -33,33 +35,33 @@ def scrape_ft_page(page, url: str) -> list[dict]:
 
     # FlyerTalk uses different structures depending on the forum version
     # Try the common post container selectors
-    post_elements = page.query_selector_all('div.post, article.post, li.postbit, div[id^="post_message_"], div.postbody')
+    post_elements = page.query_selector_all(
+        'div.post, article.post, li.postbit, div[id^="post_message_"], div.postbody'
+    )
 
     if not post_elements:
         # Fallback: try to get all text content from the main content area
-        post_elements = page.query_selector_all('table.post, div[id^="edit"], blockquote.postcontent')
+        post_elements = page.query_selector_all(
+            'table.post, div[id^="edit"], blockquote.postcontent'
+        )
 
     if not post_elements:
         # Last resort: grab the main content
         body_text = page.evaluate("() => document.body?.innerText || ''")
         # Split by common post separators
-        chunks = re.split(r'(?=\b(?:Join Date|Originally Posted|Senior Member|FlyerTalk Evangelist)\b)', body_text)
+        chunks = re.split(
+            r"(?=\b(?:Join Date|Originally Posted|Senior Member|FlyerTalk Evangelist)\b)", body_text
+        )
         for i, chunk in enumerate(chunks[:50]):  # limit
             if len(chunk.strip()) > 50:
-                posts.append({
-                    "index": i,
-                    "text": chunk.strip()[:3000]
-                })
+                posts.append({"index": i, "text": chunk.strip()[:3000]})
         return posts
 
     for i, el in enumerate(post_elements):
         try:
             text = el.evaluate("el => el.innerText || ''")
             if len(text.strip()) > 20:
-                posts.append({
-                    "index": i,
-                    "text": text.strip()[:3000]
-                })
+                posts.append({"index": i, "text": text.strip()[:3000]})
         except Exception:
             pass
 
@@ -91,7 +93,7 @@ def scrape_thread(url: str, max_pages: int = 1) -> list[dict]:
             else:
                 # https://www.flyertalk.com/forum/oneworld/2008084-oneworld-explorer-user-guide.html
                 # becomes: .../2008084-oneworld-explorer-user-guide-2.html
-                page_url = re.sub(r'\.html$', f'-{pg}.html', url)
+                page_url = re.sub(r"\.html$", f"-{pg}.html", url)
 
             print(f"Scraping page {pg}: {page_url}", file=sys.stderr)
             try:
@@ -114,7 +116,9 @@ def scrape_thread(url: str, max_pages: int = 1) -> list[dict]:
 def main():
     parser = argparse.ArgumentParser(description="Scrape FlyerTalk thread")
     parser.add_argument("url", help="FlyerTalk thread URL")
-    parser.add_argument("--pages", type=int, default=3, help="Number of pages to scrape (default: 3)")
+    parser.add_argument(
+        "--pages", type=int, default=3, help="Number of pages to scrape (default: 3)"
+    )
     parser.add_argument("--out", help="Output file (default: stdout)")
     args = parser.parse_args()
 

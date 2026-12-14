@@ -1,18 +1,12 @@
 """Integration tests for the complete search pipeline."""
 
 from datetime import date, timedelta
-from unittest.mock import patch
 
-import pytest
 
-from rtw.models import CabinClass, TicketType
 from rtw.search.generator import generate_candidates
-from rtw.search.hubs import HubTable
 from rtw.search.models import (
-    AvailabilityStatus,
     CandidateItinerary,
     ScoredCandidate,
-    SearchQuery,
     SearchResult,
 )
 from rtw.search.query import parse_search_query
@@ -134,7 +128,9 @@ class TestScoreToDisplay:
         ranked = rank_candidates(scored, top_n=3)
 
         result = SearchResult(
-            query=query, candidates_generated=len(candidates), options=ranked,
+            query=query,
+            candidates_generated=len(candidates),
+            options=ranked,
         )
 
         skeleton = format_search_skeletons_plain(result)
@@ -161,7 +157,9 @@ class TestScoreToDisplay:
         ranked = rank_candidates(scored, top_n=3)
 
         result = SearchResult(
-            query=query, candidates_generated=len(candidates), options=ranked,
+            query=query,
+            candidates_generated=len(candidates),
+            options=ranked,
         )
 
         json_str = format_search_json(result)
@@ -204,15 +202,22 @@ class TestEndToEndCLI:
         from rtw.cli import app
 
         runner = CliRunner()
-        result = runner.invoke(app, [
-            "search",
-            "--cities", "LHR,NRT,JFK",
-            "--from", FUTURE.isoformat(),
-            "--to", FUTURE_END.isoformat(),
-            "--origin", "SYD",
-            "--skip-availability",
-            "--plain",
-        ])
+        result = runner.invoke(
+            app,
+            [
+                "search",
+                "--cities",
+                "LHR,NRT,JFK",
+                "--from",
+                FUTURE.isoformat(),
+                "--to",
+                FUTURE_END.isoformat(),
+                "--origin",
+                "SYD",
+                "--skip-availability",
+                "--plain",
+            ],
+        )
         assert result.exit_code == 0
         assert "Option 1" in result.output
 
@@ -222,15 +227,22 @@ class TestEndToEndCLI:
         from rtw.cli import app
 
         runner = CliRunner()
-        result = runner.invoke(app, [
-            "search",
-            "--cities", "LHR,NRT,JFK",
-            "--from", FUTURE.isoformat(),
-            "--to", FUTURE_END.isoformat(),
-            "--origin", "SYD",
-            "--skip-availability",
-            "--json",
-        ])
+        result = runner.invoke(
+            app,
+            [
+                "search",
+                "--cities",
+                "LHR,NRT,JFK",
+                "--from",
+                FUTURE.isoformat(),
+                "--to",
+                FUTURE_END.isoformat(),
+                "--origin",
+                "SYD",
+                "--skip-availability",
+                "--json",
+            ],
+        )
         assert result.exit_code == 0
         data = json.loads(result.output)
         assert "options" in data
@@ -242,15 +254,23 @@ class TestEndToEndCLI:
         from rtw.cli import app
 
         runner = CliRunner()
-        result = runner.invoke(app, [
-            "search",
-            "--cities", "LHR,NRT,JFK",
-            "--from", FUTURE.isoformat(),
-            "--to", FUTURE_END.isoformat(),
-            "--origin", "SYD",
-            "--skip-availability",
-            "--export", "1",
-        ])
+        result = runner.invoke(
+            app,
+            [
+                "search",
+                "--cities",
+                "LHR,NRT,JFK",
+                "--from",
+                FUTURE.isoformat(),
+                "--to",
+                FUTURE_END.isoformat(),
+                "--origin",
+                "SYD",
+                "--skip-availability",
+                "--export",
+                "1",
+            ],
+        )
         assert result.exit_code == 0
         # Should be parseable YAML
         body = "\n".join(line for line in result.output.splitlines() if not line.startswith("#"))

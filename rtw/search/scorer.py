@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from rtw.search.models import AvailabilityStatus, CandidateItinerary, ScoredCandidate
+from rtw.search.models import AvailabilityStatus, ScoredCandidate
 
 # Low-YQ carriers get a bonus
 _LOW_YQ_CARRIERS = {"JL", "AY", "FJ", "MH"}

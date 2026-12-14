@@ -245,9 +245,7 @@ AFRICA_COUNTRIES: frozenset[str] = frozenset(_COUNTRIES["Africa"])
 
 _ME_NOT_EU_ME = MIDDLE_EAST_COUNTRIES - set(_COUNTRIES["EU_ME"])
 if _ME_NOT_EU_ME:
-    raise ValueError(
-        f"continents.yaml: middle_east codes not under EU_ME: {sorted(_ME_NOT_EU_ME)}"
-    )
+    raise ValueError(f"continents.yaml: middle_east codes not under EU_ME: {sorted(_ME_NOT_EU_ME)}")
 
 EUROPE_ZONE = "Europe"
 MIDDLE_EAST_ZONE = "Middle East"
@@ -285,10 +283,10 @@ class OpenJawResult:
 # e. between Malaysia and SIN  f. within Africa  g. between Maldives and Sri
 # Lanka/India". The bilateral pairs are c, d, e and g.
 _OPEN_JAW_BILATERAL: list[tuple[frozenset[str], frozenset[str]]] = [
-    (frozenset({"US"}), frozenset({"CA"})),          # USA <-> Canada
-    (frozenset({"HK"}), frozenset({"CN"})),          # Hong Kong <-> China
-    (frozenset({"MY"}), frozenset({"SG"})),          # Malaysia <-> Singapore
-    (frozenset({"MV"}), frozenset({"LK", "IN"})),    # Maldives <-> Sri Lanka/India
+    (frozenset({"US"}), frozenset({"CA"})),  # USA <-> Canada
+    (frozenset({"HK"}), frozenset({"CN"})),  # Hong Kong <-> China
+    (frozenset({"MY"}), frozenset({"SG"})),  # Malaysia <-> Singapore
+    (frozenset({"MV"}), frozenset({"LK", "IN"})),  # Maldives <-> Sri Lanka/India
 ]
 
 
@@ -299,9 +297,7 @@ def check_open_jaw_permitted(origin: str, dest: str) -> OpenJawResult:
     dest_country = get_country(dest)
 
     if not origin_country or not dest_country:
-        return OpenJawResult(
-            False, f"Unknown airport: {origin if not origin_country else dest}"
-        )
+        return OpenJawResult(False, f"Unknown airport: {origin if not origin_country else dest}")
 
     # a. Within the country of origin
     if origin_country == dest_country:
@@ -310,8 +306,9 @@ def check_open_jaw_permitted(origin: str, dest: str) -> OpenJawResult:
 
     # c, d, e, g. Bilateral pairs
     for set_a, set_b in _OPEN_JAW_BILATERAL:
-        if (origin_country in set_a and dest_country in set_b) or \
-           (origin_country in set_b and dest_country in set_a):
+        if (origin_country in set_a and dest_country in set_b) or (
+            origin_country in set_b and dest_country in set_a
+        ):
             name_a = get_country_name(origin_country)
             name_b = get_country_name(dest_country)
             return OpenJawResult(True, f"{name_a} \u2194 {name_b}")
@@ -326,6 +323,4 @@ def check_open_jaw_permitted(origin: str, dest: str) -> OpenJawResult:
 
     name_a = get_country_name(origin_country)
     name_b = get_country_name(dest_country)
-    return OpenJawResult(
-        False, f"{name_a} and {name_b} are not a permitted open-jaw pair"
-    )
+    return OpenJawResult(False, f"{name_a} and {name_b} are not a permitted open-jaw pair")

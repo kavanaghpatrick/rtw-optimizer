@@ -46,9 +46,6 @@ _RETRY_JITTER = 0.2  # 20% random jitter
 _PAGE_LOAD_TIMEOUT = 30000  # ms
 _RESULTS_TIMEOUT = 15000  # ms
 
-# Regex for booking class availability: letter + digit (e.g., D9, D0)
-_CLASS_PATTERN = re.compile(r"\b([A-Z])(\d)\b")
-
 # Keyring service name
 _KEYRING_SERVICE = "expertflyer.com"
 
@@ -192,10 +189,7 @@ class ExpertFlyerScraper:
         """Log in with Keychain credentials on ExpertFlyer's first-party login page."""
         creds = _get_credentials()
         if creds is None:
-            logger.error(
-                "No ExpertFlyer credentials. "
-                "Run: rtw login expertflyer"
-            )
+            logger.error("No ExpertFlyer credentials. Run: rtw login expertflyer")
             return False
 
         username, password = creds
@@ -220,15 +214,10 @@ class ExpertFlyerScraper:
                 # No login form: either already authenticated or an
                 # unexpected page. Treat the main site without a form as
                 # logged in.
-                if (
-                    "www.expertflyer.com" in page.url
-                    and "/auth/" not in page.url
-                ):
+                if "www.expertflyer.com" in page.url and "/auth/" not in page.url:
                     self._logged_in = True
                     return True
-                logger.error(
-                    "No login form found. URL: %s", page.url[:80]
-                )
+                logger.error("No login form found. URL: %s", page.url[:80])
                 return False
 
             email_input.fill(username)
@@ -245,9 +234,7 @@ class ExpertFlyerScraper:
                     submit.click()
                     time.sleep(2)
                 pwd_input = (
-                    page.query_selector(
-                        'input[autocomplete="current-password"]'
-                    )
+                    page.query_selector('input[autocomplete="current-password"]')
                     or page.query_selector('input[name="password"]')
                     or page.query_selector('input[type="password"]')
                 )
@@ -257,9 +244,9 @@ class ExpertFlyerScraper:
 
             pwd_input.fill(password)
 
-            submit = page.query_selector(
-                'button[type="submit"]'
-            ) or page.query_selector('button:has-text("Log In")')
+            submit = page.query_selector('button[type="submit"]') or page.query_selector(
+                'button:has-text("Log In")'
+            )
             if submit:
                 submit.click()
             else:
@@ -272,8 +259,7 @@ class ExpertFlyerScraper:
                 if (
                     "/auth/" not in page.url
                     and "auth.expertflyer.com" not in page.url
-                    and page.query_selector('input[autocomplete="current-password"]')
-                    is None
+                    and page.query_selector('input[autocomplete="current-password"]') is None
                 ):
                     self._logged_in = True
                     logger.info("ExpertFlyer login successful")
@@ -381,8 +367,7 @@ class ExpertFlyerScraper:
         self._query_count += 1
         if self._query_count == _DAILY_SOFT_LIMIT:
             logger.warning(
-                "ExpertFlyer soft limit reached (%d queries). "
-                "Consider spacing out checks.",
+                "ExpertFlyer soft limit reached (%d queries). Consider spacing out checks.",
                 _DAILY_SOFT_LIMIT,
             )
 
@@ -392,9 +377,7 @@ class ExpertFlyerScraper:
         for attempt in range(1, _MAX_RETRIES + 1):
             try:
                 self._ensure_logged_in()
-                result = self._fetch_and_parse(
-                    url, origin, dest, date, carrier, booking_class
-                )
+                result = self._fetch_and_parse(url, origin, dest, date, carrier, booking_class)
                 self._last_call_time = time.time()
                 return result
             except SessionExpiredError:
@@ -409,8 +392,7 @@ class ExpertFlyerScraper:
                 # Rate limited — use much longer backoff (60s base)
                 wait = 60 * attempt
                 logger.warning(
-                    "ExpertFlyer RATE LIMITED (attempt %d/%d). "
-                    "Waiting %ds before retry...",
+                    "ExpertFlyer RATE LIMITED (attempt %d/%d). Waiting %ds before retry...",
                     attempt,
                     _MAX_RETRIES,
                     wait,
@@ -505,9 +487,7 @@ class ExpertFlyerScraper:
         self._last_call_time = time.time()
         return []
 
-    def _fetch_flights(
-        self, url: str, origin: str, dest: str, booking_class: str
-    ) -> list[dict]:
+    def _fetch_flights(self, url: str, origin: str, dest: str, booking_class: str) -> list[dict]:
         """Navigate to the results URL and parse every flight row."""
         page = self._page
         logger.info("ExpertFlyer: enumerating %s→%s", origin, dest)
@@ -552,13 +532,15 @@ class ExpertFlyerScraper:
 
             times = re.findall(r"(\d{2}/\d{2}/\d{2}\s+\d{1,2}:\d{2}\s+[AP]M)", text)
 
-            rows_out.append({
-                "marketing_carrier": marketing_carrier,
-                "marketing_flight": marketing_flight,
-                "operating_carrier": operating_carrier,
-                "depart_time": times[0] if times else None,
-                "d_seats": d_seats,
-            })
+            rows_out.append(
+                {
+                    "marketing_carrier": marketing_carrier,
+                    "marketing_flight": marketing_flight,
+                    "operating_carrier": operating_carrier,
+                    "depart_time": times[0] if times else None,
+                    "d_seats": d_seats,
+                }
+            )
         return rows_out
 
     def _fetch_and_parse(
@@ -600,9 +582,7 @@ class ExpertFlyerScraper:
             )
 
         # Parse the results
-        return self._parse_results_table(
-            page, origin, dest, date, carrier, booking_class
-        )
+        return self._parse_results_table(page, origin, dest, date, carrier, booking_class)
 
     def _parse_results_table(
         self,
@@ -644,15 +624,14 @@ class ExpertFlyerScraper:
                     stops = int(stops_match.group(1))
 
                 # Extract departure/arrival times
-                times = re.findall(
-                    r"(\d{2}/\d{2}/\d{2}\s+\d{1,2}:\d{2}\s+[AP]M)", text
-                )
+                times = re.findall(r"(\d{2}/\d{2}/\d{2}\s+\d{1,2}:\d{2}\s+[AP]M)", text)
 
                 # Extract airports (3-letter codes in the row)
                 airports = re.findall(r"\b([A-Z]{3})\b", text)
                 # Filter to likely IATA codes (exclude common non-airport 3-letter combos)
                 iata_airports = [
-                    a for a in airports
+                    a
+                    for a in airports
                     if a not in ("Daily", "Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat")
                 ]
 
@@ -662,18 +641,20 @@ class ExpertFlyerScraper:
                 if ac_match:
                     aircraft = ac_match.group(1)
 
-                flights.append(FlightAvailability(
-                    carrier=flight_carrier or carrier or None,
-                    flight_number=flight_num,
-                    origin=iata_airports[0] if len(iata_airports) > 0 else origin,
-                    destination=iata_airports[1] if len(iata_airports) > 1 else dest,
-                    depart_time=times[0] if len(times) > 0 else None,
-                    arrive_time=times[1] if len(times) > 1 else None,
-                    aircraft=aircraft,
-                    seats=seats,
-                    booking_class=booking_class,
-                    stops=stops,
-                ))
+                flights.append(
+                    FlightAvailability(
+                        carrier=flight_carrier or carrier or None,
+                        flight_number=flight_num,
+                        origin=iata_airports[0] if len(iata_airports) > 0 else origin,
+                        destination=iata_airports[1] if len(iata_airports) > 1 else dest,
+                        depart_time=times[0] if len(times) > 0 else None,
+                        arrive_time=times[1] if len(times) > 1 else None,
+                        aircraft=aircraft,
+                        seats=seats,
+                        booking_class=booking_class,
+                        stops=stops,
+                    )
+                )
 
         except Exception as exc:
             logger.warning("Per-row extraction failed, falling back to body text: %s", exc)
@@ -755,13 +736,9 @@ class ExpertFlyerScraper:
         try:
             rows = page.query_selector_all("tr.table-custom-hover-group")
             if rows:
-                text = rows[0].evaluate(
-                    "el => (el.innerText || '').substring(0, 100)"
-                )
+                text = rows[0].evaluate("el => (el.innerText || '').substring(0, 100)")
                 if carrier:
-                    match = re.search(
-                        rf"\b{re.escape(carrier)}\s*(\d{{1,4}})\b", text
-                    )
+                    match = re.search(rf"\b{re.escape(carrier)}\s*(\d{{1,4}})\b", text)
                     if match:
                         return f"{carrier}{match.group(1)}"
                 match = re.search(r"\b([A-Z]{2})\s*(\d{1,4})\b", text)
@@ -772,9 +749,7 @@ class ExpertFlyerScraper:
         return None
 
 
-def parse_availability_html(
-    html: str, booking_class: str = "D"
-) -> list[dict]:
+def parse_availability_html(html: str, booking_class: str = "D") -> list[dict]:
     """Parse ExpertFlyer results HTML for availability data.
 
     Standalone parser for testing with HTML fixtures.
@@ -807,22 +782,16 @@ def parse_availability_html(
             carrier_match = re.search(r"\b([A-Z]{2})\b", row_text)
             flight_match = re.search(r"\b([A-Z]{2})\s+(\d{1,4})\b", row_text)
 
-            airports = re.findall(
-                r'cursor-pointer text-sky-600[^>]*>([A-Z]{3})<', row_html
-            )
+            airports = re.findall(r"cursor-pointer text-sky-600[^>]*>([A-Z]{3})<", row_html)
 
-            times = re.findall(
-                r"(\d{2}/\d{2}/\d{2}\s+\d{1,2}:\d{2}\s+[AP]M)", row_text
-            )
+            times = re.findall(r"(\d{2}/\d{2}/\d{2}\s+\d{1,2}:\d{2}\s+[AP]M)", row_text)
 
             aircraft_match = re.search(r"\b(\d{2}[A-Z0-9]|[A-Z]\d{2})\b", row_text)
 
             result = {
                 "carrier": carrier_match.group(1) if carrier_match else None,
                 "flight_number": (
-                    f"{flight_match.group(1)}{flight_match.group(2)}"
-                    if flight_match
-                    else None
+                    f"{flight_match.group(1)}{flight_match.group(2)}" if flight_match else None
                 ),
                 "origin": airports[0] if len(airports) > 0 else None,
                 "destination": airports[1] if len(airports) > 1 else None,

@@ -55,8 +55,25 @@ class TestMiddleEastCountries:
         """IATA First Schedule "Within Middle East": Bahrain, Egypt, Iran, Iraq,
         Israel, Jordan, Kuwait, Lebanon, Oman, Palestinian Territories, Qatar,
         Saudi Arabia, South Sudan, Sudan, Syria, UAE, Yemen."""
-        iata = {"BH", "EG", "IR", "IQ", "IL", "JO", "KW", "LB", "OM", "PS", "QA",
-                "SA", "SS", "SD", "SY", "AE", "YE"}
+        iata = {
+            "BH",
+            "EG",
+            "IR",
+            "IQ",
+            "IL",
+            "JO",
+            "KW",
+            "LB",
+            "OM",
+            "PS",
+            "QA",
+            "SA",
+            "SS",
+            "SD",
+            "SY",
+            "AE",
+            "YE",
+        }
         assert MIDDLE_EAST_COUNTRIES == iata | {"LY"}
 
     def test_does_not_contain_turkey(self):

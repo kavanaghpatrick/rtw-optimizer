@@ -24,9 +24,13 @@ ProgressCallback = Callable[[int, int, dict, Optional[SegmentAvailability]], Non
 class AvailabilityChecker:
     """Checks flight availability for candidate itinerary segments."""
 
-    def __init__(self, cache: Optional[ScrapeCache] = None, cabin: str = "business",
-                 max_stops: Optional[int] = None,
-                 backend: SearchBackend = SearchBackend.AUTO):
+    def __init__(
+        self,
+        cache: Optional[ScrapeCache] = None,
+        cabin: str = "business",
+        max_stops: Optional[int] = None,
+        backend: SearchBackend = SearchBackend.AUTO,
+    ):
         self._cache = cache or ScrapeCache()
         self._cabin = cabin
         self._max_stops = max_stops
@@ -119,14 +123,18 @@ class AvailabilityChecker:
                 flight_number=result.flight_number,
                 duration_minutes=result.duration_minutes,
             )
-            self._cache.set(cache_key, {
-                "status": avail.status.value,
-                "price_usd": avail.price_usd,
-                "carrier": avail.carrier,
-                "source": avail.source,
-                "flight_number": avail.flight_number,
-                "duration_minutes": avail.duration_minutes,
-            }, ttl_hours=6)
+            self._cache.set(
+                cache_key,
+                {
+                    "status": avail.status.value,
+                    "price_usd": avail.price_usd,
+                    "carrier": avail.carrier,
+                    "source": avail.source,
+                    "flight_number": avail.flight_number,
+                    "duration_minutes": avail.duration_minutes,
+                },
+                ttl_hours=6,
+            )
             return avail
 
         return SegmentAvailability(status=AvailabilityStatus.UNKNOWN, date=seg_date)
@@ -162,6 +170,7 @@ class AvailabilityChecker:
         """Build cascade function list for AUTO mode."""
         fns = []
         from rtw.scraper.serpapi_flights import serpapi_available
+
         if serpapi_available():
             fns.append(("serpapi", self._try_serpapi))
         fns.append(("fast-flights", self._try_fast_flights))
@@ -170,19 +179,29 @@ class AvailabilityChecker:
 
     def _try_serpapi(self, from_apt, to_apt, seg_date, cabin):
         from rtw.scraper.serpapi_flights import search_serpapi
+
         return search_serpapi(
-            origin=from_apt, dest=to_apt, date=seg_date,
-            cabin=cabin, max_stops=self._max_stops,
+            origin=from_apt,
+            dest=to_apt,
+            date=seg_date,
+            cabin=cabin,
+            max_stops=self._max_stops,
         )
 
     def _try_fast_flights(self, from_apt, to_apt, seg_date, cabin):
         from rtw.scraper.google_flights import search_fast_flights
+
         return search_fast_flights(from_apt, to_apt, seg_date, cabin)
 
     def _try_playwright(self, from_apt, to_apt, seg_date, cabin):
         from rtw.scraper.google_flights import search_playwright_sync
+
         return search_playwright_sync(
-            from_apt, to_apt, seg_date, cabin, max_stops=self._max_stops,
+            from_apt,
+            to_apt,
+            seg_date,
+            cabin,
+            max_stops=self._max_stops,
         )
 
     def _assign_dates(

@@ -33,9 +33,7 @@ class UnknownContinentRule:
 
         results = []
         for airport, seg_indices in unknown.items():
-            where = ", ".join(
-                "ticket origin" if i < 0 else f"segment {i + 1}" for i in seg_indices
-            )
+            where = ", ".join("ticket origin" if i < 0 else f"segment {i + 1}" for i in seg_indices)
             results.append(
                 RuleResult(
                     rule_id=self.rule_id,

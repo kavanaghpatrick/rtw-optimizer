@@ -134,9 +134,7 @@ class TestPerSegmentBookingClass:
         est = calc.calculate(itin)[0]
         assert est.rate == 15
         # and it is genuinely lower than the D-rate result
-        d_est = calc.calculate(
-            _make_itinerary([{"from": "HND", "to": "SIN", "carrier": "JL"}])
-        )[0]
+        d_est = calc.calculate(_make_itinerary([{"from": "HND", "to": "SIN", "carrier": "JL"}]))[0]
         assert est.estimated_ntp < d_est.estimated_ntp
 
     def test_mixed_classes_per_segment(self, calc):
@@ -160,7 +158,9 @@ class TestTicketCabinClass:
         """Regression: LONE4 QR LHR-DOH earned 50% (1,629 NTP); L is 7% (~228)."""
         itin = _make_itinerary(
             [{"from": "LHR", "to": "DOH", "carrier": "QR"}],
-            origin="LHR", ticket_type="LONE4", cabin="economy",
+            origin="LHR",
+            ticket_type="LONE4",
+            cabin="economy",
         )
         est = calc.calculate(itin)[0]
         assert est.rate == 7
@@ -170,7 +170,9 @@ class TestTicketCabinClass:
         """AONE4 QR earns at A (40%), not D (50%)."""
         itin = _make_itinerary(
             [{"from": "LHR", "to": "DOH", "carrier": "QR"}],
-            origin="LHR", ticket_type="AONE4", cabin="first",
+            origin="LHR",
+            ticket_type="AONE4",
+            cabin="first",
         )
         est = calc.calculate(itin)[0]
         assert est.rate == 40
@@ -185,7 +187,9 @@ class TestTicketCabinClass:
         exactly, rather than an estimate from a non-existent A booking."""
         itin = _make_itinerary(
             [{"from": "NAN", "to": "SFO", "carrier": "FJ"}],
-            origin="LHR", ticket_type="AONE4", cabin="first",
+            origin="LHR",
+            ticket_type="AONE4",
+            cabin="first",
         )
         est = calc.calculate(itin)[0]
         assert est.rate == 25
@@ -196,14 +200,18 @@ class TestTicketCabinClass:
         """WY First (A) earns 25%, double its flat 12.5% business rate."""
         itin = _make_itinerary(
             [{"from": "MCT", "to": "LHR", "carrier": "WY"}],
-            origin="LHR", ticket_type="AONE4", cabin="first",
+            origin="LHR",
+            ticket_type="AONE4",
+            cabin="first",
         )
         assert calc.calculate(itin)[0].rate == 25
 
     def test_segment_class_beats_ticket_cabin(self, calc):
         itin = _make_itinerary(
             [{"from": "LHR", "to": "DOH", "carrier": "QR", "booking_class": "B"}],
-            origin="LHR", ticket_type="LONE4", cabin="economy",
+            origin="LHR",
+            ticket_type="LONE4",
+            cabin="economy",
         )
         assert calc.calculate(itin)[0].rate == 15
 
@@ -211,7 +219,9 @@ class TestTicketCabinClass:
         """Rule 3015 0 / 18(a): with no cabin line, LONE4 is economy and books L."""
         itin = _make_itinerary(
             [{"from": "LHR", "to": "DOH", "carrier": "QR"}],
-            origin="LHR", ticket_type="LONE4", cabin=None,
+            origin="LHR",
+            ticket_type="LONE4",
+            cabin=None,
         )
         assert itin.ticket.cabin.value == "economy"
         assert calc.calculate(itin)[0].rate == 7
@@ -225,7 +235,9 @@ class TestIONE3:
         """QR I earns 25% of miles; the DONE3 class D would earn 50%."""
         itin = _make_itinerary(
             [{"from": "DEL", "to": "DOH", "carrier": "QR"}],
-            origin="DEL", ticket_type="IONE3", cabin=None,
+            origin="DEL",
+            ticket_type="IONE3",
+            cabin=None,
         )
         est = calc.calculate(itin)[0]
         assert itin.ticket.cabin.value == "business"
@@ -236,14 +248,17 @@ class TestIONE3:
         """5(b): AY domestic flights book Y on IONE3 (15% on AY)."""
         itin = _make_itinerary(
             [{"from": "HEL", "to": "OUL", "carrier": "AY"}],
-            origin="HEL", ticket_type="IONE3", cabin="business",
+            origin="HEL",
+            ticket_type="IONE3",
+            cabin="business",
         )
         assert calc.calculate(itin)[0].rate == 15
 
     def test_ione3_ay_international_books_i(self, calc):
         itin = _make_itinerary(
             [{"from": "HEL", "to": "LHR", "carrier": "AY"}],
-            origin="HEL", ticket_type="IONE3",
+            origin="HEL",
+            ticket_type="IONE3",
         )
         assert calc.calculate(itin)[0].rate == 25
 
@@ -251,7 +266,8 @@ class TestIONE3:
         """Spend-based BA earning treats IONE3 as business (Club World bonus)."""
         itin = _make_itinerary(
             [{"from": "LHR", "to": "JFK", "carrier": "BA"}],
-            origin="LHR", ticket_type="IONE3",
+            origin="LHR",
+            ticket_type="IONE3",
         )
         assert "+500 BA Club World bonus" in calc.calculate(itin, total_fare_usd=5000)[0].notes
 
@@ -262,7 +278,9 @@ class TestSpendBased:
     def _ba(self, calc, to, ticket_type="DONE4", cabin="business", **seg):
         itin = _make_itinerary(
             [{"from": "LHR", "to": to, "carrier": "BA", **seg}],
-            origin="LHR", ticket_type=ticket_type, cabin=cabin,
+            origin="LHR",
+            ticket_type=ticket_type,
+            cabin=cabin,
         )
         return calc.calculate(itin, total_fare_usd=5000)[0]
 
@@ -289,10 +307,13 @@ class TestSpendBased:
     def test_first_bonuses(self, calc):
         """Long-haul First earns the First bonus; BA terms treat short-haul First
         as Club Europe."""
-        assert "+650 BA First bonus" in self._ba(
-            calc, "JFK", ticket_type="AONE4", cabin="first").notes
-        assert "+175 BA Club Europe bonus" in self._ba(
-            calc, "MAD", ticket_type="AONE4", cabin="first").notes
+        assert (
+            "+650 BA First bonus" in self._ba(calc, "JFK", ticket_type="AONE4", cabin="first").notes
+        )
+        assert (
+            "+175 BA Club Europe bonus"
+            in self._ba(calc, "MAD", ticket_type="AONE4", cabin="first").notes
+        )
 
     def test_lon_amm_listed_short_haul(self, calc):
         """LON-AMM is on BA's short-haul route list despite >2,000 miles."""
@@ -306,8 +327,10 @@ class TestSpendBased:
 
     def test_no_bonus_on_aa_or_ib(self, calc):
         itin = _make_itinerary(
-            [{"from": "MAD", "to": "LHR", "carrier": "IB"},
-             {"from": "LHR", "to": "JFK", "carrier": "AA"}],
+            [
+                {"from": "MAD", "to": "LHR", "carrier": "IB"},
+                {"from": "LHR", "to": "JFK", "carrier": "AA"},
+            ],
             origin="MAD",
         )
         for est in calc.calculate(itin, total_fare_usd=5000):
@@ -391,9 +414,15 @@ class TestRateDisplay:
         from rtw.output import get_formatter
 
         est = NTPEstimate(
-            segment_index=0, route="HKG-LHR", carrier="CX", distance_miles=5984,
-            method=NTPMethod.DISTANCE, rate=25, estimated_ntp=1496,
-            confidence="calculated", notes="",
+            segment_index=0,
+            route="HKG-LHR",
+            carrier="CX",
+            distance_miles=5984,
+            method=NTPMethod.DISTANCE,
+            rate=25,
+            estimated_ntp=1496,
+            confidence="calculated",
+            notes="",
         )
         out = get_formatter("plain").format_ntp([est])
         assert "25%" in out
@@ -405,9 +434,15 @@ class TestRateDisplay:
         from rtw.output import get_formatter
 
         est = NTPEstimate(
-            segment_index=0, route="MCT-LHR", carrier="WY", distance_miles=3260,
-            method=NTPMethod.DISTANCE, rate=12.5, estimated_ntp=408,
-            confidence="calculated", notes="",
+            segment_index=0,
+            route="MCT-LHR",
+            carrier="WY",
+            distance_miles=3260,
+            method=NTPMethod.DISTANCE,
+            rate=12.5,
+            estimated_ntp=408,
+            confidence="calculated",
+            notes="",
         )
         out = get_formatter("plain").format_ntp([est])
         assert "12.5%" in out
@@ -620,7 +655,6 @@ class TestDefaultFare:
         # Distance-based segments do not need the fare and are still calculated
         assert results[1].method == NTPMethod.DISTANCE
         assert results[1].estimated_ntp > 0
-
 
 
 class TestJetstarOperated:

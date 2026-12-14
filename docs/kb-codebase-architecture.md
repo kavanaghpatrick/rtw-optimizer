@@ -2,7 +2,7 @@
 
 ## Overview
 
-RTW Optimizer is a Python 3.11+ CLI tool for planning, validating, costing, and booking oneworld Explorer round-the-world airline tickets under Rule 3015 (the oneworld Explorer filing dated 27 FEB 2026, in `docs/first-party/`, mapped clause by clause in `rtw/data/rule3015_2026.yaml`). It comprises about 17,000 lines of application code across 62 Python modules, with about 22,000 lines of tests (2,199 test cases).
+RTW Optimizer is a Python 3.11+ CLI tool for planning, validating, costing, and booking oneworld Explorer round-the-world airline tickets under Rule 3015 (the oneworld Explorer filing dated 27 FEB 2026, in `docs/first-party/`, mapped clause by clause in `rtw/data/rule3015_2026.yaml`). It comprises about 17,000 lines of application code across about 60 Python modules, with about 22,000 lines of tests (about 2,200 test cases).
 
 The system progresses through a pipeline: **parse YAML itinerary -> validate against fare rules -> estimate cost -> calculate loyalty points -> analyze value -> generate booking script -> verify seat availability**.
 
@@ -18,7 +18,7 @@ The system progresses through a pipeline: **parse YAML itinerary -> validate aga
                                       |
                            +----------v----------+
                            |      rtw/cli.py      |
-                           |  Typer app (3,187L)   |
+                           |  Typer app            |
                            |  15 commands + 6 sub  |
                            +----------+----------+
                                       |
@@ -42,7 +42,6 @@ The system progresses through a pipeline: **parse YAML itinerary -> validate aga
         |  (.py)       |              |   (.py)       |   +-----v------+
         +--------------+              | (airportsdata)|   |  verify/   |
                |                      +---------------+   |  verifier  |
-               |                                          |  session   |
         +------v------+                                   |  state     |
         |  data/      |                                   |  models    |
         | YAML + DB   |                                   +-----+------+
@@ -124,24 +123,23 @@ The core pipeline processes a YAML itinerary through six stages. Each stage is i
 
 | Module | Depends On | Depended On By |
 |--------|-----------|----------------|
-| `models.py` (485L) | pydantic | Everything |
-| `airports.py` (52L) | airportsdata | continents, distance, cost |
-| `continents.py` (331L) | airports, models, data/continents.yaml, data/same_cities.yaml | validator, rules, carriers, search |
-| `distance.py` (31L) | airports, haversine | ntp, value |
-| `carriers.py` (271L) | models, data/carriers.yaml | rules, booking, ntp, verify |
-| `codeshare.py` (304L) | carriers, data/ntp_rates.yaml | ntp, cli (codeshare) |
-| `through_flights.py` (47L) | data/through_flights.yaml | (reference only: no module imports it; the validator reads each segment's `via`) |
+| `models.py` | pydantic | Everything |
+| `airports.py` | airportsdata | continents, distance, cost |
+| `continents.py` | airports, models, data/continents.yaml, data/same_cities.yaml | validator, rules, carriers, search |
+| `distance.py` | airports, haversine | ntp, value |
+| `carriers.py` | models, data/carriers.yaml | rules, booking, ntp, verify |
+| `codeshare.py` | carriers, data/ntp_rates.yaml | ntp, cli (codeshare) |
 
 ### Analysis Modules
 
 | Module | Depends On | Depended On By |
 |--------|-----------|----------------|
-| `validator.py` (465L) | models, continents, rules/* | cli, search, area |
-| `cost.py` (393L) | models, airports, data/fares.db, data/{fares,surcharges,carriers}.yaml | cli, ntp |
-| `ntp.py` (438L) | models, distance, cost, carriers, codeshare, data/ntp_rates.yaml | cli |
-| `value.py` (87L) | models, distance | cli |
-| `booking.py` (618L) | models, carriers, data/{carriers,same_cities}.yaml | cli |
-| `kb.py` (1,211L) | data/knowledge.db (SQLite + FTS5) | cli |
+| `validator.py` | models, continents, rules/* | cli, search, area |
+| `cost.py` | models, airports, data/fares.db, data/{fares,surcharges,carriers}.yaml | cli, ntp |
+| `ntp.py` | models, distance, cost, carriers, codeshare, data/ntp_rates.yaml | cli |
+| `value.py` | models, distance | cli |
+| `booking.py` | models, carriers, data/{carriers,same_cities}.yaml | cli |
+| `kb.py` | data/knowledge.db (SQLite + FTS5) | cli |
 
 ### Rules Engine (13 files: 11 rule modules, `base.py`, `origin.py`; 31 registered rules)
 
@@ -167,34 +165,33 @@ Every rule cites the paragraph of the 27 FEB 2026 filing it enforces; two practi
 
 | File | Purpose |
 |------|---------|
-| `models.py` (155L) | SearchQuery, CandidateItinerary, ScoredCandidate, SearchResult |
-| `query.py` (115L) | Parse/validate search query (cities, origin, dates, type; cabin follows the fare) |
-| `generator.py` (409L) | TC-ordered permutation with hub connections, both directions; keeps only candidates the Validator passes |
-| `scorer.py` (132L) | Multi-metric scoring: availability (0-100), quality (0-100), cost (0-100) |
-| `hubs.py` (109L) | Pre-computed hub connection table between tariff conferences |
-| `availability.py` (209L) | Async ExpertFlyer availability check for top-N candidates |
-| `exporter.py` (106L) | Export ScoredCandidate to YAML itinerary format |
-| `fare_comparison.py` (83L) | Compare fares across origin cities |
+| `models.py` | SearchQuery, CandidateItinerary, ScoredCandidate, SearchResult |
+| `query.py` | Parse/validate search query (cities, origin, dates, type; cabin follows the fare) |
+| `generator.py` | TC-ordered permutation with hub connections, both directions; keeps only candidates the Validator passes |
+| `scorer.py` | Multi-metric scoring: availability (0-100), quality (0-100), cost (0-100) |
+| `hubs.py` | Pre-computed hub connection table between tariff conferences |
+| `availability.py` | Async ExpertFlyer availability check for top-N candidates |
+| `exporter.py` | Export ScoredCandidate to YAML itinerary format |
+| `fare_comparison.py` | Compare fares across origin cities |
 
-### Verification Pipeline (`rtw/verify/`, 4 files)
+### Verification Pipeline (`rtw/verify/`, 3 files)
 
 | File | Purpose |
 |------|---------|
-| `models.py` (284L) | DClassResult, DClassStatus, SegmentVerification (with 5(b) `fallback`), VerifyResult, VerifyOption |
-| `verifier.py` (413L) | Orchestrator: scraper, cache, progress; scans the lower classes Rule 3015 5(b) allows when the fare's class is sold out; practice note on married segments (Amadeus source) |
-| `session.py` (149L) | Playwright storage_state session persistence (~/.rtw/expertflyer_session.json) |
-| `state.py` (78L) | Persistent verification state for incremental re-checks |
+| `models.py` | DClassResult, DClassStatus, SegmentVerification (with 5(b) `fallback`), VerifyResult, VerifyOption |
+| `verifier.py` | Orchestrator: scraper, cache, progress; scans the lower classes Rule 3015 5(b) allows when the fare's class is sold out; practice note on married segments (Amadeus source) |
+| `state.py` | Persistent verification state for incremental re-checks |
 
 ### Scraper Subsystem (`rtw/scraper/`, 6 files)
 
 | File | Purpose |
 |------|---------|
-| `__init__.py` (83L) | BrowserManager: async Playwright lifecycle (Chromium launch/teardown) |
-| `expertflyer.py` (813L) | ExpertFlyer scraper: login via keyring, direct URL construction, HTML table parsing, retry/rate-limiting |
-| `google_flights.py` (569L) | Google Flights search with three backends: fast-flights, Playwright, SerpAPI |
-| `serpapi_flights.py` (371L) | SerpAPI Google Flights client (prices, nonstop checks) |
-| `batch.py` (227L) | Async batch operations with graceful failure handling |
-| `cache.py` (97L) | JSON file cache at ~/.rtw/cache/ with TTL expiry |
+| `__init__.py` | Package entry point; re-exports `ScrapeCache` |
+| `expertflyer.py` | ExpertFlyer scraper: login via keyring, direct URL construction, HTML table parsing, retry/rate-limiting |
+| `google_flights.py` | Google Flights search with three backends: fast-flights, Playwright, SerpAPI |
+| `serpapi_flights.py` | SerpAPI Google Flights client (prices, nonstop checks) |
+| `batch.py` | Async batch operations with graceful failure handling |
+| `cache.py` | JSON file cache at ~/.rtw/cache/ with TTL expiry |
 
 ### Nonstop Checker (`rtw/nonstop/`, 2 files)
 
@@ -207,7 +204,7 @@ Every rule cites the paragraph of the 27 FEB 2026 filing it enforces; two practi
 
 | File | Purpose |
 |------|---------|
-| `__init__.py` (67L) | Formatter protocol + get_formatter() factory |
+| `__init__.py` | Formatter protocol + get_formatter() factory |
 | `rich_formatter.py` | Colored Rich tables/panels for terminal display |
 | `plain_formatter.py` | Plain text (no ANSI) for piping/CI |
 | `json_formatter.py` | JSON output for machine consumption (jq-friendly) |
@@ -221,26 +218,26 @@ Every rule cites the paragraph of the 27 FEB 2026 filing it enforces; two practi
 
 | Library | Purpose | Used By |
 |---------|---------|---------|
-| `typer[all]` (>=0.12) | CLI framework with Rich integration | cli.py |
+| `typer` (>=0.12) | CLI framework with Rich integration | cli.py |
 | `rich` (>=13.0) | Terminal tables, panels, progress bars, colors | output/, cli.py, airports.py |
 | `pydantic` (>=2.0) | Data models with validation | models.py, booking.py, verify/models.py |
 | `pyyaml` (>=6.0) | YAML itinerary + reference data parsing | Every data-loading module |
 | `haversine` (>=2.8) | Great-circle distance calculation | distance.py |
 | `airportsdata` (>=20240101) | IATA airport database (lat/lon, country, city) | airports.py (shared singleton) |
-| `playwright` (>=1.40) | Browser automation for ExpertFlyer | scraper/expertflyer.py, scraper/__init__.py, verify/session.py |
+| `playwright` (>=1.40) | Browser automation for ExpertFlyer | scraper/expertflyer.py, scraper/google_flights.py |
 | `keyring` (>=25.0) | OS keychain credential storage | scraper/expertflyer.py (ExpertFlyer login) |
 | `requests` (>=2.28) | HTTP client | scraper/serpapi_flights.py |
 | `fast-flights` (>=2.2) | Google Flights price scraping | scraper/google_flights.py |
 | `sqlite3` (stdlib) | Knowledge base FTS5 queries | kb.py |
 
-### Development
+### Development (uv dependency group `dev`, installed by `uv sync`)
 
 | Library | Purpose |
 |---------|---------|
 | `pytest` (>=8.0) | Test runner |
 | `pytest-asyncio` (>=0.23) | Async test support for scraper tests |
 | `hypothesis` (>=6.100) | Property-based / fuzz testing |
-| `pytest-recording` (>=0.13) | VCR-style HTTP recording |
+| `pytest-recording` (>=0.13) | VCR-style HTTP recording (installed; no test uses it yet) |
 | `ruff` (>=0.5) | Linting and formatting |
 
 ### Build
@@ -266,7 +263,6 @@ Every rule cites the paragraph of the 27 FEB 2026 filing it enforces; two practi
 | Path | Purpose | TTL |
 |------|---------|-----|
 | `~/.rtw/cache/*.json` | Scrape result cache (prices, availability) | 24 hours |
-| `~/.rtw/expertflyer_session.json` | Playwright storage_state (cookies/localStorage) | 24 hours |
 | `~/.rtw/last_search.json` | Most recent search results for quick recall | Until overwritten |
 
 ### Reference Data (`rtw/data/`)
@@ -283,7 +279,7 @@ All YAML files are loaded at module import time and cached in module-level globa
 | `surcharges.yaml` | Per-carrier YQ surcharge rates and plating comparison data | cost |
 | `ntp_rates.yaml` | NTP earning rates: distance % per carrier, revenue carrier list, BA bonus | ntp |
 | `hubs.yaml` | Inter-TC hub connection table for route generation | search/hubs |
-| `through_flights.yaml` | Known through-flights with cross-continent impact (reference) | through_flights |
+| `through_flights.yaml` | Known through-flights with cross-continent impact (reference) | none (reference only; users copy `via` values from it) |
 | `knowledge.db` | SQLite FTS5 database built from `docs/kb-*.md` by `scripts/ingest_kb.py`: articles, sections, findings, questions | kb |
 | `fares.db` | Filed fares, the single source of base fares (built by `scripts/build_fares_db.py`) | cost (FareSource), ntp |
 | `templates/` | YAML itinerary templates (done4-eastbound, done5-eastbound) | cli (new command) |
@@ -292,7 +288,7 @@ All YAML files are loaded at module import time and cached in module-level globa
 
 ## CLI Command Structure
 
-The CLI (`rtw/cli.py`, 3,187 lines) is organized as a main Typer app with 15 commands and six sub-apps:
+The CLI (`rtw/cli.py`) is organized as a main Typer app with 15 commands and six sub-apps:
 
 ```
 rtw (main app)
@@ -345,7 +341,7 @@ Output format auto-detection: JSON if `--json`, plain if `--plain` or stdout is 
 
 ## Slash Commands / Skills Ecosystem
 
-The project integrates with Claude Code through custom slash commands in `.claude/commands/`, listed in `CLAUDE.md`. `commands/` holds identical copies for the plugin manifest (`plugin.json`); edit `.claude/commands/` and copy the files across. These are AI-assisted workflows that orchestrate multiple CLI commands.
+The project integrates with Claude Code through custom slash commands in `.claude/commands/`, listed in `CLAUDE.md`. These are AI-assisted workflows that orchestrate multiple CLI commands.
 
 ### Domain Workflows (interactive, multi-step)
 
@@ -392,8 +388,8 @@ Tests are organized to mirror source modules, with specialized directories for p
 ```
 tests/
   conftest.py                  # Shared fixtures (itineraries, mocked services)
-  conformance/                 # Rule 3015 quality gate: 91 clause cases + traceability checks
-  fixtures/                    # 45 YAML itineraries + 1 HTML fixture
+  conformance/                 # Rule 3015 quality gate: 95 clause cases + traceability checks
+  fixtures/                    # YAML itineraries + 1 captured ExpertFlyer HTML page
     minimal_valid.yaml
     flyertalk_*.yaml           # Real-world FlyerTalk examples
     challenge_*.yaml           # Edge-case stress tests
@@ -416,10 +412,7 @@ tests/
   test_cli_verify.py           # Verify command tests
   test_cli_scan_dates.py       # Scan-dates command tests
   test_integration.py          # Cross-module integration
-  test_smoke.py                # Quick sanity checks
   test_fuzz.py                 # Hypothesis property-based tests
-  test_fare_comparison.py      # Fare comparison tests
-  test_verify_models.py        # Verify model tests
   test_search/                 # Search pipeline tests
   test_scraper/                # Scraper tests
   test_nonstop/                # Nonstop checker tests
@@ -465,9 +458,9 @@ YAML reference data is loaded at module import time into module-level globals. T
 - Subsequent accesses are dict lookups
 - No reload mechanism (restart for data changes)
 
-### Browser Automation (Async Context Manager)
+### Browser Automation
 
-`BrowserManager` wraps Playwright's async lifecycle. The `ExpertFlyerScraper` builds results URLs directly (no form filling), parses HTML tables, logs in with keyring credentials, and rate-limits with retries.
+The `ExpertFlyerScraper` builds results URLs directly (no form filling), parses HTML tables, logs in with keyring credentials, and rate-limits with retries.
 
 ### Search Pipeline (Generate-Score-Filter)
 
@@ -484,11 +477,7 @@ Utility and debugging scripts, not part of the main package:
 | `build_fares_db.py` | Build SQLite fare database from Excel source |
 | `ingest_kb.py` | Ingest research articles into knowledge.db |
 | `ft_scrape.py` | FlyerTalk thread scraper |
-| `ef_debug_page.py` | Debug ExpertFlyer page rendering |
-| `ef_test_search.py` | Test ExpertFlyer search functionality |
-| `explore_ef_pages.py` | Explore ExpertFlyer page structure |
-| `explore_expertflyer.py` | ExpertFlyer discovery/research |
-| `validate_harness.py` | Validation test harness |
+| `ef_debug_page.py` | Capture an ExpertFlyer results page and check the scraper's selectors after a site change |
 
 ---
 

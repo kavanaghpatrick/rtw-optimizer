@@ -66,7 +66,10 @@ class TestPermittedPairs:
     def test_different_country_violation(self):
         """LHR->CDG: UK/France is not on the 4(c) list."""
         results = _check(
-            [{"from": "LHR", "to": "JFK", "carrier": "BA"}, {"from": "JFK", "to": "CDG", "carrier": "AA"}],
+            [
+                {"from": "LHR", "to": "JFK", "carrier": "BA"},
+                {"from": "JFK", "to": "CDG", "carrier": "AA"},
+            ],
             "LHR",
         )
         violations = _violations(results)
@@ -87,14 +90,20 @@ class TestPermittedPairs:
     )
     def test_unlisted_pairs_fail(self, origin, end):
         results = _check(
-            [{"from": origin, "to": "LHR", "carrier": "BA"}, {"from": "LHR", "to": end, "carrier": "BA"}],
+            [
+                {"from": origin, "to": "LHR", "carrier": "BA"},
+                {"from": "LHR", "to": end, "carrier": "BA"},
+            ],
             origin,
         )
         assert len(_violations(results)) == 1
 
     def test_unknown_airport_is_not_permitted(self):
         results = _check(
-            [{"from": "LHR", "to": "JFK", "carrier": "BA"}, {"from": "JFK", "to": "ZZZ", "carrier": "BA"}],
+            [
+                {"from": "LHR", "to": "JFK", "carrier": "BA"},
+                {"from": "JFK", "to": "ZZZ", "carrier": "BA"},
+            ],
             "LHR",
         )
         assert len(_violations(results)) == 1
@@ -103,7 +112,10 @@ class TestPermittedPairs:
 class TestReturnToOrigin:
     def test_exact_return(self):
         results = _check(
-            [{"from": "LHR", "to": "JFK", "carrier": "BA"}, {"from": "JFK", "to": "LHR", "carrier": "BA"}],
+            [
+                {"from": "LHR", "to": "JFK", "carrier": "BA"},
+                {"from": "JFK", "to": "LHR", "carrier": "BA"},
+            ],
             "LHR",
         )
         assert all(r.passed for r in results)
@@ -112,7 +124,10 @@ class TestReturnToOrigin:
     def test_same_city_return(self):
         """Out of LHR, back into LGW: the same point (London)."""
         results = _check(
-            [{"from": "LHR", "to": "JFK", "carrier": "BA"}, {"from": "JFK", "to": "LGW", "carrier": "BA"}],
+            [
+                {"from": "LHR", "to": "JFK", "carrier": "BA"},
+                {"from": "JFK", "to": "LGW", "carrier": "BA"},
+            ],
             "LHR",
         )
         assert all(r.passed for r in results)

@@ -11,7 +11,7 @@ Sources:
 import yaml
 from pathlib import Path
 
-from rtw.models import Continent, Itinerary, Severity
+from rtw.models import Continent, Itinerary
 from rtw.validator import Validator, build_context
 
 FIXTURES_DIR = Path(__file__).parent / "fixtures"
@@ -32,8 +32,7 @@ class TestBUDWestbound:
         itin = _load(self.FIXTURE)
         report = Validator().validate(itin)
         assert report.passed, (
-            f"BUD routing should pass but got violations: "
-            f"{[v.message for v in report.violations]}"
+            f"BUD routing should pass but got violations: {[v.message for v in report.violations]}"
         )
 
     def test_16_segments(self):
@@ -189,6 +188,7 @@ class TestHNDFirstClass:
         # LHR(TC2)->HKG(TC3): TC2->TC3
         assert len(ctx.tc_sequence) == 4
         from rtw.models import TariffConference as TC
+
         assert ctx.tc_sequence == [TC.TC3, TC.TC1, TC.TC2, TC.TC3]
 
 
@@ -202,8 +202,7 @@ class TestLHREastbound:
         itin = _load(self.FIXTURE)
         report = Validator().validate(itin)
         assert report.passed, (
-            f"LHR routing should pass but got violations: "
-            f"{[v.message for v in report.violations]}"
+            f"LHR routing should pass but got violations: {[v.message for v in report.violations]}"
         )
 
     def test_4_continents_visited(self):
@@ -234,6 +233,7 @@ class TestLHREastbound:
         itin = _load(self.FIXTURE)
         ctx = build_context(itin)
         from rtw.models import TariffConference as TC
+
         assert ctx.tc_sequence == [TC.TC2, TC.TC3, TC.TC1, TC.TC2]
 
 
@@ -247,8 +247,7 @@ class TestOSLEastbound:
         itin = _load(self.FIXTURE)
         report = Validator().validate(itin)
         assert report.passed, (
-            f"OSL routing should pass but got violations: "
-            f"{[v.message for v in report.violations]}"
+            f"OSL routing should pass but got violations: {[v.message for v in report.violations]}"
         )
 
     def test_14_segments(self):
@@ -286,4 +285,5 @@ class TestOSLEastbound:
         itin = _load(self.FIXTURE)
         ctx = build_context(itin)
         from rtw.models import TariffConference as TC
+
         assert ctx.tc_sequence == [TC.TC2, TC.TC3, TC.TC1, TC.TC2]

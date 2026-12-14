@@ -13,7 +13,6 @@ from dataclasses import dataclass
 from datetime import date as Date
 from enum import Enum
 from pathlib import Path
-from typing import Optional
 
 logger = logging.getLogger(__name__)
 
@@ -74,13 +73,27 @@ _USER_AGENT = (
 # Explorer comes from carriers.yaml (rtw.carriers.eligible_codes), never from
 # this table.
 _CARRIER_IATA = {
-    "american": "AA", "british airways": "BA", "cathay pacific": "CX",
-    "finnair": "AY", "iberia": "IB", "japan airlines": "JL", "jal": "JL",
-    "malaysia airlines": "MH", "qantas": "QF", "qantaslink": "QF",
-    "qatar airways": "QR", "royal air maroc": "AT", "royal jordanian": "RJ",
-    "srilankan": "UL", "alaska": "AS", "horizon air": "AS",
-    "fiji airways": "FJ", "fiji link": "FJ", "oman air": "WY",
-    "japan transocean air": "NU", "s7 airlines": "S7",
+    "american": "AA",
+    "british airways": "BA",
+    "cathay pacific": "CX",
+    "finnair": "AY",
+    "iberia": "IB",
+    "japan airlines": "JL",
+    "jal": "JL",
+    "malaysia airlines": "MH",
+    "qantas": "QF",
+    "qantaslink": "QF",
+    "qatar airways": "QR",
+    "royal air maroc": "AT",
+    "royal jordanian": "RJ",
+    "srilankan": "UL",
+    "alaska": "AS",
+    "horizon air": "AS",
+    "fiji airways": "FJ",
+    "fiji link": "FJ",
+    "oman air": "WY",
+    "japan transocean air": "NU",
+    "s7 airlines": "S7",
 }
 
 
@@ -118,6 +131,7 @@ def _matched_carrier_codes(carrier_text: str) -> list[str]:
             seen.append(code)
     return seen
 
+
 # ---------------------------------------------------------------------------
 # Error types
 # ---------------------------------------------------------------------------
@@ -140,6 +154,7 @@ class ScrapeError(Exception):
         self.reason = reason
         self.route = route
         super().__init__(f"[{reason.value}] {route}: {message}")
+
 
 # ---------------------------------------------------------------------------
 # Data model
@@ -171,6 +186,7 @@ class FlightPrice:
     flight_number: str | None = None
     duration_minutes: int | None = None
     airline_name: str | None = None
+
 
 # ---------------------------------------------------------------------------
 # Shared helpers
@@ -215,6 +231,7 @@ def _parse_price(text: str) -> float | None:
     if m:
         return float(m.group(1).replace(",", ""))
     return None
+
 
 # ---------------------------------------------------------------------------
 # fast-flights search (unchanged)
@@ -286,6 +303,7 @@ def search_fast_flights(
         msg = str(exc).split("\n")[0][:100]
         logger.debug("fast-flights failed for %s-%s: %s", origin, dest, msg)
         return None
+
 
 # ---------------------------------------------------------------------------
 # Playwright helpers
@@ -381,7 +399,7 @@ def _parse_flight_card(card, origin: str, dest: str, date: Date, cabin: str) -> 
     except Exception:
         return None
 
-    lines = [l.strip() for l in text.split("\n") if l.strip()]
+    lines = [line.strip() for line in text.split("\n") if line.strip()]
     if len(lines) < 4:
         return None
 
@@ -400,6 +418,7 @@ def _parse_flight_card(card, origin: str, dest: str, date: Date, cabin: str) -> 
         "carrier_code": carrier_code,
         "stops": stops,
     }
+
 
 # ---------------------------------------------------------------------------
 # Playwright search (refactored)
@@ -422,9 +441,7 @@ def _search_playwright_impl(
 
     route = f"{origin}-{dest}"
 
-    cabin_query = {"business": "business+class", "first": "first+class"}.get(
-        cabin.lower(), ""
-    )
+    cabin_query = {"business": "business+class", "first": "first+class"}.get(cabin.lower(), "")
     url = (
         f"https://www.google.com/travel/flights?"
         f"q=flights+from+{origin}+to+{dest}+on+{date.isoformat()}"
@@ -446,9 +463,7 @@ def _search_playwright_impl(
 
                 # Wait for flight cards instead of flat timeout
                 try:
-                    page.wait_for_selector(
-                        _SELECTORS["flight_card"], timeout=_CARD_WAIT_TIMEOUT_MS
-                    )
+                    page.wait_for_selector(_SELECTORS["flight_card"], timeout=_CARD_WAIT_TIMEOUT_MS)
                 except Exception:
                     raise ScrapeError(
                         ScrapeFailureReason.NO_RESULTS,
@@ -479,7 +494,11 @@ def _search_playwright_impl(
                         continue
 
                     # Stops filter
-                    if max_stops is not None and parsed["stops"] is not None and parsed["stops"] > max_stops:
+                    if (
+                        max_stops is not None
+                        and parsed["stops"] is not None
+                        and parsed["stops"] > max_stops
+                    ):
                         continue
 
                     fp = FlightPrice(
@@ -499,12 +518,18 @@ def _search_playwright_impl(
                 if best:
                     logger.info(
                         "Playwright found %s-%s: %s $%.0f",
-                        origin, dest, best.carrier, best.price_usd,
+                        origin,
+                        dest,
+                        best.carrier,
+                        best.price_usd,
                     )
                 else:
                     logger.info(
                         "No %sflights for %s-%s on %s",
-                        "oneworld " if oneworld_only else "", origin, dest, date,
+                        "oneworld " if oneworld_only else "",
+                        origin,
+                        dest,
+                        date,
                     )
 
                 return best
@@ -559,11 +584,16 @@ def search_playwright_sync(
             if attempt < _MAX_ATTEMPTS:
                 logger.warning(
                     "Attempt %d/%d failed for %s: %s. Retrying in %.0fs",
-                    attempt, _MAX_ATTEMPTS, route, e, _RETRY_BACKOFF_S,
+                    attempt,
+                    _MAX_ATTEMPTS,
+                    route,
+                    e,
+                    _RETRY_BACKOFF_S,
                 )
                 time.sleep(_RETRY_BACKOFF_S)
 
     # Exhausted retries — log and return None for backward compatibility
-    logger.warning("Playwright search failed for %s after %d attempts: %s",
-                    route, _MAX_ATTEMPTS, last_error)
+    logger.warning(
+        "Playwright search failed for %s after %d attempts: %s", route, _MAX_ATTEMPTS, last_error
+    )
     return None

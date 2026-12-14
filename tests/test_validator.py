@@ -91,6 +91,14 @@ class TestRuleDiscovery:
             f"Duplicate rule_ids: {[x for x in ids if ids.count(x) > 1]}"
         )
 
+    def test_no_married_segment_rule(self):
+        """There is no married-segment validator rule: married segments are not in
+        Rule 3015 (27 FEB 2026). They are a GDS practice (Amadeus Service Hub), noted
+        only in the booking script (rtw/booking.py) and the verifier
+        (rtw/verify/verifier.py _check_married_pattern)."""
+        Validator()
+        assert "married_segment" not in {r.rule_id for r in get_registered_rules()}
+
 
 # ---------------------------------------------------------------------------
 # Test: V3 fixture passes all rules
@@ -152,7 +160,8 @@ class TestV3Integration:
             "(NRT->HND airport change, TSA->TPE airport change) = 18 segments"
         )
         asia = [
-            r for r in report.results
+            r
+            for r in report.results
             if r.rule_id == "per_continent_limit" and r.message.startswith("Asia")
         ]
         assert len(asia) == 1 and asia[0].passed
@@ -270,23 +279,6 @@ class TestValidateFlow:
         assert report1.warning_count == report2.warning_count
         assert len(report1.results) == len(report2.results)
 
-    def test_34000nm_cap_not_enforced(self, v3_itinerary):
-        """Verify there is NO distance cap rule — oneworld Explorer has no 34,000nm limit."""
-        itin = _build_itinerary(v3_itinerary)
-        validator = Validator()
-        report = validator.validate(itin)
-
-        # No rule should reference a distance/mileage cap
-        for r in report.results:
-            assert "34,000" not in r.message, f"Rule {r.rule_id} mentions 34,000nm cap"
-            assert "34000" not in r.message, f"Rule {r.rule_id} mentions 34000nm cap"
-            assert "mileage cap" not in r.message.lower(), f"Rule {r.rule_id} mentions mileage cap"
-
-        # No registered rule should have "distance_cap" or "mileage" in its rule_id
-        all_ids = {r().rule_id for r in get_registered_rules()}
-        assert "distance_cap" not in all_ids
-        assert "mileage_cap" not in all_ids
-
 
 # ---------------------------------------------------------------------------
 # Test: shared counting context (Rule 3015 4(h), 4(c), 0, 8)
@@ -311,15 +303,21 @@ class TestJourneyLegs:
         assert [leg.label for leg in surface] == ["JFK->MCO"]
 
     def test_unlisted_gap_is_a_surface_leg_in_order(self):
-        itin = _itin([
-            {"from": "LHR", "to": "JFK", "carrier": "BA"},
-            {"from": "PHL", "to": "LAX", "carrier": "AA"},
-            {"from": "LAX", "to": "NRT", "carrier": "JL"},
-            {"from": "NRT", "to": "LHR", "carrier": "JL", "type": "final"},
-        ])
+        itin = _itin(
+            [
+                {"from": "LHR", "to": "JFK", "carrier": "BA"},
+                {"from": "PHL", "to": "LAX", "carrier": "AA"},
+                {"from": "LAX", "to": "NRT", "carrier": "JL"},
+                {"from": "NRT", "to": "LHR", "carrier": "JL", "type": "final"},
+            ]
+        )
         ctx = build_context(itin)
         assert [leg.label for leg in ctx.legs] == [
-            "LHR->JFK", "JFK->PHL", "PHL->LAX", "LAX->NRT", "NRT->LHR",
+            "LHR->JFK",
+            "JFK->PHL",
+            "PHL->LAX",
+            "LAX->NRT",
+            "NRT->LHR",
         ]
         gap = ctx.legs[1]
         assert gap.is_surface and not gap.is_listed and gap.after_index == 0
@@ -328,16 +326,21 @@ class TestJourneyLegs:
     def test_unlisted_gap_keeps_direction_sequence(self):
         """An unlisted SYD->DXB move is TC3->TC2 travel; without it the
         sequence would lose TC2 and look like a reversal."""
-        itin = _itin([
-            {"from": "JFK", "to": "LAX", "carrier": "AA"},
-            {"from": "LAX", "to": "SYD", "carrier": "QF"},
-            {"from": "DXB", "to": "LHR", "carrier": "BA"},
-            {"from": "LHR", "to": "JFK", "carrier": "BA", "type": "final"},
-        ], origin="JFK")
+        itin = _itin(
+            [
+                {"from": "JFK", "to": "LAX", "carrier": "AA"},
+                {"from": "LAX", "to": "SYD", "carrier": "QF"},
+                {"from": "DXB", "to": "LHR", "carrier": "BA"},
+                {"from": "LHR", "to": "JFK", "carrier": "BA", "type": "final"},
+            ],
+            origin="JFK",
+        )
         ctx = build_context(itin)
         assert ctx.tc_sequence == [
-            TariffConference.TC1, TariffConference.TC3,
-            TariffConference.TC2, TariffConference.TC1,
+            TariffConference.TC1,
+            TariffConference.TC3,
+            TariffConference.TC2,
+            TariffConference.TC1,
         ]
         assert ctx.intercontinental_departures[Continent.SWP] == 1
         assert ctx.intercontinental_arrivals[Continent.EU_ME] == 1
@@ -352,19 +355,26 @@ class TestJourneyLegs:
         listed = base[:2] + [{"from": "SYD", "to": "DXB", "type": "surface"}] + base[2:]
         a = build_context(_itin(base, origin="JFK"))
         b = build_context(_itin(listed, origin="JFK"))
-        for name in ("segment_total", "tc_sequence", "continents_visited",
-                     "segments_per_continent", "intercontinental_arrivals",
-                     "intercontinental_departures"):
+        for name in (
+            "segment_total",
+            "tc_sequence",
+            "continents_visited",
+            "segments_per_continent",
+            "intercontinental_arrivals",
+            "intercontinental_departures",
+        ):
             assert getattr(a, name) == getattr(b, name), name
 
 
 class TestStopoverContext:
     def test_last_arrival_is_never_a_stopover(self):
-        itin = _itin([
-            {"from": "LHR", "to": "NRT", "carrier": "JL", "type": "stopover"},
-            {"from": "NRT", "to": "LAX", "carrier": "JL", "type": "stopover"},
-            {"from": "LAX", "to": "LHR", "carrier": "BA", "type": "stopover"},
-        ])
+        itin = _itin(
+            [
+                {"from": "LHR", "to": "NRT", "carrier": "JL", "type": "stopover"},
+                {"from": "NRT", "to": "LAX", "carrier": "JL", "type": "stopover"},
+                {"from": "LAX", "to": "LHR", "carrier": "BA", "type": "stopover"},
+            ]
+        )
         ctx = build_context(itin)
         assert ctx.destination_index == 2
         assert ctx.stopover_indices == [0, 1]

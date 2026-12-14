@@ -109,7 +109,9 @@ class SegmentType(str, Enum):
 class Continent(str, Enum):
     """oneworld Explorer continents (Rule 3015 0)."""
 
-    EU_ME = "EU_ME"  # Europe-Middle East (TC2), incl. Algeria, Morocco, Tunisia, Egypt, Libya, Sudan
+    EU_ME = (
+        "EU_ME"  # Europe-Middle East (TC2), incl. Algeria, Morocco, Tunisia, Egypt, Libya, Sudan
+    )
     AFRICA = "Africa"  # Africa (TC2), excluding the six countries listed for EU_ME
     ASIA = "Asia"  # Asia (TC3), incl. Central Asia and Russia east of the Urals
     SWP = "SWP"  # South West Pacific (TC3)
@@ -388,8 +390,13 @@ class Itinerary(BaseModel):
         if i < 0 or i + 1 >= len(self.segments):
             return None
         seg, nxt = self.segments[i], self.segments[i + 1]
-        if (seg.date is None or nxt.date is None or seg.arrives is None
-                or seg.arrival_day_offset is None or nxt.departs is None):
+        if (
+            seg.date is None
+            or nxt.date is None
+            or seg.arrives is None
+            or seg.arrival_day_offset is None
+            or nxt.departs is None
+        ):
             return None
         arrive = datetime.combine(
             seg.date + timedelta(days=seg.arrival_day_offset), time.fromisoformat(seg.arrives)
@@ -448,50 +455,6 @@ class Itinerary(BaseModel):
         """Indices of the segments that arrive at a stopover, by timing when
         it is known and by label otherwise. Used by every stopover count."""
         return [i for i in range(len(self.segments)) if self.is_effective_stopover(i)]
-
-
-# --- Reference Data Models ---
-
-
-class Airport(BaseModel):
-    """Airport reference data."""
-
-    iata: str = Field(min_length=3, max_length=3)
-    name: str = ""
-    city: str = ""
-    country: str = ""
-    continent: Optional[Continent] = None
-    tariff_conference: Optional[TariffConference] = None
-    latitude: Optional[float] = None
-    longitude: Optional[float] = None
-    same_city_group: Optional[str] = None
-
-
-class CarrierInfo(BaseModel):
-    """Carrier reference data."""
-
-    code: str = Field(min_length=2, max_length=2)
-    name: str
-    alliance: str = "oneworld"
-    eligible: bool = True
-    ntp_method: Optional[NTPMethod] = None
-    ntp_rates: Optional[dict[str, float]] = None
-    yq_tier: Optional[str] = None
-    yq_estimate_per_segment: Optional[float] = None
-    rtw_booking_classes: Optional[dict[str, str]] = None
-    rtw_booking_classes_domestic: Optional[dict[str, str]] = None
-    rtw_fallback_class: Optional[str] = None
-    notes: str = ""
-
-
-class FareReference(BaseModel):
-    """Fare reference data for a specific origin."""
-
-    origin: str = Field(min_length=3, max_length=3)
-    ticket_type: TicketType
-    base_fare_usd: float
-    currency: str = "USD"
-    last_updated: Optional[Date] = None
 
 
 # --- Result Models ---

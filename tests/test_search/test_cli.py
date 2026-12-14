@@ -11,13 +11,11 @@ from rtw.search.models import (
     CandidateItinerary,
     Direction,
     RouteSegment,
-    ScoredCandidate,
 )
 from rtw.models import (
     CabinClass,
     Itinerary,
     Segment,
-    SegmentType,
     Ticket,
     TicketType,
 )
@@ -28,9 +26,7 @@ runner = CliRunner()
 @pytest.fixture(autouse=True)
 def _isolated_search_state(tmp_path, monkeypatch):
     """Keep `rtw search` from overwriting the real ~/.rtw/last_search.json."""
-    monkeypatch.setattr(
-        "rtw.verify.state._DEFAULT_STATE_PATH", tmp_path / "last_search.json"
-    )
+    monkeypatch.setattr("rtw.verify.state._DEFAULT_STATE_PATH", tmp_path / "last_search.json")
 
 
 FUTURE = (date.today() + timedelta(days=60)).isoformat()
@@ -55,29 +51,58 @@ def _mock_candidates(n=3):
             RouteSegment(from_airport=s.from_airport, to_airport=s.to_airport, carrier=s.carrier)
             for s in segs
         ]
-        results.append(CandidateItinerary(
-            itinerary=itin, direction=Direction.EASTBOUND, route_segments=route_segs,
-        ))
+        results.append(
+            CandidateItinerary(
+                itinerary=itin,
+                direction=Direction.EASTBOUND,
+                route_segments=route_segs,
+            )
+        )
     return results
 
 
 class TestSearchMissingArgs:
     def test_missing_cities(self):
-        result = runner.invoke(app, [
-            "search", "--from", FUTURE, "--to", FUTURE_END, "--origin", "SYD",
-        ])
+        result = runner.invoke(
+            app,
+            [
+                "search",
+                "--from",
+                FUTURE,
+                "--to",
+                FUTURE_END,
+                "--origin",
+                "SYD",
+            ],
+        )
         assert result.exit_code == 2
 
     def test_missing_dates(self):
-        result = runner.invoke(app, [
-            "search", "--cities", "LHR,NRT,JFK", "--origin", "SYD",
-        ])
+        result = runner.invoke(
+            app,
+            [
+                "search",
+                "--cities",
+                "LHR,NRT,JFK",
+                "--origin",
+                "SYD",
+            ],
+        )
         assert result.exit_code == 2
 
     def test_missing_origin(self):
-        result = runner.invoke(app, [
-            "search", "--cities", "LHR,NRT,JFK", "--from", FUTURE, "--to", FUTURE_END,
-        ])
+        result = runner.invoke(
+            app,
+            [
+                "search",
+                "--cities",
+                "LHR,NRT,JFK",
+                "--from",
+                FUTURE,
+                "--to",
+                FUTURE_END,
+            ],
+        )
         assert result.exit_code == 2
 
 
@@ -87,11 +112,22 @@ class TestSearchWithMockedPipeline:
     def test_no_candidates_exit_1(self, mock_parse, mock_gen):
         mock_parse.return_value = MagicMock()
         mock_gen.return_value = []
-        result = runner.invoke(app, [
-            "search", "--cities", "LHR,NRT,JFK",
-            "--from", FUTURE, "--to", FUTURE_END,
-            "--origin", "SYD", "--skip-availability", "--plain",
-        ])
+        result = runner.invoke(
+            app,
+            [
+                "search",
+                "--cities",
+                "LHR,NRT,JFK",
+                "--from",
+                FUTURE,
+                "--to",
+                FUTURE_END,
+                "--origin",
+                "SYD",
+                "--skip-availability",
+                "--plain",
+            ],
+        )
         assert result.exit_code == 1
 
     @patch("rtw.search.generator.generate_candidates")
@@ -101,18 +137,31 @@ class TestSearchWithMockedPipeline:
         from rtw.models import CabinClass, TicketType
 
         mock_parse.return_value = SearchQuery(
-            cities=["LHR", "NRT", "JFK"], origin="SYD",
+            cities=["LHR", "NRT", "JFK"],
+            origin="SYD",
             date_from=date.today() + timedelta(days=60),
             date_to=date.today() + timedelta(days=120),
-            cabin=CabinClass.BUSINESS, ticket_type=TicketType.DONE3,
+            cabin=CabinClass.BUSINESS,
+            ticket_type=TicketType.DONE3,
         )
         mock_gen.return_value = _mock_candidates(3)
 
-        result = runner.invoke(app, [
-            "search", "--cities", "LHR,NRT,JFK",
-            "--from", FUTURE, "--to", FUTURE_END,
-            "--origin", "SYD", "--skip-availability", "--plain",
-        ])
+        result = runner.invoke(
+            app,
+            [
+                "search",
+                "--cities",
+                "LHR,NRT,JFK",
+                "--from",
+                FUTURE,
+                "--to",
+                FUTURE_END,
+                "--origin",
+                "SYD",
+                "--skip-availability",
+                "--plain",
+            ],
+        )
         assert result.exit_code == 0
         assert "Option 1" in result.output
 
@@ -123,18 +172,31 @@ class TestSearchWithMockedPipeline:
         import json
 
         mock_parse.return_value = SearchQuery(
-            cities=["LHR", "NRT", "JFK"], origin="SYD",
+            cities=["LHR", "NRT", "JFK"],
+            origin="SYD",
             date_from=date.today() + timedelta(days=60),
             date_to=date.today() + timedelta(days=120),
-            cabin=CabinClass.BUSINESS, ticket_type=TicketType.DONE3,
+            cabin=CabinClass.BUSINESS,
+            ticket_type=TicketType.DONE3,
         )
         mock_gen.return_value = _mock_candidates(2)
 
-        result = runner.invoke(app, [
-            "search", "--cities", "LHR,NRT,JFK",
-            "--from", FUTURE, "--to", FUTURE_END,
-            "--origin", "SYD", "--skip-availability", "--json",
-        ])
+        result = runner.invoke(
+            app,
+            [
+                "search",
+                "--cities",
+                "LHR,NRT,JFK",
+                "--from",
+                FUTURE,
+                "--to",
+                FUTURE_END,
+                "--origin",
+                "SYD",
+                "--skip-availability",
+                "--json",
+            ],
+        )
         assert result.exit_code == 0
         data = json.loads(result.output)
         assert "options" in data
@@ -145,18 +207,32 @@ class TestSearchWithMockedPipeline:
         from rtw.search.models import SearchQuery
 
         mock_parse.return_value = SearchQuery(
-            cities=["LHR", "NRT", "JFK"], origin="SYD",
+            cities=["LHR", "NRT", "JFK"],
+            origin="SYD",
             date_from=date.today() + timedelta(days=60),
             date_to=date.today() + timedelta(days=120),
-            cabin=CabinClass.BUSINESS, ticket_type=TicketType.DONE3,
+            cabin=CabinClass.BUSINESS,
+            ticket_type=TicketType.DONE3,
         )
         mock_gen.return_value = _mock_candidates(3)
 
-        result = runner.invoke(app, [
-            "search", "--cities", "LHR,NRT,JFK",
-            "--from", FUTURE, "--to", FUTURE_END,
-            "--origin", "SYD", "--skip-availability", "--export", "1",
-        ])
+        result = runner.invoke(
+            app,
+            [
+                "search",
+                "--cities",
+                "LHR,NRT,JFK",
+                "--from",
+                FUTURE,
+                "--to",
+                FUTURE_END,
+                "--origin",
+                "SYD",
+                "--skip-availability",
+                "--export",
+                "1",
+            ],
+        )
         assert result.exit_code == 0
         assert "ticket:" in result.output or "segments:" in result.output
 
@@ -166,46 +242,91 @@ class TestSearchWithMockedPipeline:
         from rtw.search.models import SearchQuery
 
         mock_parse.return_value = SearchQuery(
-            cities=["LHR", "NRT", "JFK"], origin="SYD",
+            cities=["LHR", "NRT", "JFK"],
+            origin="SYD",
             date_from=date.today() + timedelta(days=60),
             date_to=date.today() + timedelta(days=120),
-            cabin=CabinClass.BUSINESS, ticket_type=TicketType.DONE3,
+            cabin=CabinClass.BUSINESS,
+            ticket_type=TicketType.DONE3,
         )
         mock_gen.return_value = _mock_candidates(2)
 
-        result = runner.invoke(app, [
-            "search", "--cities", "LHR,NRT,JFK",
-            "--from", FUTURE, "--to", FUTURE_END,
-            "--origin", "SYD", "--skip-availability", "--export", "99",
-        ])
+        result = runner.invoke(
+            app,
+            [
+                "search",
+                "--cities",
+                "LHR,NRT,JFK",
+                "--from",
+                FUTURE,
+                "--to",
+                FUTURE_END,
+                "--origin",
+                "SYD",
+                "--skip-availability",
+                "--export",
+                "99",
+            ],
+        )
         assert result.exit_code == 2
 
 
 class TestSearchInputValidation:
     def test_invalid_date_format(self):
-        result = runner.invoke(app, [
-            "search", "--cities", "LHR,NRT,JFK",
-            "--from", "not-a-date", "--to", FUTURE_END,
-            "--origin", "SYD",
-        ])
+        result = runner.invoke(
+            app,
+            [
+                "search",
+                "--cities",
+                "LHR,NRT,JFK",
+                "--from",
+                "not-a-date",
+                "--to",
+                FUTURE_END,
+                "--origin",
+                "SYD",
+            ],
+        )
         assert result.exit_code == 2
 
     def test_bad_cabin_class(self):
-        result = runner.invoke(app, [
-            "search", "--cities", "LHR,NRT,JFK",
-            "--from", FUTURE, "--to", FUTURE_END,
-            "--origin", "SYD", "--cabin", "ultra_first",
-        ])
+        result = runner.invoke(
+            app,
+            [
+                "search",
+                "--cities",
+                "LHR,NRT,JFK",
+                "--from",
+                FUTURE,
+                "--to",
+                FUTURE_END,
+                "--origin",
+                "SYD",
+                "--cabin",
+                "ultra_first",
+            ],
+        )
         assert result.exit_code == 2
 
 
 class TestBackendFlag:
     def test_invalid_backend_value(self):
-        result = runner.invoke(app, [
-            "search", "--cities", "LHR,NRT,JFK",
-            "--from", FUTURE, "--to", FUTURE_END,
-            "--origin", "SYD", "--backend", "nonexistent",
-        ])
+        result = runner.invoke(
+            app,
+            [
+                "search",
+                "--cities",
+                "LHR,NRT,JFK",
+                "--from",
+                FUTURE,
+                "--to",
+                FUTURE_END,
+                "--origin",
+                "SYD",
+                "--backend",
+                "nonexistent",
+            ],
+        )
         assert result.exit_code == 2
         assert "Invalid backend" in result.output
 
@@ -215,36 +336,72 @@ class TestBackendFlag:
         from rtw.search.models import SearchQuery
 
         mock_parse.return_value = SearchQuery(
-            cities=["LHR", "NRT", "JFK"], origin="SYD",
+            cities=["LHR", "NRT", "JFK"],
+            origin="SYD",
             date_from=date.today() + timedelta(days=60),
             date_to=date.today() + timedelta(days=120),
-            cabin=CabinClass.BUSINESS, ticket_type=TicketType.DONE3,
+            cabin=CabinClass.BUSINESS,
+            ticket_type=TicketType.DONE3,
         )
         mock_gen.return_value = _mock_candidates(1)
-        result = runner.invoke(app, [
-            "search", "--cities", "LHR,NRT,JFK",
-            "--from", FUTURE, "--to", FUTURE_END,
-            "--origin", "SYD", "--backend", "auto",
-            "--skip-availability", "--plain",
-        ])
+        result = runner.invoke(
+            app,
+            [
+                "search",
+                "--cities",
+                "LHR,NRT,JFK",
+                "--from",
+                FUTURE,
+                "--to",
+                FUTURE_END,
+                "--origin",
+                "SYD",
+                "--backend",
+                "auto",
+                "--skip-availability",
+                "--plain",
+            ],
+        )
         assert result.exit_code == 0
 
     def test_backend_serpapi_no_key_error(self, monkeypatch):
         monkeypatch.delenv("SERPAPI_API_KEY", raising=False)
-        result = runner.invoke(app, [
-            "search", "--cities", "LHR,NRT,JFK",
-            "--from", FUTURE, "--to", FUTURE_END,
-            "--origin", "SYD", "--backend", "serpapi",
-        ])
+        result = runner.invoke(
+            app,
+            [
+                "search",
+                "--cities",
+                "LHR,NRT,JFK",
+                "--from",
+                FUTURE,
+                "--to",
+                FUTURE_END,
+                "--origin",
+                "SYD",
+                "--backend",
+                "serpapi",
+            ],
+        )
         assert result.exit_code == 2
 
     def test_backend_serpapi_no_key_error_message(self, monkeypatch):
         monkeypatch.delenv("SERPAPI_API_KEY", raising=False)
-        result = runner.invoke(app, [
-            "search", "--cities", "LHR,NRT,JFK",
-            "--from", FUTURE, "--to", FUTURE_END,
-            "--origin", "SYD", "--backend", "serpapi",
-        ])
+        result = runner.invoke(
+            app,
+            [
+                "search",
+                "--cities",
+                "LHR,NRT,JFK",
+                "--from",
+                FUTURE,
+                "--to",
+                FUTURE_END,
+                "--origin",
+                "SYD",
+                "--backend",
+                "serpapi",
+            ],
+        )
         assert "SERPAPI_API_KEY" in result.output
 
     @patch("rtw.search.generator.generate_candidates")
@@ -254,18 +411,32 @@ class TestBackendFlag:
 
         monkeypatch.delenv("SERPAPI_API_KEY", raising=False)
         mock_parse.return_value = SearchQuery(
-            cities=["LHR", "NRT", "JFK"], origin="SYD",
+            cities=["LHR", "NRT", "JFK"],
+            origin="SYD",
             date_from=date.today() + timedelta(days=60),
             date_to=date.today() + timedelta(days=120),
-            cabin=CabinClass.BUSINESS, ticket_type=TicketType.DONE3,
+            cabin=CabinClass.BUSINESS,
+            ticket_type=TicketType.DONE3,
         )
         mock_gen.return_value = _mock_candidates(1)
-        result = runner.invoke(app, [
-            "search", "--cities", "LHR,NRT,JFK",
-            "--from", FUTURE, "--to", FUTURE_END,
-            "--origin", "SYD", "--backend", "auto",
-            "--skip-availability", "--plain",
-        ])
+        result = runner.invoke(
+            app,
+            [
+                "search",
+                "--cities",
+                "LHR,NRT,JFK",
+                "--from",
+                FUTURE,
+                "--to",
+                FUTURE_END,
+                "--origin",
+                "SYD",
+                "--backend",
+                "auto",
+                "--skip-availability",
+                "--plain",
+            ],
+        )
         assert result.exit_code == 0
         assert "SERPAPI_API_KEY" not in result.output
 
@@ -275,24 +446,45 @@ class TestBackendFlag:
         from rtw.search.models import SearchQuery
 
         mock_parse.return_value = SearchQuery(
-            cities=["LHR", "NRT", "JFK"], origin="SYD",
+            cities=["LHR", "NRT", "JFK"],
+            origin="SYD",
             date_from=date.today() + timedelta(days=60),
             date_to=date.today() + timedelta(days=120),
-            cabin=CabinClass.BUSINESS, ticket_type=TicketType.DONE3,
+            cabin=CabinClass.BUSINESS,
+            ticket_type=TicketType.DONE3,
         )
         mock_gen.return_value = _mock_candidates(1)
-        result = runner.invoke(app, [
-            "search", "--cities", "LHR,NRT,JFK",
-            "--from", FUTURE, "--to", FUTURE_END,
-            "--origin", "SYD", "-b", "auto",
-            "--skip-availability", "--plain",
-        ])
+        result = runner.invoke(
+            app,
+            [
+                "search",
+                "--cities",
+                "LHR,NRT,JFK",
+                "--from",
+                FUTURE,
+                "--to",
+                FUTURE_END,
+                "--origin",
+                "SYD",
+                "-b",
+                "auto",
+                "--skip-availability",
+                "--plain",
+            ],
+        )
         assert result.exit_code == 0
 
     def test_backend_flag_on_scrape_prices(self):
-        result = runner.invoke(app, [
-            "scrape", "prices", "--backend", "nonexistent", "dummy.yaml",
-        ])
+        result = runner.invoke(
+            app,
+            [
+                "scrape",
+                "prices",
+                "--backend",
+                "nonexistent",
+                "dummy.yaml",
+            ],
+        )
         assert result.exit_code == 2
         assert "Invalid backend" in result.output
 
@@ -304,7 +496,8 @@ class TestSearchFareDrivesClasses:
         from rtw.search.models import SearchQuery
 
         return SearchQuery(
-            cities=["LHR", "NRT", "JFK"], origin="SYD",
+            cities=["LHR", "NRT", "JFK"],
+            origin="SYD",
             date_from=date.today() + timedelta(days=60),
             date_to=date.today() + timedelta(days=120),
             ticket_type=TicketType(tt),
@@ -328,22 +521,52 @@ class TestSearchFareDrivesClasses:
 
         scraper = MagicMock()
         scraper.__enter__.return_value = scraper
-        with patch("rtw.scraper.expertflyer._get_credentials", return_value=("u", "p")), \
-                patch("rtw.scraper.expertflyer.ExpertFlyerScraper", return_value=scraper), \
-                patch("rtw.verify.verifier.DClassVerifier", _Verifier):
-            result = runner.invoke(app, [
-                "search", "--cities", "LHR,NRT,JFK", "--from", FUTURE,
-                "--to", FUTURE_END, "--origin", "SYD", "--type", "AONE3",
-                "--skip-availability", "--verify-dclass", "--quiet",
-            ])
+        with (
+            patch("rtw.scraper.expertflyer._get_credentials", return_value=("u", "p")),
+            patch("rtw.scraper.expertflyer.ExpertFlyerScraper", return_value=scraper),
+            patch("rtw.verify.verifier.DClassVerifier", _Verifier),
+        ):
+            result = runner.invoke(
+                app,
+                [
+                    "search",
+                    "--cities",
+                    "LHR,NRT,JFK",
+                    "--from",
+                    FUTURE,
+                    "--to",
+                    FUTURE_END,
+                    "--origin",
+                    "SYD",
+                    "--type",
+                    "AONE3",
+                    "--skip-availability",
+                    "--verify-dclass",
+                    "--quiet",
+                ],
+            )
         assert result.exit_code == 0, result.output
         assert captured["fare"] == TicketType.AONE3
 
     def test_cabin_conflicting_with_type_rejected(self):
-        result = runner.invoke(app, [
-            "search", "--cities", "LHR,NRT,JFK", "--from", FUTURE,
-            "--to", FUTURE_END, "--origin", "SYD", "--type", "LONE4",
-            "--cabin", "business", "--skip-availability",
-        ])
+        result = runner.invoke(
+            app,
+            [
+                "search",
+                "--cities",
+                "LHR,NRT,JFK",
+                "--from",
+                FUTURE,
+                "--to",
+                FUTURE_END,
+                "--origin",
+                "SYD",
+                "--type",
+                "LONE4",
+                "--cabin",
+                "business",
+                "--skip-availability",
+            ],
+        )
         assert result.exit_code == 2
         assert "conflicts with fare basis LONE4" in " ".join(result.output.split())

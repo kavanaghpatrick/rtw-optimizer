@@ -1,6 +1,6 @@
 # ExpertFlyer Scraper, Verification System, and Caching Layer
 
-Codebase reference for the RTW Optimizer's availability-checking subsystem. Covers the ExpertFlyer web scraper, the booking-class verification orchestrator (`DClassVerifier`; the name is historical, it checks whatever class the fare books in), the JSON file cache, and session/credential management.
+Codebase reference for the RTW Optimizer's availability-checking subsystem. Covers the ExpertFlyer web scraper, the booking-class verification orchestrator (`DClassVerifier`; the name is historical, it checks whatever class the fare books in), the JSON file cache, and credential management.
 
 ---
 
@@ -384,32 +384,7 @@ On successful scrape, stores the result via `DClassResult.model_dump(mode="json"
 
 ---
 
-## 5. Session Management (`rtw/verify/session.py`)
-
-### Overview
-
-`SessionManager` handles browser session persistence via Playwright's `storage_state` mechanism. This is a **legacy/alternative** approach to the programmatic login -- the main scraper now uses keyring credentials directly.
-
-### Session File
-
-- Path: `~/.rtw/expertflyer_session.json`
-- Max age: 24 hours
-- Permissions: `0o600` (owner read/write only)
-- Contains Playwright storage state (cookies + localStorage)
-
-### Interactive Login
-
-`login_interactive()` launches a **headed** (visible) Chromium browser:
-1. Navigates to `https://www.expertflyer.com`.
-2. Polls every 2 seconds for up to 120 seconds (configurable).
-3. Detects login success when URL is on `www.expertflyer.com` (not `auth.`) and authenticated cookies are present (looks for `__txn_*` or `auth0` cookies on `expertflyer.com` domain).
-4. Saves `context.storage_state()` to the session file.
-
-This is the manual login fallback -- the user sees the browser and logs in themselves.
-
----
-
-## 6. Credential Management
+## 5. Credential Management
 
 ### Keyring Storage
 
@@ -433,7 +408,7 @@ The scraper checks credentials at multiple points:
 
 ---
 
-## 7. Search State (`rtw/verify/state.py`)
+## 6. Search State (`rtw/verify/state.py`)
 
 ### Purpose
 
@@ -457,7 +432,7 @@ Bridges the `rtw search` and `rtw verify` commands. After a search, results are 
 
 ---
 
-## 8. Batch Scraper (`rtw/scraper/batch.py`)
+## 7. Batch Scraper (`rtw/scraper/batch.py`)
 
 ### Price Searching
 
@@ -480,7 +455,7 @@ This is a lower-level utility; the `DClassVerifier` is the preferred entry point
 
 ---
 
-## 9. Architecture Diagram
+## 8. Architecture Diagram
 
 ```
 CLI (rtw verify)
@@ -509,7 +484,7 @@ VerifyResult (models.py)
 
 ---
 
-## 10. Known Limitations
+## 9. Known Limitations
 
 1. **POS is hardcoded to USA**: The `pcc` parameter is always `"USA (Default)"`. Availability may differ for non-US points of sale. To fix, `_build_results_url()` would need a `pcc` parameter threaded from the CLI or itinerary origin.
 

@@ -3,7 +3,7 @@
 Knowledge base compiled from FlyerTalk community research, HMRC published rates, and RTW optimizer project data.
 
 **Last updated**: 2026-03-30
-**Sources**: FlyerTalk threads (APD avoidance, APD master, XONEX APD, OW Explorer taxes), HMRC guidance, project research (`docs/flyertalk-research-2026-03-30.md`)
+**Sources**: FlyerTalk threads (APD avoidance, APD master, XONEX APD, OW Explorer taxes), HMRC guidance
 **Scraped data**: `/tmp/ft_apd_avoid.json` (70 posts from FT APD avoidance thread)
 
 > **Rule check (Dec 2026):** APD is UK tax law, not part of the fare rule. The few statements here about what the oneworld Explorer fare allows were checked against the Rule 3015 filing dated 27 Feb 2026 and cite its paragraph ids (for example `Rule 3015 16(a)`).

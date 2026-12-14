@@ -34,7 +34,10 @@ def write_metadata(db: sqlite3.Connection, rebuilt: bool = True) -> None:
     rows = [
         ("source_file", EXCEL_PATH.name),
         ("source_built", xlsx_build_date() or ""),
-        ("db_built" if rebuilt else "metadata_written", datetime.now(timezone.utc).isoformat(timespec="seconds")),
+        (
+            "db_built" if rebuilt else "metadata_written",
+            datetime.now(timezone.utc).isoformat(timespec="seconds"),
+        ),
     ]
     db.executemany("INSERT INTO metadata VALUES (?, ?)", rows)
     print(f"  metadata: {dict(rows)}")
@@ -80,12 +83,9 @@ def build_db():
     db.execute("DROP TABLE IF EXISTS cheapest")
     ws2 = wb["Cheapest by Fare Type"]
     header = [cell for cell in next(ws2.iter_rows(min_row=1, max_row=1, values_only=True))]
-    cols_def = ", ".join(
-        f'"{h}" TEXT' if i < 3 else f'"{h}" TEXT'
-        for i, h in enumerate(header)
-    )
-    db.execute('DROP TABLE IF EXISTS cheapest')
-    db.execute(f'CREATE TABLE cheapest ({cols_def})')
+    cols_def = ", ".join(f'"{h}" TEXT' if i < 3 else f'"{h}" TEXT' for i, h in enumerate(header))
+    db.execute("DROP TABLE IF EXISTS cheapest")
+    db.execute(f"CREATE TABLE cheapest ({cols_def})")
 
     rows2 = list(ws2.iter_rows(min_row=2, values_only=True))
     placeholders = ",".join(["?"] * len(header))
@@ -105,7 +105,7 @@ def build_db():
             cols3.append(f'"{clean}" INTEGER')
         else:
             cols3.append(f'"{clean}" TEXT')
-    db.execute(f'CREATE TABLE summary ({", ".join(cols3)})')
+    db.execute(f"CREATE TABLE summary ({', '.join(cols3)})")
 
     rows3 = list(ws3.iter_rows(min_row=2, values_only=True))
     placeholders3 = ",".join(["?"] * len(header3))

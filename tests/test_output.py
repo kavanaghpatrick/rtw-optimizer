@@ -1,4 +1,4 @@
-"""Tests for output formatters (T040)."""
+"""Tests for output formatters."""
 
 import json
 import re

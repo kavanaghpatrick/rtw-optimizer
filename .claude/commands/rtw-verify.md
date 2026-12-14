@@ -16,7 +16,7 @@ uv run pytest tests/conformance -q 2>&1 | tail -20
 
 This runs one valid and one violation itinerary for every enforced clause of the 27 FEB 2026 filing, plus traceability checks: the spec (`rtw/data/rule3015_2026.yaml`) matches the filing word for word, every rule cites a spec clause, and no code or doc uses legacy citations or superseded wording. Capture the summary line.
 
-### 2. Run tests (skip slow/integration tests, stop on first failure)
+### 2. Run tests (skip slow tests, stop on first failure)
 
 ```bash
 uv run pytest -m "not slow" -x 2>&1 | tail -40
@@ -27,7 +27,8 @@ Capture the summary line (e.g. `===== 2190 passed, 6 deselected in 16.2s =====`)
 ### 3. Run ruff lint check
 
 ```bash
-ruff check rtw/ tests/ 2>&1 | tail -20
+uv run ruff check rtw/ tests/ scripts/ 2>&1 | tail -20
+uv run ruff format --check rtw/ tests/ scripts/ 2>&1 | tail -3
 ```
 
 Capture: either `All checks passed!` or the count of issues found.
@@ -37,7 +38,7 @@ Capture: either `All checks passed!` or the count of issues found.
 Report concisely:
 
 ```
-Rule 3015: PASS  (116 passed)
+Rule 3015: PASS  (120 passed)
 Tests:     PASS  (2190 passed, 6 deselected, 16.2s)
 Ruff:      PASS  (all checks passed)
 ```
@@ -45,7 +46,7 @@ Ruff:      PASS  (all checks passed)
 Or on failure:
 
 ```
-Rule 3015: FAIL  (1 failed, 115 passed)
+Rule 3015: FAIL  (1 failed, 119 passed)
            test_no_superseded_wording: docs/kb-example.md:12
 Tests:     FAIL  (3 failed, 2187 passed)
            First failure: tests/test_cost.py::test_yq_lookup

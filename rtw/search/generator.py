@@ -21,7 +21,6 @@ from typing import Callable, Optional
 from rtw.continents import get_continent
 from rtw.models import (
     CONTINENT_TO_TC,
-    Continent,
     Itinerary,
     Segment,
     SegmentType,
@@ -38,15 +37,45 @@ _MAX_CANDIDATES_PER_DIRECTION = 1000
 
 # TC traversal orders by origin TC
 _EASTBOUND_ORDERS = {
-    TariffConference.TC1: [TariffConference.TC1, TariffConference.TC2, TariffConference.TC3, TariffConference.TC1],
-    TariffConference.TC2: [TariffConference.TC2, TariffConference.TC3, TariffConference.TC1, TariffConference.TC2],
-    TariffConference.TC3: [TariffConference.TC3, TariffConference.TC1, TariffConference.TC2, TariffConference.TC3],
+    TariffConference.TC1: [
+        TariffConference.TC1,
+        TariffConference.TC2,
+        TariffConference.TC3,
+        TariffConference.TC1,
+    ],
+    TariffConference.TC2: [
+        TariffConference.TC2,
+        TariffConference.TC3,
+        TariffConference.TC1,
+        TariffConference.TC2,
+    ],
+    TariffConference.TC3: [
+        TariffConference.TC3,
+        TariffConference.TC1,
+        TariffConference.TC2,
+        TariffConference.TC3,
+    ],
 }
 
 _WESTBOUND_ORDERS = {
-    TariffConference.TC1: [TariffConference.TC1, TariffConference.TC3, TariffConference.TC2, TariffConference.TC1],
-    TariffConference.TC2: [TariffConference.TC2, TariffConference.TC1, TariffConference.TC3, TariffConference.TC2],
-    TariffConference.TC3: [TariffConference.TC3, TariffConference.TC2, TariffConference.TC1, TariffConference.TC3],
+    TariffConference.TC1: [
+        TariffConference.TC1,
+        TariffConference.TC3,
+        TariffConference.TC2,
+        TariffConference.TC1,
+    ],
+    TariffConference.TC2: [
+        TariffConference.TC2,
+        TariffConference.TC1,
+        TariffConference.TC3,
+        TariffConference.TC2,
+    ],
+    TariffConference.TC3: [
+        TariffConference.TC3,
+        TariffConference.TC2,
+        TariffConference.TC1,
+        TariffConference.TC3,
+    ],
 }
 
 
@@ -362,9 +391,7 @@ def generate_candidates(
                 # (Rule 3015 0). The Validator reports fewer continents than the
                 # fare as a WARNING, so read its continent_count result here:
                 # every candidate is promised to be issuable as labelled.
-                if not all(
-                    r.passed for r in report.results if r.rule_id == "continent_count"
-                ):
+                if not all(r.passed for r in report.results if r.rule_id == "continent_count"):
                     continue
 
                 # Nonstop filter: eliminate candidates with non-nonstop segments

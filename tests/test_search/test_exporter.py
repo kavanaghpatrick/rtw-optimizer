@@ -2,7 +2,6 @@
 
 from datetime import date, timedelta
 
-import pytest
 import yaml
 
 from rtw.models import (
@@ -57,17 +56,24 @@ def _make_scored(
                 status=avail_statuses[i],
                 price_usd=500.0 if avail_statuses[i] == AvailabilityStatus.AVAILABLE else None,
             )
-        route_segs.append(RouteSegment(
-            from_airport="AAA", to_airport="BBB", carrier="AA",
-            segment_type=st, availability=avail,
-        ))
+        route_segs.append(
+            RouteSegment(
+                from_airport="AAA",
+                to_airport="BBB",
+                carrier="AA",
+                segment_type=st,
+                availability=avail,
+            )
+        )
 
     itin = Itinerary(
         ticket=Ticket(type=TicketType.DONE3, cabin=CabinClass.BUSINESS, origin="SYD"),
         segments=segs,
     )
     cand = CandidateItinerary(
-        itinerary=itin, direction=Direction.EASTBOUND, route_segments=route_segs,
+        itinerary=itin,
+        direction=Direction.EASTBOUND,
+        route_segments=route_segs,
     )
     return ScoredCandidate(candidate=cand, composite_score=85.0, rank=1)
 
@@ -78,10 +84,7 @@ class TestExportBasic:
         query = _make_query()
         result = export_itinerary(scored, query)
         # Should be parseable YAML (strip header comments)
-        body = "\n".join(
-            line for line in result.splitlines()
-            if not line.startswith("#")
-        )
+        body = "\n".join(line for line in result.splitlines() if not line.startswith("#"))
         data = yaml.safe_load(body)
         assert data is not None
         assert "ticket" in data

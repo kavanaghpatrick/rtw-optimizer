@@ -81,15 +81,11 @@ class AreaRepo:
         return [dict(r) for r in rows]
 
     def get_trip_by_slug(self, slug: str) -> Optional[int]:
-        row = self.conn.execute(
-            "SELECT id FROM trips WHERE slug = ?", (slug,)
-        ).fetchone()
+        row = self.conn.execute("SELECT id FROM trips WHERE slug = ?", (slug,)).fetchone()
         return int(row["id"]) if row else None
 
     def get_active_trip_id(self) -> Optional[int]:
-        row = self.conn.execute(
-            "SELECT id FROM trips WHERE is_active = 1"
-        ).fetchone()
+        row = self.conn.execute("SELECT id FROM trips WHERE is_active = 1").fetchone()
         return int(row["id"]) if row else None
 
     def get_active_or_raise(self) -> int:
@@ -104,9 +100,7 @@ class AreaRepo:
         with self.conn:
             self._assert_trip_exists(trip_id)
             self.conn.execute("UPDATE trips SET is_active = 0")
-            self.conn.execute(
-                "UPDATE trips SET is_active = 1 WHERE id = ?", (trip_id,)
-            )
+            self.conn.execute("UPDATE trips SET is_active = 1 WHERE id = ?", (trip_id,))
 
     def delete_trip(self, trip_id: int) -> None:
         with self.conn:
@@ -131,9 +125,7 @@ class AreaRepo:
                 target = n + 1
             else:
                 if position < 1 or position > n + 1:
-                    raise ValueError(
-                        f"position must be between 1 and {n + 1}, got {position}"
-                    )
+                    raise ValueError(f"position must be between 1 and {n + 1}, got {position}")
                 target = position
             if target <= n:
                 # Lift positions >= target to negatives, then shift up by 1.
@@ -156,9 +148,7 @@ class AreaRepo:
             self._assert_trip_exists(trip_id)
             n = self._seg_count(trip_id)
             if position < 1 or position > n:
-                raise ValueError(
-                    f"position must be between 1 and {n}, got {position}"
-                )
+                raise ValueError(f"position must be between 1 and {n}, got {position}")
             self.conn.execute(
                 "DELETE FROM segments WHERE trip_id = ? AND position = ?",
                 (trip_id, position),
@@ -211,9 +201,7 @@ class AreaRepo:
         """Rebuild a Pydantic Itinerary. Raises if the trip has 0 segments
         (Itinerary requires min_length=1)."""
         self._assert_trip_exists(trip_id)
-        trip = self.conn.execute(
-            "SELECT * FROM trips WHERE id = ?", (trip_id,)
-        ).fetchone()
+        trip = self.conn.execute("SELECT * FROM trips WHERE id = ?", (trip_id,)).fetchone()
         # The cabin follows the fare basis (Rule 3015 0, 18(a)); the stored
         # cabin column is informational, so an older row whose cabin
         # disagrees with its fare still loads, as the fare's cabin.
@@ -221,9 +209,7 @@ class AreaRepo:
             type=TicketType(trip["ticket_type"]),
             origin=trip["origin"],
             passengers=trip["passengers"],
-            departure=(
-                Date.fromisoformat(trip["departure"]) if trip["departure"] else None
-            ),
+            departure=(Date.fromisoformat(trip["departure"]) if trip["departure"] else None),
             plating_carrier=trip["plating_carrier"],
         )
         seg_rows = self.conn.execute(
@@ -251,9 +237,7 @@ class AreaRepo:
         return int(row["n"])
 
     def _assert_trip_exists(self, trip_id: int) -> None:
-        row = self.conn.execute(
-            "SELECT 1 FROM trips WHERE id = ?", (trip_id,)
-        ).fetchone()
+        row = self.conn.execute("SELECT 1 FROM trips WHERE id = ?", (trip_id,)).fetchone()
         if row is None:
             raise TripNotFoundError(f"Trip id {trip_id} not found")
 

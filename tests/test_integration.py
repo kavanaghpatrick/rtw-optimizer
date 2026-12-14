@@ -1,4 +1,4 @@
-"""Comprehensive V3 routing integration tests — T045.
+"""Comprehensive V3 routing integration tests.
 
 Tests the full analysis pipeline (validate -> cost -> ntp -> value -> booking)
 against the V3 reference routing fixture, with detailed rule-by-rule checks,
@@ -207,9 +207,7 @@ class TestV3FullPipeline:
         # GDS commands should be non-empty
         assert len(script.gds_commands) > 0
         # Should price as a round-the-world fare (first-party RTW entry)
-        assert any(
-            c.startswith("FXP/S") and "RW/A-" in c for c in script.gds_commands
-        )
+        assert any(c.startswith("FXP/S") and "RW/A-" in c for c in script.gds_commands)
         # SS/ARNK/OSI plumbing is omitted pending live-terminal confirmation
         assert "ARNK" not in script.gds_commands
 
@@ -752,7 +750,7 @@ class TestNoMileageCap:
 
 
 # ---------------------------------------------------------------------------
-# TestInvalidFixtures — Fixture-based invalid itinerary tests (T047)
+# TestInvalidFixtures — Fixture-based invalid itinerary tests
 # ---------------------------------------------------------------------------
 
 
@@ -766,9 +764,8 @@ class TestInvalidFixtures:
         report = validator.validate(itin)
 
         qr_warnings = [w for w in report.warnings if w.rule_id == "qr_not_first"]
-        assert len(qr_warnings) >= 1, (
-            "Expected qr_not_first warning, got warnings: "
-            + "; ".join(f"[{w.rule_id}] {w.message}" for w in report.warnings)
+        assert len(qr_warnings) >= 1, "Expected qr_not_first warning, got warnings: " + "; ".join(
+            f"[{w.rule_id}] {w.message}" for w in report.warnings
         )
         assert "QR" in qr_warnings[0].message or "Qatar" in qr_warnings[0].message
 

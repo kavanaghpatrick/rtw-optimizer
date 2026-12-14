@@ -3,10 +3,15 @@
 import datetime
 import json
 
-import pytest
 
 from rtw.models import CabinClass, Itinerary, Ticket, TicketType
-from rtw.search.models import SearchQuery, SearchResult, ScoredCandidate, CandidateItinerary, Direction
+from rtw.search.models import (
+    SearchQuery,
+    SearchResult,
+    ScoredCandidate,
+    CandidateItinerary,
+    Direction,
+)
 from rtw.verify.state import SearchState
 
 

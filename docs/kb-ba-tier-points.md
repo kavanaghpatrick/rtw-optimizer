@@ -1,7 +1,9 @@
-# BA New Tier Points (NTP) Optimization Guide for oneworld RTW Ticket
+# BA Tier Points on a oneworld Explorer RTW Ticket
 
-**Research date: February 2026**
-**System effective: 1 April 2025 onwards**
+How British Airways Club tier points (New Tier Points, NTP) are earned on a oneworld Explorer round-the-world ticket: which carriers earn by spend and which by distance, the per-class rates the `ntp` and `codeshare` commands use (`rtw/data/ntp_rates.yaml`), bonus tier points, and how the RTW fare is shared out across segments.
+
+**Research date**: February 2026 (bonus figures updated for 1 April 2026)
+**System effective**: 1 April 2025 onwards
 
 ---
 
@@ -9,12 +11,12 @@
 
 1. [System Overview](#1-system-overview)
 2. [Tier Thresholds](#2-tier-thresholds)
-3. [How NTPs Are Earned: Two Systems](#3-how-ntps-are-earned-two-systems)
+3. [How Tier Points Are Earned: Two Systems](#3-how-tier-points-are-earned-two-systems)
 4. [Bonus Tier Points (Permanent from Nov 2025)](#4-bonus-tier-points-permanent-from-nov-2025)
-5. [Airline-by-Airline NTP Earning Rates](#5-airline-by-airline-ntp-earning-rates)
+5. [Airline-by-Airline Earning Rates](#5-airline-by-airline-earning-rates)
 6. [RTW Ticket-Specific Rules](#6-rtw-ticket-specific-rules)
-7. [NTP Estimate for V2 Routing](#7-ntp-estimate-for-v2-routing)
-8. [Optimization Strategies](#8-optimization-strategies)
+7. [Optimization Strategies](#7-optimization-strategies)
+8. [Planning Tools](#8-planning-tools)
 9. [Sources](#9-sources)
 
 ---
@@ -49,7 +51,7 @@ The **marketing carrier** (the airline whose flight number appears on your ticke
 
 ---
 
-## 3. How NTPs Are Earned: Two Systems
+## 3. How Tier Points Are Earned: Two Systems
 
 ### System A: Revenue-Based (BA, AA, IB marketed flights)
 
@@ -72,7 +74,7 @@ The **marketing carrier** (the airline whose flight number appears on your ticke
 
 ### System B: Distance-Based (All other partner airlines)
 
-**Applies to**: QR, CX, FJ, RJ, AY, JL, QF, AS, MH, AT, UL, WY, EI, and all other oneworld/partner airlines NOT BA/AA/IB.
+**Applies to**: QR, CX, FJ, RJ, AY, JL, QF, AS, MH, AT, UL, WY and all other oneworld/partner airlines NOT BA/AA/IB.
 
 **Formula**: NTP = (great-circle distance in miles) x (percentage for booking class)
 
@@ -95,6 +97,8 @@ From **25 November 2025**, BA permanently awards bonus NTPs per flight segment b
 | Club World (long-haul business) | 500 (400 before 1 Apr 2026) |
 | First | 650 (550 before 1 Apr 2026) |
 
+**Short-haul or long-haul**: BA's offer terms count a flight as short-haul up to 2,000 miles when BA operates it, or up to 3,000 miles when a partner operates it, plus a short list of named routes (`ba_bonus_haul` in `rtw/data/ntp_rates.yaml`). Everything else is long-haul.
+
 ### CRITICAL: Bonus NTP Eligibility
 
 These bonus NTPs apply ONLY to flights with a **BA flight number** (BA-marketed). The qualifying conditions:
@@ -103,13 +107,13 @@ These bonus NTPs apply ONLY to flights with a **BA flight number** (BA-marketed)
 - Can be **operated by** BA or any partner airline (e.g., BA codeshare on QR metal)
 - **Excludes**: Economy Basic fares, Reward Flights, Avios upgrades, promotional upgrades on partner-operated flights
 
-**For a oneworld RTW ticket**: Only segments where the marketing carrier is BA (i.e., the segment has a BA flight number) would qualify for these bonuses. On a typical RTW, this means only the BA-operated segments (e.g., LHR-CAI) unless BA codeshares exist on partner-operated flights.
+**For a oneworld RTW ticket**: Only segments where the marketing carrier is BA (i.e., the segment has a BA flight number) qualify for these bonuses. On a typical RTW, that means the BA-operated segments, unless BA codeshares exist on partner-operated flights.
 
 The bonus is based on the cabin you **paid for and fly in** -- complimentary operational upgrades do not change the bonus tier.
 
 ---
 
-## 5. Airline-by-Airline NTP Earning Rates
+## 5. Airline-by-Airline Earning Rates
 
 ### 5.1 British Airways (BA) -- Revenue-Based
 
@@ -122,7 +126,7 @@ BA does not use booking class percentages. The NTP earned depends entirely on ti
 - Bonus: 2 x 500 = 1,000 NTP
 - **Total: 3,480 NTP**
 
-For your RTW: The BA segments (LHR-CAI, JFK-LHR) will earn based on the proportional fare allocated to those segments.
+On an RTW ticket, each BA segment earns on the share of the fare allocated to it (see 6.1), plus the bonus.
 
 ### 5.2 Qatar Airways (QR) -- Distance-Based
 
@@ -137,8 +141,7 @@ For your RTW: The BA segments (LHR-CAI, JFK-LHR) will earn based on the proporti
 | First Low | A | 40% |
 | First Flexible | F | 60% |
 
-**RTW relevance**: DOH-NRT is ~5,183 miles. In D class (Business Flexible):
-- NTP = 5,183 x 50% = **~2,592 NTP**
+**Example**: DOH-NRT is about 5,160 miles. In D class (Business Flexible) it earns about **2,580 NTP**.
 
 QR is one of the **most generous** partner airlines for NTP earning, tied with Finnair and JAL at the top tier.
 
@@ -155,7 +158,7 @@ QR is one of the **most generous** partner airlines for NTP earning, tied with F
 | First Low | A | 20% |
 | First Flexible | F | 30% |
 
-**RTW relevance**: HKG to NAN is not a CX route. For any CX segments (e.g., HKG domestic/regional), CX is notably **less generous** than QR -- half the rate for equivalent classes.
+CX earns **half QR's rate** in every equivalent class, so a CX flight earns half as much as the same distance on QR, JL or AY.
 
 **IMPORTANT**: Cathay's Business Low (I, P) at 12.5% is notably poor. Only Business Flexible (J, C, D) at 25% provides meaningful NTP earning.
 
@@ -165,7 +168,7 @@ QR is one of the **most generous** partner airlines for NTP earning, tied with F
 
 AA is treated identically to BA for NTP purposes: it is the total eligible spend (fare + YQ/YR in GBP) that matters, NOT the booking class.
 
-**RTW relevance**: AA segments (LAX-MEX, MEX-MIA, MIA-JFK) will earn based on their proportional fare allocation. On RTW tickets, these tend to be shorter segments with lower proportional fares.
+On an RTW ticket, AA segments earn on the share of the fare allocated to them (see 6.1). Short segments usually get a small share, so they earn little.
 
 **Note**: For AA the booking class does not change earning -- only the fare amount matters. On a oneworld Explorer business ticket, AA segments book in D like every other carrier; H is only AA's fallback when D and L are both unavailable (Rule 3015 5(b)).
 
@@ -187,15 +190,13 @@ AA is treated identically to BA for NTP purposes: it is the total eligible spend
 |--------------|----------------|-----------|
 | Economy Lowest | H, L, Q, Y | 2% |
 
-**RTW relevance key segments**:
+**Example FJ segments**:
 
 | Segment | Distance (mi) | Class D (25%) | Class I/Z (12.5%) |
 |---------|--------------|---------------|-------------------|
-| HKG-NAN | ~4,900 | ~1,225 NTP | ~613 NTP |
-| NAN-FUN (Tuvalu) | ~700 | ~175 NTP | ~88 NTP |
-| FUN-NAN | ~700 | ~175 NTP | ~88 NTP |
-| NAN-LAX | ~5,530 | **~1,383 NTP** | ~691 NTP |
-| NAN-HNL | ~2,780 | ~695 NTP | ~348 NTP |
+| HKG-NAN | ~5,110 | ~1,277 NTP | ~638 NTP |
+| NAN-LAX | ~5,525 | **~1,381 NTP** | ~691 NTP |
+| NAN-HNL | ~3,173 | ~793 NTP | ~397 NTP |
 
 **CRITICAL NOTE**: The RTW oneworld Explorer ticket books FJ business in **D class** (Rule 3015 5(b)), which falls under Business Flexible (25%) -- NOT Business Low (12.5%). This is extremely important for NTP optimization.
 
@@ -210,10 +211,7 @@ FJ has **no First Class** tier, so the maximum is Business Flexible at 25%.
 | **Business Low** | **I, Z** | **12.5%** |
 | **Business Flexible** | **J, C, D** | **25%** |
 
-**RTW relevance**: CAI-AMM is ~260 miles. In D class:
-- NTP = 260 x 25% = **~65 NTP**
-
-RJ is a **short segment** in the routing, so regardless of the percentage, NTP earning will be modest.
+Short segments earn little whatever the rate: CAI-AMM is about 294 miles, so it earns about **74 NTP** in D class.
 
 ### 5.7 Iberia (IB) -- Revenue-Based
 
@@ -222,7 +220,7 @@ RJ is a **short segment** in the routing, so regardless of the percentage, NTP e
 **Included**: Iberia (IB), Iberia Express (I2), Iberia Regional Air Nostrum.
 **Excluded**: Flights operated by Level on behalf of Iberia.
 
-If considering a MEX-MAD alternative, IB would earn revenue-based NTPs. The eligible spend would be the fare + YQ/YR for that segment.
+On an RTW ticket, an Iberia segment earns on its share of the fare (fare + YQ/YR), like BA and AA.
 
 ### 5.8 Other Noteworthy Airlines (for reference)
 
@@ -239,6 +237,10 @@ If considering a MEX-MAD alternative, IB would earn revenue-based NTPs. The elig
 - Business Flexible (J, C, D): 25%
 - Business Lowest (I): 12.5%
 
+**Oman Air (WY)** -- Lowest business rate:
+- All business classes (D, J, C, I, Z): **12.5%** of miles
+- First (F, A): 25%
+
 ---
 
 ## 6. RTW Ticket-Specific Rules
@@ -246,6 +248,8 @@ If considering a MEX-MAD alternative, IB would earn revenue-based NTPs. The elig
 ### 6.1 How Fare Is Allocated
 
 On a oneworld RTW ticket, the total fare is not simply divided equally among segments. BA uses **proportionate spend allocation** based on the relative value of each flight segment. For BA/AA/IB segments, the proportional fare determines the NTP earning. For other carriers, it defaults to the distance-based formula.
+
+The allocation method is not published in detail, so revenue-based estimates for RTW segments are rough.
 
 ### 6.2 Marketing Carrier Determines Earning Method
 
@@ -263,16 +267,16 @@ The airline that **issues** (tickets) the RTW affects how NTPs are calculated:
 - **AA-issued RTW**: AA uses proportionate spend data that is communicated to BA for BA/AA/IB segments.
 - **Other carrier-issued RTW** (e.g., JAL, QR): If fare data is NOT shared with BA, the system may default to distance-based calculations even for BA segments. One FlyerTalk data point showed a BA segment on a JAL-issued RTW earning NTPs based on GBP 164.67 proportional spend for MAD-LHR.
 
-**Recommendation for your DONE4 RTW**: Issue through BA or AA to ensure transparent fare allocation for the BA/AA/IB segments. BA-issued is likely optimal since BA can directly see its own fare breakdown.
+If earning on the BA/AA/IB segments matters, a BA- or AA-issued ticket gives the most transparent fare allocation.
 
 ### 6.4 Codeshare vs Own-Code Flights
 
 On an RTW ticket, flights typically operate under their own code (not codeshares). This means:
 - QR DOH-NRT: Marketed by QR -> distance-based
-- BA LHR-CAI: Marketed by BA -> revenue-based
-- AA LAX-MEX: Marketed by AA -> revenue-based
+- BA LHR-JFK: Marketed by BA -> revenue-based
+- AA MIA-JFK: Marketed by AA -> revenue-based
 
-If a segment were booked as a BA codeshare on QR metal (e.g., BA code on a QR-operated flight), it would earn revenue-based AND qualify for bonus NTPs. Rule 3015 4(j) allows this kind of codeshare: a flight sold under one of the 16 Explorer carriers' codes and operated by another of them. In practice, desks do not always offer the codeshare version of a flight.
+If a segment were booked as a BA codeshare on QR metal (e.g., BA code on a QR-operated flight), it would earn revenue-based AND qualify for bonus NTPs. Rule 3015 4(j) allows this kind of codeshare: a flight sold under one of the 16 Explorer carriers' codes and operated by another of them. In practice, desks do not always offer the codeshare version of a flight, so confirm with the ticketing agent. The `codeshare` command lists the flight numbers a leg is sold under and what each would earn (see section 8).
 
 ### 6.5 Surface Sectors
 
@@ -281,8 +285,8 @@ Surface sectors (non-flown connections) earn **zero NTPs**. They are not flights
 ### 6.6 Bonus NTP on RTW Tickets
 
 The bonus NTP (75-650 per segment depending on cabin) applies ONLY to BA-marketed segments. On a typical RTW:
-- BA LHR-CAI: Would earn **500 bonus NTP** (Club World) or 650 (First)
-- BA JFK-LHR: Would earn **500 bonus NTP** (Club World)
+- A BA long-haul flight such as JFK-LHR earns **500 bonus NTP** in Club World, or 650 in First
+- A BA short-haul flight in Club Europe earns **175 bonus NTP**
 - All other carrier segments: **No bonus NTP**
 
 ### 6.7 YQ/Fuel Surcharges on RTW Tickets
@@ -293,109 +297,44 @@ DONE4 RTW tickets have surcharges baked into the fare, so you cannot separately 
 
 ---
 
-## 7. NTP Estimate for V2 Routing
+## 7. Optimization Strategies
 
-### V2 Routing: CAI-AMM-DOH-NRT-HKG-NAN-FUN-NAN-LAX-MEX-MIA-JFK-LHR-CAI
+### 7.1 Maximize Distance-Based Segments
 
-Assumptions:
-- Booking class D throughout (Business Flexible)
-- BA-issued ticket, fare ~GBP 4,000/person
-- Distances are approximate great-circle miles
+For partner airlines, longer distances earn more NTPs. The most valuable segments are long flights on the 50% carriers in D class:
+- QR DOH-NRT (about 5,160 mi at 50%): about 2,580 NTP
+- FJ NAN-LAX (about 5,525 mi at 25%): about 1,381 NTP
+- FJ HKG-NAN (about 5,110 mi at 25%): about 1,277 NTP
 
-| # | Segment | Carrier | Miles | Method | NTP Estimate |
-|---|---------|---------|-------|--------|-------------|
-| 1 | CAI-AMM | RJ | 260 | Distance 25% | ~65 |
-| 2 | AMM-DOH | QR | 870 | Distance 50% | ~435 |
-| 3 | DOH-NRT | QR | 5,183 | Distance 50% | **~2,592** |
-| 4 | NRT-HKG | CX | 1,790 | Distance 25% | ~448 |
-| 5 | HKG-NAN | FJ | 4,900 | Distance 25% | **~1,225** |
-| 6 | NAN-FUN | FJ | 700 | Distance 25% | ~175 |
-| 7 | FUN-NAN | FJ | 700 | Distance 25% | ~175 |
-| 8 | NAN-LAX | FJ | 5,530 | Distance 25% | **~1,383** |
-| 9 | LAX-MEX | AA | ~1,550 | Revenue-based | TBD* |
-| 10 | MEX-MIA | AA | ~1,280 | Revenue-based | TBD* |
-| 11 | MIA-JFK | AA | ~1,090 | Revenue-based | TBD* |
-| 12 | JFK-LHR | BA | 3,460 | Revenue-based | TBD** |
-| 13 | LHR-CAI | BA | 2,190 | Revenue-based | TBD** |
+### 7.2 QR, JL and AY Are the Most NTP-Efficient Airlines
 
-**Distance-based total (segments 1-8)**: ~6,498 NTP
+Qatar Airways, Japan Airlines and Finnair earn **50% of distance** in D class, against 25% for FJ, CX, QF, RJ, MH, AS, AT and UL, and 12.5% for WY. Every mile on these three carriers is worth double what it is on CX or FJ.
 
-**Revenue-based segments (9-13)**: Depends on proportional fare allocation. If ~GBP 4,000 total fare is split roughly equally, and ~40% is allocated to the 5 revenue-based segments (AA+BA), that would be ~GBP 1,600 = ~1,600 NTP base + bonus NTPs on BA segments.
+Where two carriers can cover the same stretch, the 50% carrier doubles the earning. For example, QR DOH-HKG (about 3,910 mi) earns about 1,955 NTP in D, while the same distance on a 25% carrier earns about 977.
 
-**Bonus NTP on BA segments**: JFK-LHR (500) + LHR-CAI (500) = **1,000 NTP** (assuming Club World, lowest fare tier)
+### 7.3 CX Earns Poorly -- Minimize CX Mileage
 
-### Rough Total Estimate: ~9,100 - 9,700 NTP per person
+CX at 25% in D class is half of QR's 50%. If tier points matter, avoid adding CX segments where a 50% carrier flies the same route.
 
-This would comfortably achieve **Silver (7,500)** and approach but likely not reach **Gold (20,000)**.
-
-*Note: Revenue-based estimates are highly uncertain as fare allocation methodology is not publicly documented in detail.*
-
----
-
-## 8. Optimization Strategies
-
-### 8.1 Maximize Distance-Based Segments
-
-For partner airlines, longer distances = more NTPs. The V2 routing already optimizes this with:
-- QR DOH-NRT (5,183 mi at 50%): The single most valuable NTP segment
-- FJ NAN-LAX (5,530 mi at 25%): Second most valuable
-- FJ HKG-NAN (4,900 mi at 25%): Third most valuable
-
-### 8.2 QR Is Your Most NTP-Efficient Airline
-
-Qatar Airways earns **50% of distance** in D class vs. only 25% for FJ, CX, and RJ. Every mile on QR is worth double what it is on CX or FJ.
-
-**If NTP maximization is a priority**, consider whether any routing changes could add more QR mileage:
-- AMM-DOH at 870 miles x 50% = 435 NTP (already included)
-- DOH-NRT at 5,183 miles x 50% = 2,592 NTP (already included)
-- A hypothetical QR DOH-HKG (3,280 mi x 50% = 1,640) instead of direct NRT-HKG on CX would earn more, but routing constraints and the Art Basel HK timing make this difficult.
-
-### 8.3 CX Earns Poorly -- Minimize CX Mileage
-
-CX at 25% in D class is half of QR's 50%. The NRT-HKG segment on CX (1,790 mi x 25% = 448) is unavoidable given the routing, but avoid adding extra CX segments if NTP is a concern.
-
-### 8.4 Booking Class Matters Enormously for Partners
+### 7.4 Booking Class Matters Enormously for Partners
 
 The difference between Business Low and Business Flexible is often 2x:
 - FJ D class: 25% vs FJ I class: 12.5%
 - QR D class: 50% vs QR I class: 25%
 - CX D class: 25% vs CX I class: 12.5%
 
+WY is the exception: every business class earns 12.5%, so D earns no more than I.
+
 **Ensure the RTW ticket books in D class throughout**. Rule 3015 5(b) sets D for business on every carrier except Finnair domestic flights (Y) and NU international flights (E); a segment drops below D only when business is not offered or not available on that flight.
 
-### 8.5 The V1 vs V2 NTP Comparison
-
-| Route Change | V1 NTP | V2 NTP | Difference |
-|-------------|--------|--------|------------|
-| NAN-HNL (FJ, 2,780mi, 25%) | ~695 | -- | -695 |
-| HNL-DFW (AA, revenue-based) | ~TBD | -- | -TBD |
-| NAN-LAX (FJ, 5,530mi, 25%) | -- | ~1,383 | +1,383 |
-
-V2 likely earns **more distance-based NTP** because NAN-LAX (5,530 mi) replaces NAN-HNL (2,780 mi), and the HNL-DFW AA segment would have earned revenue-based NTP which is typically less generous on RTW fare allocations.
-
-### 8.6 Singapore Add-On NTP Impact
-
-If adding HKG-SIN-NAN via Singapore (+1 segment):
-- CX HKG-SIN: ~1,600 mi x 25% = ~400 NTP
-- FJ SIN-NAN: ~4,400 mi x 25% = ~1,100 NTP
-- **vs** FJ HKG-NAN direct: ~4,900 mi x 25% = ~1,225 NTP
-
-Singapore detour total: ~1,500 NTP vs direct ~1,225 NTP = **+275 NTP gain** (modest). The NTP benefit is marginal; the Singapore add is better justified by the destination itself.
-
-### 8.7 Consider IB MEX-MAD Alternative
-
-If replacing AA MEX-MIA-JFK-BA LHR with IB MEX-MAD-BA LHR:
-- IB earns revenue-based (same as AA/BA), so the NTP method doesn't change
-- MAD-LHR on BA would earn revenue-based + 175 bonus NTP (Club Europe)
-- The NTP impact would depend entirely on fare allocation -- likely similar total
-
-### 8.8 Partner Airline Tier Groupings (NTP Generosity Ranking)
+### 7.5 Partner Airline Tier Groupings (NTP Generosity Ranking)
 
 **Tier 1 (Most Generous -- 50% in D class)**:
 - Qatar Airways (QR)
 - Finnair (AY)
 - Japan Airlines (JL)
-- Aer Lingus (EI)
+
+Aer Lingus (EI) also earns 50% in D, but it is not one of the 16 carriers a oneworld Explorer fare can be used on (Rule 3015 0).
 
 **Tier 2 (25% in D class)**:
 - Fiji Airways (FJ)
@@ -406,12 +345,22 @@ If replacing AA MEX-MIA-JFK-BA LHR with IB MEX-MAD-BA LHR:
 - Royal Air Maroc (AT)
 - Malaysia Airlines (MH)
 - SriLankan Airlines (UL)
+
+**Tier 3 (12.5% in D class)**:
 - Oman Air (WY)
 
 **Revenue-Based (varies by fare)**:
 - British Airways (BA)
 - American Airlines (AA)
 - Iberia (IB)
+
+---
+
+## 8. Planning Tools
+
+- **`python3 -m rtw ntp FILE.yaml`** estimates the tier points for a whole itinerary with the rates above, segment by segment.
+- **`python3 -m rtw codeshare ORIGIN DEST DATE`** lists every flight number selling a leg (from ExpertFlyer), shows the tier-point rate each would earn, and flags the best bookable swap. An Explorer fare may not let a coupon be moved to another flight number, so confirm with the ticketing agent.
+- **xONEx NTP calculator** (https://xonex.pages.dev), built by a FlyerTalk member: works for D/AONE routes with the BA, AY and IB programmes. It uses airport coordinates, so expect +/- 20 tier points of variance from the official figure. Useful for planning, not definitive.
 
 ---
 
@@ -423,6 +372,7 @@ If replacing AA MEX-MIA-JFK-BA LHR with IB MEX-MAD-BA LHR:
 - [FlyerTalk - Tier points for around the world tickets](https://www.flyertalk.com/forum/british-airways-british-airways-club/2186761-tier-points-around-world-tickets.html) -- RTW ticket NTP data points
 - [FlyerTalk - How to calculate BA tier points with new system if earned through Qatar](https://www.flyertalk.com/forum/british-airways-british-airways-club/2185962-how-calculate-ba-tier-points-new-system-if-earned-through-qatar.html) -- QR NTP examples
 - [FlyerTalk - BAC Tier points on partner airlines](https://www.flyertalk.com/forum/british-airways-british-airways-club/2183912-bac-tier-points-partner-airlines.html) -- Partner earning discussion
+- FlyerTalk codeshare/xONEx thread (#2127599) -- the xONEx NTP calculator
 - [Head for Points - Which airlines earn most tier points on BA](https://www.headforpoints.com/2025/01/20/earn-tier-points-from-british-airways-airline-partners/) -- Partner ranking analysis
 - [Head for Points - BA club tier point bonuses permanent](https://www.headforpoints.com/2025/11/21/british-airways-club-tier-point-bonuses/) -- Bonus NTP permanence
 - [BA Media Centre - Introducing The British Airways Club](https://mediacentre.britishairways.com/news/30122024/introducing-the-british-airways-club-more-ways-to-earn-tier-points-than-ever-before)
