@@ -1,8 +1,18 @@
 """Shared test fixtures for RTW Optimizer."""
 
-import yaml
-import pytest
+import os
 from pathlib import Path
+
+import pytest
+import yaml
+
+# Plain-text CLI output on every machine. Typer and Rich turn colour on when
+# they see these variables (GitHub Actions sets GITHUB_ACTIONS), and the
+# escape codes break substring checks such as "--slug" in the help text.
+# This runs before any test module imports rtw.cli, which is when Typer
+# reads them.
+for _var in ("GITHUB_ACTIONS", "FORCE_COLOR", "PY_COLORS", "TTY_COMPATIBLE"):
+    os.environ.pop(_var, None)
 
 FIXTURES_DIR = Path(__file__).parent / "fixtures"
 

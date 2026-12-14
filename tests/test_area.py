@@ -252,7 +252,7 @@ def _build_test01(repo: AreaRepo) -> int:
         ),
         pnr="TEST01",
     )
-    jzx = [
+    test01_segments = [
         ("OSL", "LHR", "BA", "785", "transit", date(2026, 4, 27)),
         ("LHR", "SEA", "BA", "49", "stopover", date(2026, 4, 27)),
         ("SEA", "LAX", "AS", "1480", "stopover", date(2026, 5, 2)),
@@ -260,7 +260,7 @@ def _build_test01(repo: AreaRepo) -> int:
         ("HKG", "LHR", "CX", "253", "stopover", date(2026, 5, 8)),
         ("LHR", "OSL", "BA", "780", "final", date(2026, 10, 15)),
     ]
-    for f, t, c, fl, ty, d in jzx:
+    for f, t, c, fl, ty, d in test01_segments:
         repo.add_segment(tid, _seg(f, t, carrier=c, flight=fl, seg_type=ty, d=d))
     return tid
 

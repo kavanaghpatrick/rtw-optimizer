@@ -5,6 +5,8 @@ at a per-test tmp_path. Uses typer.testing.CliRunner against the main
 `rtw.cli.app`.
 """
 
+import re
+
 import pytest
 from typer.testing import CliRunner
 
@@ -40,12 +42,12 @@ def _invoke(*args):
 
 
 def _build_test01():
-    """Create jzx trip + add all 6 segments. Returns list of results."""
+    """Create the test01 trip + add all 6 segments. Returns list of results."""
     results = []
     r = _invoke(
         "new",
         "--slug",
-        "jzx",
+        "test01",
         "--type",
         "DONE3",
         "--cabin",
@@ -89,7 +91,7 @@ class TestHappyPath:
         r = _invoke(
             "new",
             "--slug",
-            "jzx",
+            "test01",
             "--type",
             "DONE3",
             "--cabin",
@@ -154,7 +156,7 @@ class TestHappyPath:
         # list shows trip with correct segment count + active flag
         r = _invoke("list")
         assert r.exit_code == 0, r.output
-        assert "jzx" in r.output
+        assert "test01" in r.output
         assert "6" in r.output  # segment_count
         assert "*" in r.output  # active marker
 
@@ -340,5 +342,8 @@ class TestHelpAndWiring:
     def test_area_new_help_shows_required_options(self):
         r = _invoke("new", "--help")
         assert r.exit_code == 0, r.output
+        # Rich colours option names when the environment asks for colour (as CI
+        # does), which splits "--slug" with escape codes; compare plain text.
+        plain = re.sub(r"\x1b\[[0-9;]*m", "", r.output)
         for flag in ("--slug", "--type", "--cabin", "--origin"):
-            assert flag in r.output
+            assert flag in plain
